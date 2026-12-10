@@ -18,3 +18,12 @@
 
 /* el pincel de tinte (animation/rellenos.js) */
 #dzCanvas.dz-pincel-tinte, #dzCanvas.dz-pincel-tinte * { cursor: crosshair !important; }
+
+/* el arco del rig se agarra (animation/marioneta.js) */
+.dz-rig-arco-p.dz-rig-arco-agarre { pointer-events: all; cursor: grab; }
+.dz-rig-arco-p.dz-rig-arco-agarre:hover { r: 5px; opacity: 1; }
+.dz-rig-arco-p.arrastrando { cursor: grabbing; fill: var(--red); opacity: 1; }
+.dz-marioneta-lista { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow: auto; margin: 8px 0; }
+.dz-marioneta-item { text-align: left; white-space: normal; }
+.dz-marioneta-item[data-tipo="patina"] { border-left: 3px solid var(--orange); }
+.dz-marioneta-item[data-tipo="salto"], .dz-marioneta-item[data-tipo="giro"] { border-left: 3px solid var(--red); }
