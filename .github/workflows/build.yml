@@ -60,6 +60,7 @@ jobs:
           node tools/run_modificadores_tests.js
           node tools/run_rellenos_tests.js
           node tools/run_varios_cuadros_tests.js
+          node tools/run_pdf_tests.js
           node tools/run_marioneta_tests.js
           node tools/run_control_sets_tests.js
           node tools/run_premiere_xml_tests.js
@@ -254,6 +255,7 @@ jobs:
           node tools/check_varios_cuadros_ui.js
           node tools/check_3d_lineart_ui.js
           node tools/check_importar_capas_ui.js
+          node tools/check_pdf_editor_ui.js
           node tools/check_marioneta_ui.js
           node tools/check_sesion_larga.js 8
           node tools/check_3d_terreno_ui.js

@@ -1817,6 +1817,84 @@ class Api:
             return {"cancel": True}
         return s._read_storyboarder(r[0] if isinstance(r, (list, tuple)) else r)
 
+    # ── editor PDF (ui/pdf): el puente sólo lee y escribe bytes ──────────
+    # Todo lo del PDF (dibujar, editar, anotar) pasa en la interfaz con pdf.js
+    # y pdf-lib. Acá: el diálogo, leer el archivo y escribirlo sin dejarlo a
+    # medias. Sólo se escribe en un PDF que se abrió o se eligió en el diálogo
+    # de guardar: la interfaz no puede pisar cualquier ruta del disco.
+    _PDF_MAX = 300_000_000
+
+    def pdf_abrir(s, ruta=None):
+        """Abre un PDF (el diálogo si no viene la ruta). Devuelve sus bytes en base64."""
+        if not ruta:
+            if not s._window:
+                return {"error": "sin ventana"}
+            try:
+                r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                                 file_types=("Documento PDF (*.pdf)",))
+            except Exception as e:
+                return {"error": str(e)}
+            if not r:
+                return {"cancel": True}
+            ruta = r[0] if isinstance(r, (list, tuple)) else r
+        fp = Path(ruta)
+        try:
+            if fp.stat().st_size > s._PDF_MAX:
+                return {"error": "el PDF es muy pesado (más de 300 MB)"}
+            raw = fp.read_bytes()
+        except OSError as e:
+            return {"error": str(e)}
+        if not raw.lstrip()[:5].startswith(b"%PDF"):
+            return {"error": "no parece un PDF"}
+        s.__dict__.setdefault("_pdf_rutas", set()).add(str(fp.resolve()))
+        return {"name": fp.name, "path": str(fp), "data": base64.b64encode(raw).decode("ascii")}
+
+    def _pdf_escribir(s, fp, data_b64):
+        try:
+            raw = base64.b64decode(data_b64 or "", validate=True)
+        except Exception:
+            return {"error": "los datos del PDF llegaron rotos"}
+        if not raw.startswith(b"%PDF"):
+            return {"error": "lo que llegó no es un PDF"}
+        tmp = fp.with_name(fp.name + ".low-tmp")
+        try:
+            tmp.write_bytes(raw)
+            os.replace(tmp, fp)                    # o queda el viejo o el nuevo, nunca a medias
+        except OSError as e:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            return {"error": str(e)}
+        s.__dict__.setdefault("_pdf_rutas", set()).add(str(fp.resolve()))
+        return {"ok": True, "name": fp.name, "path": str(fp)}
+
+    def pdf_guardar(s, ruta, data_b64):
+        """Guarda encima del PDF que se abrió (sólo ése)."""
+        fp = Path(ruta or "")
+        if str(fp.resolve()) not in s.__dict__.get("_pdf_rutas", set()):
+            return {"error": "ese archivo no se abrió acá: usá «Guardar como…»"}
+        return s._pdf_escribir(fp, data_b64)
+
+    def pdf_guardar_como(s, nombre, data_b64):
+        """Diálogo de guardar y escribe el PDF ahí."""
+        if not s._window:
+            return {"error": "sin ventana"}
+        nombre = re.sub(r'[\\/:*?"<>|]+', "_", str(nombre or "documento.pdf")) or "documento.pdf"
+        if not nombre.lower().endswith(".pdf"):
+            nombre += ".pdf"
+        try:
+            r = s._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=nombre,
+                                             file_types=("Documento PDF (*.pdf)",))
+        except Exception as e:
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        fp = Path(r[0] if isinstance(r, (list, tuple)) else r)
+        if fp.suffix.lower() != ".pdf":
+            fp = fp.with_suffix(".pdf")
+        return s._pdf_escribir(fp, data_b64)
+
     def import_capas(s):
         """Las CAPAS de un PSD (Photoshop) o un ORA (Krita, GIMP, MyPaint), cada
         una como PNG con su lugar, para armar capas de LOW (capas_archivo.py)."""

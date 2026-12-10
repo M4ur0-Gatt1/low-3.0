@@ -37,6 +37,11 @@
     // Importar capas (PSD/ORA): una prueba pone en window.__importCapas lo que
     // devolvería el backend (capas_archivo.py); sin eso, «cancelado».
     import_capas: async () => (window.__importCapas ? window.__importCapas() : { cancel: true }),
+    // Editor PDF: una prueba pone el PDF en window.__pdfAbrir; lo guardado
+    // queda en window.__pdfGuardado (base64) para verificarlo.
+    pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
+    pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
+    pdf_guardar_como: async (nombre, data) => { window.__pdfGuardado = { ruta: nombre, data }; return { ok: true, name: nombre, path: "C:/mock/" + nombre }; },
     // Dónde guardar lo exportado: el mock no tiene diálogo nativo. Una prueba
     // lo decide con window.__destinoExport; sin eso, {} = export/ como siempre.
     pick_export_target: async (path, kind, nombre) =>

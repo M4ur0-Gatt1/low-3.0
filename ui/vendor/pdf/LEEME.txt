@@ -1,0 +1,2 @@
+pdf.js 6.5.438 (Apache-2.0, build «legacy»: anda en WebView2 viejos) y pdf-lib 1.17.1 (MIT), sin tocar.
+Los .mjs llevan .js al final para que cualquier servidor los mande como JavaScript (import() y Worker de módulo).
