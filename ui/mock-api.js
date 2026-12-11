@@ -41,6 +41,8 @@
     // queda en window.__pdfGuardado (base64) para verificarlo.
     pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
     pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
+    // Imprimir: el diálogo de Windows no existe acá; se cuenta el pedido.
+    pdf_imprimir: async () => { window.__pdfImpreso = (window.__pdfImpreso || 0) + 1; return { ok: true }; },
     pdf_guardar_como: async (nombre, data) => { window.__pdfGuardado = { ruta: nombre, data }; return { ok: true, name: nombre, path: "C:/mock/" + nombre }; },
     // Dónde guardar lo exportado: el mock no tiene diálogo nativo. Una prueba
     // lo decide con window.__destinoExport; sin eso, {} = export/ como siempre.

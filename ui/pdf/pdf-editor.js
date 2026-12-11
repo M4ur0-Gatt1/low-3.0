@@ -112,6 +112,7 @@
         <button data-a="abrir" title="Abrir un PDF (Ctrl+O)">Abrir…</button>
         <button data-a="guardar" title="Guardar (Ctrl+S)">Guardar</button>
         <button data-a="guardar-como" title="Guardar como (Ctrl+Shift+S)">Guardar como…</button>
+        <button data-a="imprimir" title="Imprimir con el diálogo de Windows: elegís la impresora y sus opciones (Ctrl+P)">Imprimir…</button>
         <span class="pdfv-sep"></span>
         <button data-a="deshacer" title="Deshacer (Ctrl+Z)">↶</button><button data-a="rehacer" title="Rehacer (Ctrl+Y)">↷</button>
         <span class="pdfv-sep"></span>
@@ -213,6 +214,7 @@
     E.raiz.hidden = true;
     if (E.tarea) { try { await E.tarea.destroy(); } catch (e) { /* ya estaba */ } }
     E.tarea = E.pdf = E.doc = E.bytes = null; E.pags = []; E.sel = null; E.sucio = false;
+    soltarImpresion();
     $(".pdfv-hojas-in").innerHTML = ""; $(".pdfv-mini-lista").innerHTML = "";
   }
   async function confirmarDescarte() {
@@ -393,7 +395,7 @@
     E.pags.forEach((p, i) => { p.mini.classList.toggle("actual", i === E.actual); p.mini.classList.toggle("sel", E.pagsSel.has(i)); });
     const b = (a) => E.raiz.querySelector(`[data-a="${a}"]`);
     b("deshacer").disabled = !E.deshacer.length; b("rehacer").disabled = !E.rehacer.length;
-    b("guardar").disabled = !E.doc || !E.sucio; b("guardar-como").disabled = !E.doc;
+    b("guardar").disabled = !E.doc || !E.sucio; b("guardar-como").disabled = !E.doc; b("imprimir").disabled = !E.pdf || E.imprimiendo;
     for (const a of ["rot-izq", "rot-der", "dup", "blanco", "unir", "extraer", "borrar-pag"]) b(a).disabled = !E.doc || !!E.soloLectura && a !== "extraer";
   }
   function actualizarHerramientas() {
@@ -468,6 +470,81 @@
     E.ruta = r.path; E.nombre = r.name; E.sucio = false;
     actualizarBarra();
     avisar("Guardado: " + r.name);
+  }
+
+  /* ── imprimir ─────────────────────────────────────────────────────────────
+     Cada página se dibuja con pdf.js para impresión (con las anotaciones y los
+     campos llenos que tienen la marca «imprimir», como Acrobat) a 300 ppp, cada
+     una del tamaño y la orientación de su hoja. Después se abre el diálogo de
+     impresión de Windows: ahí se elige la impresora (Ricoh o la que sea) y su
+     driver da bandejas, doble faz, grapado o impresión retenida. */
+  const PPP_IMPRESION = 300, MAX_PX_IMPRESION = 24e6;
+  function soltarImpresion() {
+    const viejo = document.getElementById("pdfImprimir");
+    if (!viejo) return;
+    viejo.querySelectorAll("img").forEach((im) => URL.revokeObjectURL(im.src));
+    viejo.remove();
+    const st = document.getElementById("pdfImprimirEstilo"); if (st) st.remove();
+  }
+  async function hojasParaImprimir(onPaso) {
+    const { pdfjs } = E.lib, pdf = E.pdf, hojas = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      if (onPaso) onPaso(i, pdf.numPages);
+      const page = await pdf.getPage(i);
+      const vp1 = page.getViewport({ scale: 1 });                  // en puntos, ya rotada
+      let escala = PPP_IMPRESION / 72;
+      const px = vp1.width * vp1.height * escala * escala;
+      if (px > MAX_PX_IMPRESION) escala *= Math.sqrt(MAX_PX_IMPRESION / px);   // hojas enormes (planos)
+      const vp = page.getViewport({ scale: escala });
+      const cv = document.createElement("canvas");
+      cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+      const cx = cv.getContext("2d");
+      cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvas: cv, canvasContext: cx, viewport: vp, intent: "print",
+        annotationMode: pdfjs.AnnotationMode.ENABLE_STORAGE }).promise;
+      const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
+      cv.width = cv.height = 0;                                       // soltar la memoria ya
+      hojas.push({ w: vp1.width, h: vp1.height, url: URL.createObjectURL(blob) });
+    }
+    return hojas;
+  }
+  function armarImpresion(hojas) {
+    soltarImpresion();
+    const tamanos = new Map();
+    const cont = document.createElement("div");
+    cont.id = "pdfImprimir"; cont.setAttribute("aria-hidden", "true");
+    for (const h of hojas) {
+      const clave = h.w.toFixed(2) + "x" + h.h.toFixed(2);
+      if (!tamanos.has(clave)) tamanos.set(clave, { nombre: "pdfHoja" + tamanos.size, w: h.w, h: h.h });
+      const d = document.createElement("div");
+      d.className = "pdf-imp-hoja";
+      d.style.page = tamanos.get(clave).nombre;
+      d.style.width = h.w + "pt"; d.style.height = h.h + "pt";
+      const im = document.createElement("img"); im.src = h.url; im.alt = "";
+      d.appendChild(im); cont.appendChild(d);
+    }
+    let css = "#pdfImprimir{display:none}\n@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;height:auto!important}"
+      + "body>*:not(#pdfImprimir){display:none!important}#pdfImprimir{display:block!important}"
+      + ".pdf-imp-hoja{break-after:page;overflow:hidden;margin:0;padding:0}.pdf-imp-hoja:last-child{break-after:auto}"
+      + ".pdf-imp-hoja img{display:block;width:100%;height:100%}}\n";
+    for (const t of tamanos.values()) css += `@page ${t.nombre}{size:${t.w}pt ${t.h}pt;margin:0}\n`;
+    const st = document.createElement("style"); st.id = "pdfImprimirEstilo"; st.textContent = css;
+    document.head.appendChild(st); document.body.appendChild(cont);
+    return Promise.all([...cont.querySelectorAll("img")].map((im) => im.decode().catch(() => {})));
+  }
+  async function imprimir() {
+    if (!E.pdf || E.imprimiendo) return;
+    E.imprimiendo = true; actualizarBarra();
+    try {
+      const hojas = await hojasParaImprimir((i, n) => avisar("Preparando la impresión: página " + i + " de " + n + "…"));
+      await armarImpresion(hojas);
+      avisar("");
+      let r = null;
+      try { r = api && typeof api.pdf_imprimir === "function" ? await api.pdf_imprimir() : null; } catch (e) { r = null; }
+      if (!r || !r.ok) window.print();          // sin el puente: el diálogo del navegador (también ofrece el de Windows)
+    } catch (e) {
+      avisar("No se pudo preparar la impresión: " + (e && e.message || e));
+    } finally { E.imprimiendo = false; if (E.raiz) actualizarBarra(); }
   }
 
   /* ── coordenadas: pantalla (px de la página) ↔ PDF ────────────────────── */
@@ -1229,6 +1306,7 @@
       case "abrir": return abrir();
       case "guardar": return guardar(false);
       case "guardar-como": return guardar(true);
+      case "imprimir": return imprimir();
       case "cerrar": return cerrar();
       case "deshacer": return deshacer(false);
       case "rehacer": return deshacer(true);
@@ -1280,6 +1358,7 @@
     const hecho = () => { e.preventDefault(); e.stopPropagation(); };
     if (ctrl && k === "o") { hecho(); return abrir(); }
     if (ctrl && k === "s") { hecho(); return guardar(e.shiftKey); }
+    if (ctrl && k === "p") { hecho(); return imprimir(); }
     if (ctrl && k === "f") { hecho(); const b = $(".pdfv-buscar"); b.focus(); b.select(); return; }
     if (ctrl && (k === "+" || k === "=")) { hecho(); return zoomA(E.zoom * 1.25); }
     if (ctrl && k === "-") { hecho(); return zoomA(E.zoom / 1.25); }
@@ -1321,5 +1400,5 @@
   setTimeout(engancharArbol, 0);
 
   const raiz = (global.LOW = global.LOW || {});
-  (raiz.pdf = raiz.pdf || {}).editor = { abrir, abrirBytes, cerrar, estado: E, elegirHerramienta, guardar, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
+  (raiz.pdf = raiz.pdf || {}).editor = { abrir, abrirBytes, cerrar, estado: E, elegirHerramienta, guardar, imprimir, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
 })(typeof window !== "undefined" ? window : globalThis);

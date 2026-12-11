@@ -130,9 +130,42 @@ async function main() {
     const capas1 = await ev(`DZ.doc.scene.layers.length`);
     if (capas0 !== capas1) mal("una tecla en la pantalla PDF tocó el documento 2D", { capas0, capas1 });
 
+    // 9. imprimir: sale el campo lleno, la página 2 girada cambia de orientación,
+    //    una hoja por página a 300 ppp y nada de la interfaz de LOW.
+    await tecla("y", "KeyY", 2);                 // el Ctrl+Z del paso 8 vació el campo: rehacer
+    const valorImp = await ev(`LOW.pdf.editor.estado.doc.campos()[0].valor`);
+    if (valorImp !== "Ana Núñez") mal("Ctrl+Y no rehizo el llenado del campo", valorImp);
+    const mini = await ev(`(()=>{ const n = LOW.pdf.editor.estado.pags[1].mini; n.scrollIntoView({ block: "center" }); const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
+    await raton("mousePressed", mini.x, mini.y); await raton("mouseReleased", mini.x, mini.y); await w(300);
+    const antes2 = await ev(`[LOW.pdf.editor.estado.pags[1].w, LOW.pdf.editor.estado.pags[1].h]`);
+    await clic('[data-a="rot-der"]');
+    if (!(await esperar(`(()=>{ const p = LOW.pdf.editor.estado.pags[1]; return p && p.w === ${antes2[1]} && p.h === ${antes2[0]}; })()`)))
+      mal("girar la página 2 no le cambió la orientación", antes2);
+    const tamPags = await ev(`LOW.pdf.editor.estado.pags.map(p => [Math.round(p.w), Math.round(p.h)])`);
+    await tecla("p", "KeyP", 2);
+    if (!(await esperar(`window.__pdfImpreso === 1 && document.querySelectorAll("#pdfImprimir img").length === 2`, 30000)))
+      mal("Ctrl+P no armó las hojas ni pidió el diálogo de impresión", await ev(`({ impreso: window.__pdfImpreso, hojas: document.querySelectorAll("#pdfImprimir img").length })`));
+    const imp = await ev(`(()=>{ const ims = [...document.querySelectorAll("#pdfImprimir img")];
+      const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; const cx = cv.getContext("2d"); cx.drawImage(ims[0], 0, 0, 64, 64);
+      const px = cx.getImageData(0, 0, 64, 64).data; let tinta = 0; for (let k = 0; k < px.length; k += 4) if (px[k] < 200) tinta++;
+      const k = ims[0].naturalWidth / LOW.pdf.editor.estado.pags[0].w, c2 = document.createElement("canvas");
+      c2.width = Math.round(146 * k); c2.height = Math.round(18 * k);
+      c2.getContext("2d").drawImage(ims[0], Math.round(202 * k), Math.round((300 - 150 - 20) * k), c2.width, c2.height, 0, 0, c2.width, c2.height);
+      const pc = c2.getContext("2d").getImageData(0, 0, c2.width, c2.height).data; let tintaCampo = 0; for (let j = 0; j < pc.length; j += 4) if (pc[j] < 120) tintaCampo++;
+      return { px: ims.map(i => [i.naturalWidth, i.naturalHeight]), tinta, tintaCampo, enPantalla: getComputedStyle(document.getElementById("pdfImprimir")).display }; })()`);
+    if (imp.enPantalla !== "none") mal("las hojas para imprimir se ven en la pantalla", imp);
+    if (imp.tinta < 5) mal("la hoja para imprimir salió en blanco", imp);
+    if (imp.tintaCampo < 500) mal("el campo lleno no sale en la hoja impresa", imp);
+    imp.px.forEach(([a, b], k) => { const [pw, ph] = tamPags[k];
+      if (Math.abs(a - pw * 300 / 72) > 3 || Math.abs(b - ph * 300 / 72) > 3) mal("la hoja no está a 300 ppp con su tamaño", { k, px: imp.px, tamPags }); });
+    const pdfImpreso = await send("Page.printToPDF", { preferCSSPageSize: true, printBackground: true });
+    const hojasImp = await ev(`(async()=>{ const d = await PDFLib.PDFDocument.load(Uint8Array.from(atob(${JSON.stringify(pdfImpreso.data)}), c => c.charCodeAt(0)));
+      return d.getPages().map(p => { const s = p.getSize(); return [Math.round(s.width), Math.round(s.height)]; }); })()`);
+    if (JSON.stringify(hojasImp) !== JSON.stringify(tamPags)) mal("lo que sale impreso no son las páginas del PDF con su tamaño", { hojasImp, tamPags });
+
     const errB = errores.filter((x) => !/ResizeObserver/.test(String(x)));
     if (errB.length) mal("errores en la página", errB);
-    console.log("E2E editor PDF OK " + JSON.stringify({ rect: r2.caja, objetos: n1, anots: g.anots, campo: g.campo }));
+    console.log("E2E editor PDF OK " + JSON.stringify({ rect: r2.caja, objetos: n1, anots: g.anots, campo: g.campo, impreso: hojasImp }));
   } finally {
     try { await send("Page.close"); } catch (_) { /* ya cerrada */ }
     ws.close();

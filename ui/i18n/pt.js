@@ -1228,6 +1228,7 @@ LOW_I18N.registrar("pt", "Português", {
   "Abrí un PDF o soltalo acá encima.": "Abra um PDF ou solte-o aqui.",
   "Abrir PDF…": "Abrir PDF…",
   "Guardar como…": "Salvar como…",
+  "Imprimir…": "Imprimir…",
   "Sólo líneas (Line Art)": "Só linhas (Line Art)",
   "Storyboard y generador de tomas": "Storyboard e gerador de planos",
   "Suavizado": "Suavização",

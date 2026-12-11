@@ -1237,6 +1237,7 @@ LOW_I18N.registrar("en", "English", {
   "Abrí un PDF o soltalo acá encima.": "Open a PDF or drop it here.",
   "Abrir PDF…": "Open PDF…",
   "Guardar como…": "Save as…",
+  "Imprimir…": "Print…",
   "Sólo líneas (Line Art)": "Lines only (Line Art)",
   "Storyboard y generador de tomas": "Storyboard and shot generator",
   "Suave": "Soft",

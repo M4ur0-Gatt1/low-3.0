@@ -1876,6 +1876,27 @@ class Api:
             return {"error": "ese archivo no se abrió acá: usá «Guardar como…»"}
         return s._pdf_escribir(fp, data_b64)
 
+    def pdf_imprimir(s):
+        """Abre el diálogo de impresión de Windows sobre la página (la interfaz
+        ya dejó armadas las hojas del PDF para imprimir). La impresora y sus
+        opciones (bandeja, doble faz, grapado, impresión retenida) las da el
+        driver. Si no se puede (otro sistema, WebView2 viejo) la interfaz usa
+        window.print()."""
+        if sys.platform != "win32" or not s._window:
+            return {"ok": False}
+        try:
+            from System import Func, Type
+            from Microsoft.Web.WebView2.Core import CoreWebView2PrintDialogKind
+            control = s._window.native.webview
+
+            def mostrar():
+                control.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System)
+
+            control.Invoke(Func[Type](mostrar))
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001 — queda el diálogo del navegador
+            log(f"pdf_imprimir: sin el diálogo de Windows ({e})")
+            return {"ok": False, "error": str(e)}
     def pdf_guardar_como(s, nombre, data_b64):
         """Diálogo de guardar y escribe el PDF ahí."""
         if not s._window:
