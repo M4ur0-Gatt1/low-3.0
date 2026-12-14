@@ -1400,5 +1400,16 @@
   setTimeout(engancharArbol, 0);
 
   const raiz = (global.LOW = global.LOW || {});
-  (raiz.pdf = raiz.pdf || {}).editor = { abrir, abrirBytes, cerrar, estado: E, elegirHerramienta, guardar, imprimir, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
+  /** Archivo → Abrir documento (y «Abrir con → LOW») con un PDF: no es un
+   *  .low, lo abre el editor. Antes iba al lector de .low y fallaba con
+   *  «Unexpected token '%', "%PDF-1.4"… is not valid JSON». `r` es lo que
+   *  devolvió open_dialog("documento") u open_file. */
+  function abrirSiEsPdf(r) {
+    if (!r || r.error || !(r.pdf || /\.pdf$/i.test(r.path || "") || /^%PDF-/.test(r.content || ""))) return false;
+    abrir(r.path || null);
+    return true;
+  }
+  raiz.pdf = raiz.pdf || {};
+  raiz.pdf.abrirSiEsPdf = abrirSiEsPdf;
+  raiz.pdf.editor = { abrir, abrirBytes, cerrar, estado: E, elegirHerramienta, guardar, imprimir, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
 })(typeof window !== "undefined" ? window : globalThis);

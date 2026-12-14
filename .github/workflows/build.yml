@@ -259,6 +259,7 @@ jobs:
           node tools/check_3d_lineart_ui.js
           node tools/check_importar_capas_ui.js
           node tools/check_pdf_editor_ui.js
+          node tools/check_abrir_pdf_ui.js
           node tools/check_marioneta_ui.js
           node tools/check_sesion_larga.js 8
           node tools/check_produccion_ui.js

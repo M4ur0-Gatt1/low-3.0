@@ -15701,7 +15701,7 @@ async function dzSceneSave(comoNuevo) {
  *  en cuanto uno de los dos cambia. */
 async function dzSceneOpen(ruta, leido) {   // leido: lo ya leído (el rescate de la pantalla inicial). Lo del disco pasa por dzEscenaConRescate: si quedaron cambios sin guardar, pregunta (workspace/rescate-escena.js)
   try {
-    const r = leido || await (window.dzEscenaConRescate || (x => x))(ruta ? await api.open_file(ruta) : await api.open_dialog());
+    const crudo = leido || (ruta && /\.pdf$/i.test(ruta) ? { path: ruta, pdf: true } : ruta ? await api.open_file(ruta) : await api.open_dialog("documento")); if (LOW.pdf?.abrirSiEsPdf?.(crudo)) return true; const r = leido || await (window.dzEscenaConRescate || (x => x))(crudo);   // un PDF no es un .low: lo abre el editor PDF (pdf-editor.js)
     if (!r || r.error) { if (r && r.error) dzNotice("No pude abrir el documento: " + r.error); return false; }   // en el ESTUDIO: sysMsg escribe en el chat de IA, que desde el 2D no se ve
     if (!r.content) return false;
     const doc = LOW.animation.LowDoc.fromJSON(r.content); if (!$("#dzWorkspaces")?.children.length) dzWsInit();   // las pestañas de espacios las montaba openDesign, y esto no pasa por ahi

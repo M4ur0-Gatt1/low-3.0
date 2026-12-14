@@ -3087,12 +3087,24 @@ class Api:
     def open_file(s, path):
         return s._file_payload(path)
 
-    def open_dialog(s):
-        r = s._window.create_file_dialog(webview.OPEN_DIALOG,
-                                        directory=s.ws or "")
+    def open_dialog(s, tipo=None):
+        """Diálogo de abrir. tipo="documento" es el de Archivo → Abrir
+        documento: filtra .low y PDF, y un PDF NO se lee como texto —lo abre
+        el editor PDF con su ruta—. Antes el diálogo no tenía filtro, un PDF
+        elegido ahí iba al lector de .low y fallaba con «Unexpected token '%',
+        "%PDF-1.4"… is not valid JSON»."""
+        kw = {"directory": s.ws or ""}
+        if tipo == "documento":
+            kw["file_types"] = ("Documentos de LOW y PDF (*.low;*.lowscene;*.pdf)",
+                                "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
+                                "Todos los archivos (*.*)")
+        r = s._window.create_file_dialog(webview.OPEN_DIALOG, **kw)
         if not r:
             return None
-        return s._file_payload(r[0] if isinstance(r, (list, tuple)) else str(r))
+        ruta = r[0] if isinstance(r, (list, tuple)) else str(r)
+        if tipo == "documento" and ruta.lower().endswith(".pdf"):
+            return {"path": str(Path(ruta)), "name": Path(ruta).name, "pdf": True}
+        return s._file_payload(ruta)
 
     IMG_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                 ".gif": "image/gif", ".webp": "image/webp", ".bmp": "image/bmp"}
@@ -6506,7 +6518,8 @@ EXT_LOW = (".low", ".lowscene")
 
 
 def archivo_de_argv(argv):
-    """El archivo con el que Windows abre LOW al hacer doble clic en un .low.
+    """El archivo con el que Windows abre LOW al hacer doble clic en un .low
+    (o «Abrir con → LOW» en un PDF: lo abre el editor PDF).
 
     Se aceptan .low y .lowscene: la extensión cambió en la v4.19.0 y los
     archivos viejos tienen que seguir abriéndose (§14). Se ignoran las banderas
@@ -6516,7 +6529,7 @@ def archivo_de_argv(argv):
     for a in argv[1:]:
         if a.startswith("-"):
             continue
-        if a.lower().endswith(EXT_LOW) and os.path.isfile(a):
+        if a.lower().endswith(EXT_LOW + (".pdf",)) and os.path.isfile(a):
             return os.path.abspath(a)
     return None
 
