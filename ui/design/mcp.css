@@ -1,0 +1,34 @@
+/* Conectar agentes de IA por MCP (ui/core/mcp-herramientas.js). Archivo
+   aparte, como el de la planilla: no se edita ui/app.css. */
+.mcp-panel {
+  position: fixed; z-index: 950; left: 50%; top: 80px; transform: translateX(-50%);
+  width: 560px; max-width: calc(100vw - 32px); max-height: min(80vh, 760px);
+  display: flex; flex-direction: column;
+  background: var(--panel, #1b1d22); color: var(--txt, #e9ebe8);
+  border: 1px solid var(--line, #2a2d35); border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+  font: 400 12.5px/1.45 Figtree, sans-serif; overflow: hidden;
+}
+.mcp-panel[hidden] { display: none; }
+.mcp-cab { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
+  background: var(--panel2, #24262c); border-bottom: 1px solid var(--line, #2a2d35); }
+.mcp-cuerpo { overflow-y: auto; padding: 4px 14px 14px; }
+.mcp-cuerpo h4 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; }
+.mcp-cuerpo p { margin: 6px 0; }
+.mcp-cuerpo ul { margin: 6px 0; padding-left: 18px; color: var(--mut, #8a93a6); }
+.mcp-panel button { cursor: pointer; font: 500 12px Figtree, sans-serif; color: var(--txt, #e9ebe8);
+  background: transparent; border: 1px solid var(--line, #2a2d35); border-radius: 6px; padding: 4px 9px; }
+.mcp-panel button:hover:not(:disabled) { border-color: var(--accent, #F0450E); }
+.mcp-panel button:disabled { opacity: .5; cursor: default; }
+.mcp-panel button.primary { background: var(--accent, #F0450E); border-color: var(--accent, #F0450E); color: #fff; }
+.mcp-panel button.peligro { color: #ff8a7a; }
+.mcp-cab button { border-color: transparent; color: var(--mut, #8a93a6); }
+.mcp-botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mcp-codigo { margin: 4px 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; user-select: text;
+  background: rgba(0, 0, 0, .3); border: 1px solid var(--line, #2a2d35); border-radius: 6px;
+  font: 11.5px/1.4 Consolas, "Cascadia Mono", monospace; }
+.mcp-ok { color: #6fd08c; }
+.mcp-aviso { color: #ffb36b; }
+.mcp-nota { color: var(--mut, #8a93a6); font-size: 11.5px; }
+.mcp-registro { font: 11.5px/1.5 Consolas, monospace; color: var(--mut, #8a93a6); }
+.mcp-registro .mal { color: #ff8a7a; }

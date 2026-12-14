@@ -13,6 +13,7 @@ import json
 import platform
 import os
 import re
+import secrets
 import shutil
 import socketserver
 import subprocess
@@ -444,6 +445,8 @@ class Api:
         s.cfg = Config()
         s.safe_mode = bool(safe_mode)
         s._window = None
+        s._mcp = None           # el servidor MCP (agentes externos), si está activo
+        s._mcp_pend = {}        # llamadas MCP esperando a la interfaz: id -> [Event, resultado]
         s._ui_base = None
         s._abrir_al_inicio = None   # .low con el que se abrio LOW (doble clic)
         s._aux_windows = {}
@@ -1897,6 +1900,100 @@ class Api:
         except Exception as e:  # noqa: BLE001 — queda el diálogo del navegador
             log(f"pdf_imprimir: sin el diálogo de Windows ({e})")
             return {"ok": False, "error": str(e)}
+    # ── agentes externos por MCP (mcp_servidor.py + ui/core/mcp-herramientas.js) ──
+    # Apagado de fábrica. Al activarlo, LOW escucha SÓLO en 127.0.0.1 con una
+    # clave nueva, y deja {url, clave} en mcp.json (para «LOW --mcp-stdio»).
+    def _mcp_archivo(s):
+        return data_dir() / "mcp.json"
+
+    def _mcp_publicar(s):
+        """Escribe (o borra) mcp.json, que lee el puente --mcp-stdio."""
+        fp = s._mcp_archivo()
+        try:
+            if s._mcp:
+                tmp = fp.with_name(fp.name + ".tmp")
+                tmp.write_text(json.dumps({"url": s._mcp.url, "clave": s._mcp.clave}), encoding="utf-8")
+                os.replace(tmp, fp)
+            elif fp.exists():
+                fp.unlink()
+        except OSError as e:
+            log(f"mcp: no pude escribir {fp}: {e}")
+
+    def _mcp_arrancar(s):
+        import mcp_servidor
+        if s._mcp:
+            return s._mcp
+        conf = s.cfg.data.setdefault("mcp", {})
+        if not conf.get("clave"):
+            conf["clave"] = mcp_servidor.nueva_clave()
+        s._mcp = mcp_servidor.ServidorMCP(s._mcp_ejecutar, conf["clave"], version=LOW_VERSION).arrancar()
+        s._mcp_publicar()
+        log(f"mcp: escuchando en {s._mcp.url}")
+        return s._mcp
+
+    def _mcp_arrancar_si_activo(s):
+        if s.safe_mode or not (s.cfg.data.get("mcp") or {}).get("activo"):
+            return
+        try:
+            s._mcp_arrancar()
+        except Exception as e:  # noqa: BLE001 — sin MCP LOW anda igual
+            log(f"mcp: no pude arrancar ({e})")
+
+    def mcp_estado(s):
+        if not s._mcp:
+            return {"activo": False, "safe_mode": s.safe_mode}
+        return {"activo": True, "url": s._mcp.url, "clave": s._mcp.clave, "puerto": s._mcp.puerto,
+                "exe": sys.executable, "congelado": bool(getattr(sys, "frozen", False)),
+                "script": "" if getattr(sys, "frozen", False) else os.path.abspath(__file__)}
+
+    def mcp_activar(s, activo, renovar_clave=False):
+        """Prende o apaga el servidor MCP (y lo recuerda para el próximo arranque)."""
+        if s.safe_mode and activo:
+            return {"error": "en modo seguro LOW no acepta agentes externos"}
+        conf = s.cfg.data.setdefault("mcp", {})
+        if s._mcp and (not activo or renovar_clave):
+            s._mcp.parar()
+            s._mcp = None
+        if renovar_clave:
+            conf["clave"] = ""
+        conf["activo"] = bool(activo)
+        try:
+            if activo:
+                s._mcp_arrancar()
+            s.cfg.save()
+        except Exception as e:  # noqa: BLE001
+            log(f"mcp: {e}")
+            return {"error": str(e)}
+        s._mcp_publicar()
+        return s.mcp_estado()
+
+    def _mcp_ejecutar(s, nombre, args):
+        """Lo pide el servidor MCP (desde su hilo): se lo pasa a la interfaz y
+        espera la respuesta, que vuelve por mcp_resultado."""
+        if not s._window:
+            return {"error": "la ventana de LOW todavía no está lista"}
+        ident = secrets.token_hex(8)
+        evento = threading.Event()
+        s._mcp_pend[ident] = [evento, None]
+        llamada = json.dumps({"id": ident, "nombre": nombre, "args": args}, ensure_ascii=False)
+        try:
+            s._window.evaluate_js(
+                "window.LOW && LOW.mcp ? LOW.mcp.recibir(%s) : api.mcp_resultado(%s, {error: 'la interfaz no cargó las herramientas MCP'})"
+                % (llamada, json.dumps(ident)))
+            if not evento.wait(120):
+                return {"error": "la interfaz de LOW no contestó a tiempo (¿hay un diálogo abierto?)"}
+            return s._mcp_pend[ident][1]
+        finally:
+            s._mcp_pend.pop(ident, None)
+
+    def mcp_resultado(s, ident, resultado):
+        """La interfaz devuelve acá el resultado de una herramienta MCP."""
+        p = s._mcp_pend.get(str(ident))
+        if p:
+            p[1] = resultado
+            p[0].set()
+        return {"ok": bool(p)}
+
     def pdf_guardar_como(s, nombre, data_b64):
         """Diálogo de guardar y escribe el PDF ahí."""
         if not s._window:
@@ -6605,7 +6702,58 @@ def binario_reemplazado():
     return instalada if (a and b and a > b) else None
 
 
+def _std_de_windows():
+    """El .exe de LOW es de ventana: Windows no le da consola y sys.stdin/stdout
+    quedan en None aunque quien lo lanzó (un cliente MCP) le haya pasado tuberías.
+    Se recuperan de los handles del proceso."""
+    if sys.platform != "win32" or (sys.stdin and sys.stdout):
+        return
+    import ctypes
+    import msvcrt
+    k32 = ctypes.windll.kernel32
+    k32.GetStdHandle.restype = ctypes.c_void_p
+    def abrir(nro, modo):
+        h = k32.GetStdHandle(nro)
+        if not h or h == ctypes.c_void_p(-1).value:
+            return None
+        return open(msvcrt.open_osfhandle(h, os.O_RDONLY if "r" in modo else 0), modo,
+                    encoding="utf-8", newline="\n", buffering=1 if "w" in modo else -1)
+    if not sys.stdin:
+        sys.stdin = abrir(-10, "r")
+    if not sys.stdout:
+        sys.stdout = abrir(-11, "w")
+
+
+def _mcp_stdio():
+    """LOW --mcp-stdio: puente para clientes MCP por stdio (Claude Desktop…).
+    No abre ventana: reenvía a la instancia de LOW abierta."""
+    import mcp_servidor
+    _std_de_windows()
+    fp = data_dir() / "mcp.json"
+    def leer():
+        try:
+            d = json.loads(fp.read_text(encoding="utf-8"))
+            return d if d.get("url") and d.get("clave") else None
+        except (OSError, ValueError):
+            return None
+    if not sys.stdin or not sys.stdout:
+        log("mcp-stdio: sin entrada/salida estándar")
+        return 1
+    # Desde una consola, Windows les da cp1252: la raya de «LOW — estudio» salía
+    # como el byte 0x97 y el cliente MCP cortaba la conexión; y una capa
+    # «Señal» llegaba mal. MCP por stdio es UTF-8, con líneas terminadas en \n.
+    for flujo in (sys.stdin, sys.stdout):
+        try:
+            flujo.reconfigure(encoding="utf-8", newline="\n")
+        except (AttributeError, ValueError):
+            pass
+    mcp_servidor.puente_stdio(leer)
+    return 0
+
+
 def main():
+    if "--mcp-stdio" in sys.argv:
+        sys.exit(_mcp_stdio())
     log("── arranque ── LOW v%s · python %s · %s%s" % (
         LOW_VERSION, sys.version.split()[0], sys.platform,
         " · CONGELADO" if getattr(sys, "frozen", False) else " · desde fuente"))
@@ -6633,6 +6781,7 @@ def main():
         background_color="#151514",
     )
     api._window = window
+    api._mcp_arrancar_si_activo()
     api._track_geometry(window, "main", store_name="windows")
     _sin_modo_menu(window)   # Alt solo no deja la ventana en modo menú (el «ding» al apretar una letra)
     # ── EL ALMACENAMIENTO DE LA INTERFAZ TIENE QUE SOBREVIVIR AL CIERRE ──────

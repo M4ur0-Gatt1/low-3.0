@@ -74,6 +74,7 @@ jobs:
       - name: Puentes de guardado e importación
         run: |
           python tools/check_config_robusto.py
+          python tools/check_mcp_servidor.py
           python tools/check_provider_contracts.py
           python tools/check_anthropic_provider.py
           python tools/check_multiplane_backend.py
@@ -261,6 +262,7 @@ jobs:
           node tools/check_marioneta_ui.js
           node tools/check_sesion_larga.js 8
           node tools/check_produccion_ui.js
+          node tools/check_mcp_ui.js
           node tools/check_3d_terreno_ui.js
           node tools/check_3d_rectas_fuga_ui.js
           node tools/check_3d_cierre_ui.js

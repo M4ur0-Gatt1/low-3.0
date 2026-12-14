@@ -42,6 +42,11 @@
     pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
     pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
     // Imprimir: el diálogo de Windows no existe acá; se cuenta el pedido.
+    mcp_estado: async () => window.__mcpActivo
+      ? { activo: true, url: "http://127.0.0.1:47142/mcp", clave: "clave-de-prueba", puerto: 47142, exe: "C:\\LOW\\LOW.exe", congelado: true, script: "" }
+      : { activo: false, safe_mode: false },
+    mcp_activar: async (activo) => { window.__mcpActivo = !!activo; return window.pywebview.api.mcp_estado(); },
+    mcp_resultado: async (id, r) => { (window.__mcpResultados = window.__mcpResultados || {})[id] = r; return { ok: true }; },
     pdf_imprimir: async () => { window.__pdfImpreso = (window.__pdfImpreso || 0) + 1; return { ok: true }; },
     pdf_guardar_como: async (nombre, data) => { window.__pdfGuardado = { ruta: nombre, data }; return { ok: true, name: nombre, path: "C:/mock/" + nombre }; },
     // Dónde guardar lo exportado: el mock no tiene diálogo nativo. Una prueba
