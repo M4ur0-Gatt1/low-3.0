@@ -72,6 +72,7 @@ jobs:
           node tools/check_ae_camera_model.js
       - name: Puentes de guardado e importación
         run: |
+          python tools/check_config_robusto.py
           python tools/check_provider_contracts.py
           python tools/check_anthropic_provider.py
           python tools/check_multiplane_backend.py

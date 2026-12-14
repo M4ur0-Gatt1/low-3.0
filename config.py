@@ -7,7 +7,9 @@ Linux ~/.config/LOW.
 import json
 import copy
 import os
+import shutil
 import sys
+import time
 from pathlib import Path
 
 
@@ -146,11 +148,36 @@ class Config:
         self.path = path
         self.data = self._load()
 
+    @property
+    def _bak(self) -> Path:
+        return self.path.with_name(self.path.name + ".bak")
+
+    def _leer(self, path: Path):
+        """El JSON de `path`, o None si no existe, está vacío o roto."""
+        try:
+            # utf-8-sig tolera BOM (editores/PowerShell suelen agregarlo)
+            with open(path, "r", encoding="utf-8-sig") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) else None
+
     def _load(self) -> dict:
         if self.path.exists():
-            # utf-8-sig tolera BOM (editores/PowerShell suelen agregarlo)
-            with open(self.path, "r", encoding="utf-8-sig") as f:
-                data = json.load(f)
+            data = self._leer(self.path)
+            if data is None:
+                # Vacío o roto (un cierre a la fuerza a mitad de un guardado
+                # de una versión vieja): LOW no puede negarse a arrancar por
+                # esto. Se aparta el archivo roto para no perderlo y se sigue
+                # con la última copia buena, o con lo de fábrica.
+                try:
+                    roto = self.path.with_name(self.path.name + ".roto-" + time.strftime("%Y%m%d-%H%M%S"))
+                    os.replace(self.path, roto)
+                except OSError:
+                    pass
+                data = self._leer(self._bak)
+                if data is None:
+                    return copy.deepcopy(DEFAULT_CONFIG)
             merged = copy.deepcopy(DEFAULT_CONFIG)
             merged.update(data)
             # providers se mergea por clave: un config.json viejo no debe
@@ -160,9 +187,8 @@ class Config:
                 for key, value in {**copy.deepcopy(DEFAULT_CONFIG["providers"]), **data.get("providers", {})}.items()}
             if self._migrate(merged):
                 try:
-                    with open(self.path, "w", encoding="utf-8") as f:
-                        json.dump(merged, f, indent=2)
-                except OSError:
+                    self._escribir(merged)
+                except (OSError, TypeError, ValueError):
                     pass
             return merged
         return copy.deepcopy(DEFAULT_CONFIG)
@@ -220,9 +246,30 @@ class Config:
                 changed = True
         return changed
 
+    def _escribir(self, data: dict):
+        """Guarda sin dejar nunca el archivo a medias: se escribe aparte y se
+        reemplaza de una vez. Antes, la versión anterior queda en .bak."""
+        texto = json.dumps(data, indent=2)          # si no se puede serializar, no se toca nada
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(texto)
+                f.flush()
+                os.fsync(f.fileno())
+            if self._leer(self.path) is not None:
+                try:
+                    shutil.copyfile(self.path, self._bak)
+                except OSError:
+                    pass
+            os.replace(tmp, self.path)
+        finally:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
     def save(self):
-        with open(self.path, "w", encoding="utf-8") as f:
-            json.dump(self.data, f, indent=2)
+        self._escribir(self.data)
 
     def get_api_key(self, provider: str) -> str:
         return self.data.get("providers", {}).get(provider, {}).get("api_key", "")
