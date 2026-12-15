@@ -42,6 +42,7 @@
     pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
     pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
     // Imprimir: el diálogo de Windows no existe acá; se cuenta el pedido.
+    archivos_pendientes: async () => { const r = window.__pendientes || []; window.__pendientes = []; return r; },
     editor_ia: async (modo, d) => {
       (window.__editorIa = window.__editorIa || []).push({ modo, d });
       if (window.__editorIaRespuesta) return window.__editorIaRespuesta(modo, d);
@@ -55,7 +56,10 @@
       : { activo: false, safe_mode: false },
     mcp_activar: async (activo) => { window.__mcpActivo = !!activo; return window.pywebview.api.mcp_estado(); },
     mcp_resultado: async (id, r) => { (window.__mcpResultados = window.__mcpResultados || {})[id] = r; return { ok: true }; },
-    pdf_imprimir: async () => { window.__pdfImpreso = (window.__pdfImpreso || 0) + 1; return { ok: true }; },
+    pdf_imprimir: async (o) => { window.__pdfImpreso = (window.__pdfImpreso || 0) + 1; (window.__impresiones = window.__impresiones || []).push(o || null);
+      if (o) { const { paginas, ...g } = o; window.__impGuardada = g; } return { ok: true }; },
+    impresoras: async () => ({ lista: ["RICOH MP C2594exJ PCL 6", "RICOH MP C2004ex PCL 6", "KONICA MINOLTA C3080/C3070PS"], predeterminada: "RICOH MP C2004ex PCL 6", guardada: window.__impGuardada || {} }),
+    impresora_preferencias: async (n) => { (window.__prefsImpresora = window.__prefsImpresora || []).push(n); return { ok: true }; },
     pdf_guardar_como: async (nombre, data) => { window.__pdfGuardado = { ruta: nombre, data }; return { ok: true, name: nombre, path: "C:/mock/" + nombre }; },
     // Dónde guardar lo exportado: el mock no tiene diálogo nativo. Una prueba
     // lo decide con window.__destinoExport; sin eso, {} = export/ como siempre.
@@ -97,7 +101,7 @@
       const base = seguro ? { ...STATE, safe_mode: true, ws: null, branch: "", tree: [] } : { ...STATE };
       // Doble clic en un .low: el puente real entrega el archivo UNA sola vez y
       // despues lo limpia, para que un refresco no lo reabra encima del trabajo.
-      base.open_file = STATE.__abrir || null;
+      base.open_file = STATE.__abrir || window.__abrirAlIniciar || null; window.__abrirAlIniciar = null;
       STATE.__abrir = null;
       return base;
     },

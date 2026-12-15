@@ -125,6 +125,7 @@
         <span class="pdfv-flex"></span>
         <button class="pdfv-cerrar" data-a="cerrar" title="Cerrar el PDF y volver a LOW">✕</button>
       </div>
+      <div class="pdfv-pestanas" hidden></div>
       <div class="pdfv-aviso" hidden></div>
       <div class="pdfv-cuerpo">
         <aside class="pdfv-herr"></aside>
@@ -171,10 +172,60 @@
     pintarProps();
   }
 
-  /* ── abrir / cerrar ───────────────────────────────────────────────────── */
-  async function abrir(ruta) {
+  /* ── pestañas: varios PDF abiertos a la vez ───────────────────────────────
+     Abrir otro PDF ya no reemplaza al que estaba: suma una pestaña. Así, abrir
+     las 4 hojas de un plano de una vez (o «Abrir con → LOW» con varios
+     archivos, que la otra instancia de LOW le pasa a ésta) deja las 4 a mano.
+     Cada pestaña guarda lo propio de su documento; la vista (pdf.js) es una
+     sola y se rearma al cambiar. E.bytes siempre es el estado actual del
+     documento (cambio() lo actualiza), así que nada se pierde al cambiar. */
+  const PROPIOS = ["doc", "bytes", "ruta", "nombre", "sucio", "soloLectura", "deshacer", "rehacer", "actual", "zoom", "ajuste", "pagsSel", "buscar"];
+  const P = { lista: [], activa: -1 };
+  const foto = () => { const t = {}; for (const k of PROPIOS) t[k] = E[k]; t.scroll = E.raiz ? $(".pdfv-hojas").scrollTop : 0; return t; };
+  function guardarActiva() { if (P.activa >= 0 && P.lista[P.activa]) Object.assign(P.lista[P.activa], foto()); }
+  function pintarPestanas() {
+    const barra = E.raiz && $(".pdfv-pestanas"); if (!barra) return;
+    guardarActiva();
+    barra.hidden = P.lista.length < 2;
+    barra.innerHTML = P.lista.map((t, i) => `<div class="pdfv-pest${i === P.activa ? " activa" : ""}" data-pest="${i}" title="${esc(t.ruta || t.nombre)}">` +
+      `<span>${t.sucio ? "● " : ""}${esc(t.nombre)}</span><button data-cerrar-pest="${i}" title="Cerrar este PDF">✕</button></div>`).join("");
+  }
+  async function irAPestana(i) {
+    if (i === P.activa || !P.lista[i] || E.ocupado) return;
+    guardarActiva();
+    P.activa = i;
+    const t = P.lista[i];
+    for (const k of PROPIOS) E[k] = t[k];
+    E.sel = null;
+    await cargarVista(t.bytes, true);
+    zoomA(t.zoom || 1); if (t.ajuste) ajustar(t.ajuste);
+    $(".pdfv-hojas").scrollTop = t.scroll || 0;
+    actualizarBarra(); pintarProps(); pintarPestanas();
+    avisar(E.pags.length + (E.pags.length === 1 ? " página" : " páginas"));
+  }
+  async function cerrarPestana(i) {
+    if (!P.lista[i]) return;
+    if (i !== P.activa) {
+      const t = P.lista[i];
+      if (t.sucio && !confirm("«" + t.nombre + "» tiene cambios sin guardar. ¿Descartarlos?")) return;
+      P.lista.splice(i, 1); if (i < P.activa) P.activa--;
+      return pintarPestanas();
+    }
     if (!(await confirmarDescarte())) return;
+    P.lista.splice(i, 1); P.activa = -1;
+    if (!P.lista.length) return cerrarVista();
+    await irAPestana(Math.min(i, P.lista.length - 1));
+  }
+
+  /* ── abrir / cerrar ───────────────────────────────────────────────────── */
+  // De a uno: si llegan varios a la vez (las 4 hojas de un plano), cada
+  // apertura espera a la anterior en vez de pisarle el estado.
+  let cola = Promise.resolve();
+  function abrir(ruta) { const p = cola.then(() => abrirAhora(ruta)); cola = p.catch(() => {}); return p; }
+  async function abrirAhora(ruta) {
     if (typeof api === "undefined" || typeof api.pdf_abrir !== "function") return alert("Esta versión de LOW no puede abrir PDF: reiniciá la app");
+    const ya = ruta ? P.lista.findIndex((t) => t.ruta && t.ruta.toLowerCase() === String(ruta).toLowerCase()) : -1;
+    if (ya >= 0) { mostrar(); return irAPestana(ya); }   // ya abierto: se va a su pestaña
     const r = await api.pdf_abrir(ruta || null);
     if (!r || r.cancel) return;
     if (r.error) { mostrar(); avisar("No pude abrir el PDF: " + r.error); return; }
@@ -184,6 +235,13 @@
     armar(); mostrar();
     avisar("Abriendo " + (nombre || "PDF") + "…");
     try { await cargarLibs(); } catch (e) { avisar(e.message); return; }
+    guardarActiva();
+    // En orden de nombre («hoja 1 de 4» antes que «hoja 2 de 4», y 10 después
+    // de 9): las hojas de un plano llegan en cualquier orden.
+    const nom = nombre || "documento.pdf";
+    let k = P.lista.findIndex((t) => String(t.nombre || "").localeCompare(nom, "es", { numeric: true, sensitivity: "base" }) > 0);
+    if (k < 0) k = P.lista.length;
+    P.lista.splice(k, 0, {}); P.activa = k;
     E.ruta = ruta || null; E.nombre = nombre || "documento.pdf";
     E.deshacer = []; E.rehacer = []; E.sel = null; E.sucio = false; E.pagsSel = new Set(); E.actual = 0; E.buscar = { q: "", hits: [], k: -1 };
     E.soloLectura = false;
@@ -194,9 +252,13 @@
       E.doc = null; E.soloLectura = "No pude abrir este PDF para editarlo (" + e.message + "): queda para leer.";
     }
     const ok = await cargarVista(bytes, true);
-    if (!ok) return;
+    if (!ok) {   // no se pudo leer: se saca su pestaña y se vuelve a la anterior
+      P.lista.splice(P.activa, 1); P.activa = -1;
+      if (P.lista.length) await irAPestana(P.lista.length - 1); else pintarPestanas();
+      return;
+    }
     ajustar("ancho");
-    actualizarBarra(); pintarProps();
+    actualizarBarra(); pintarProps(); pintarPestanas();
     avisar(E.pags.length + (E.pags.length === 1 ? " página" : " páginas"));
   }
   function mostrar() {
@@ -209,8 +271,17 @@
     $(".pdfv-hojas-in").innerHTML = `<div class="pdfv-vacio"><div style="font-size:18px">Leé, anotá y editá PDF</div>
       <div>Abrí un PDF o soltalo acá encima.</div><button data-a="abrir">Abrir PDF…</button></div>`;
   }
+  /** El ✕ de la barra: cierra TODOS los PDF y vuelve a LOW (pregunta por cada
+   *  uno con cambios sin guardar). El ✕ de una pestaña cierra sólo ése. */
   async function cerrar() {
-    if (!(await confirmarDescarte())) return;
+    guardarActiva();
+    for (const t of P.lista) if (t.sucio && !confirm("«" + t.nombre + "» tiene cambios sin guardar. ¿Descartarlos?")) return;
+    if (!P.lista.length && !(await confirmarDescarte())) return;
+    P.lista = []; P.activa = -1;
+    return cerrarVista();
+  }
+  async function cerrarVista() {
+    pintarPestanas();
     E.raiz.hidden = true;
     if (E.tarea) { try { await E.tarea.destroy(); } catch (e) { /* ya estaba */ } }
     E.tarea = E.pdf = E.doc = E.bytes = null; E.pags = []; E.sel = null; E.sucio = false;
@@ -391,6 +462,8 @@
   function actualizarBarra() {
     if (!E.raiz) return;
     const n = $(".pdfv-nombre"); n.textContent = (E.sucio ? "● " : "") + (E.nombre || ""); n.title = E.ruta || E.nombre || "";
+    const pest = P.lista[P.activa], pn = pest && $(`.pdfv-pest[data-pest="${P.activa}"] span`);
+    if (pest && pn && (pest.sucio !== E.sucio || pest.nombre !== E.nombre)) { pest.sucio = E.sucio; pest.nombre = E.nombre; pn.textContent = (E.sucio ? "● " : "") + E.nombre; }
     $(".pdfv-pagnum").textContent = E.pags.length ? "Página " + (E.actual + 1) + " de " + E.pags.length : "";
     E.pags.forEach((p, i) => { p.mini.classList.toggle("actual", i === E.actual); p.mini.classList.toggle("sel", E.pagsSel.has(i)); });
     const b = (a) => E.raiz.querySelector(`[data-a="${a}"]`);
@@ -508,12 +581,21 @@
     }
     return hojas;
   }
-  function armarImpresion(hojas) {
+  /** `o`: lo elegido en el panel de imprimir. Con un papel o una orientación
+   *  elegidos, cada hoja va de ese tamaño y la página entra entera (contain). */
+  function armarImpresion(hojas, o) {
     soltarImpresion();
+    const fijo = o && !o.sistema && (o.papel !== "auto" || o.orientacion !== "auto");
     const tamanos = new Map();
     const cont = document.createElement("div");
     cont.id = "pdfImprimir"; cont.setAttribute("aria-hidden", "true");
-    for (const h of hojas) {
+    for (const h0 of hojas) {
+      let h = h0;
+      if (fijo) {
+        const W = o.ancho * 72, H = o.alto * 72;
+        const apaisada = o.orientacion === "horizontal" || (o.orientacion === "auto" && h0.w > h0.h);
+        h = { ...h0, w: apaisada ? H : W, h: apaisada ? W : H };
+      }
       const clave = h.w.toFixed(2) + "x" + h.h.toFixed(2);
       if (!tamanos.has(clave)) tamanos.set(clave, { nombre: "pdfHoja" + tamanos.size, w: h.w, h: h.h });
       const d = document.createElement("div");
@@ -526,7 +608,7 @@
     let css = "#pdfImprimir{display:none}\n@media print{html,body{margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important;height:auto!important}"
       + "body>*:not(#pdfImprimir){display:none!important}#pdfImprimir{display:block!important}"
       + ".pdf-imp-hoja{break-after:page;overflow:hidden;margin:0;padding:0}.pdf-imp-hoja:last-child{break-after:auto}"
-      + ".pdf-imp-hoja img{display:block;width:100%;height:100%}}\n";
+      + ".pdf-imp-hoja img{display:block;width:100%;height:100%" + (fijo ? ";object-fit:contain" : "") + "}}\n";
     for (const t of tamanos.values()) css += `@page ${t.nombre}{size:${t.w}pt ${t.h}pt;margin:0}\n`;
     const st = document.createElement("style"); st.id = "pdfImprimirEstilo"; st.textContent = css;
     document.head.appendChild(st); document.body.appendChild(cont);
@@ -534,14 +616,20 @@
   }
   async function imprimir() {
     if (!E.pdf || E.imprimiendo) return;
+    // El panel con lo de la última vez (pdf-imprimir.js); sin él, el diálogo de Windows.
+    const p0 = E.pags[0] || { w: 595, h: 842 };
+    const o = global.LOW.pdf.imprimir ? await global.LOW.pdf.imprimir.pedir({ n: E.pags.length, actual: E.actual, w: p0.w, h: p0.h }) : { sistema: true };
+    if (!o) return;
     E.imprimiendo = true; actualizarBarra();
     try {
       const hojas = await hojasParaImprimir((i, n) => avisar("Preparando la impresión: página " + i + " de " + n + "…"));
-      await armarImpresion(hojas);
-      avisar("");
+      await armarImpresion(hojas, o);
+      avisar(o.sistema ? "" : "Imprimiendo en " + o.impresora + "…");
       let r = null;
-      try { r = api && typeof api.pdf_imprimir === "function" ? await api.pdf_imprimir() : null; } catch (e) { r = null; }
-      if (!r || !r.ok) window.print();          // sin el puente: el diálogo del navegador (también ofrece el de Windows)
+      try { r = api && typeof api.pdf_imprimir === "function" ? await api.pdf_imprimir(o.sistema ? null : o) : null; } catch (e) { r = null; }
+      if (r && r.ok) avisar(o.sistema ? "" : "Enviado a " + o.impresora + (o.copias > 1 ? " · " + o.copias + " copias" : ""));
+      else if (r && r.error && !o.sistema) avisar("No se pudo imprimir: " + r.error);
+      else window.print();          // sin el puente: el diálogo del navegador (también ofrece el de Windows)
     } catch (e) {
       avisar("No se pudo preparar la impresión: " + (e && e.message || e));
     } finally { E.imprimiendo = false; if (E.raiz) actualizarBarra(); }
@@ -1300,6 +1388,8 @@
   async function alClic(e) {
     const hb = e.target.closest("[data-h]");
     if (hb && hb.closest(".pdfv-herr")) { if (!hb.disabled) elegirHerramienta(hb.dataset.h); return; }
+    const cp = e.target.closest("[data-cerrar-pest]"); if (cp) return cerrarPestana(+cp.dataset.cerrarPest);
+    const pe = e.target.closest("[data-pest]"); if (pe) return irAPestana(+pe.dataset.pest);
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
     const i = E.actual;
     switch (b.dataset.a) {
@@ -1350,6 +1440,7 @@
   /* ── teclado (sólo con la pantalla PDF a la vista) ────────────────────── */
   function teclas(e) {
     if (!E.raiz || E.raiz.hidden) return;
+    if (E.raiz.querySelector(".pdfimp")) return;   // el panel de imprimir maneja sus teclas (Enter, Esc)
     const enCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
     // los atajos de LOW no corren debajo; un campo de esta pantalla recibe la tecla
     // (sus propios Enter / Escape) y E.raiz la frena al subir (ver armar)
@@ -1411,5 +1502,5 @@
   }
   raiz.pdf = raiz.pdf || {};
   raiz.pdf.abrirSiEsPdf = abrirSiEsPdf;
-  raiz.pdf.editor = { abrir, abrirBytes, cerrar, estado: E, elegirHerramienta, guardar, imprimir, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
+  raiz.pdf.editor = { abrir, abrirBytes, cerrar, estado: E, pestanas: P, irAPestana, cerrarPestana, elegirHerramienta, guardar, imprimir, buscar, deshacer, _transformarSeleccion: transformarSeleccion, _tomar: tomar };
 })(typeof window !== "undefined" ? window : globalThis);

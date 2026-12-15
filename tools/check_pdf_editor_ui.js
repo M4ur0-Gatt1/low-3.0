@@ -143,6 +143,10 @@ async function main() {
       mal("girar la página 2 no le cambió la orientación", antes2);
     const tamPags = await ev(`LOW.pdf.editor.estado.pags.map(p => [Math.round(p.w), Math.round(p.h)])`);
     await tecla("p", "KeyP", 2);
+    // Ctrl+P abre el panel de LOW (pdf-imprimir.js); Enter imprime con lo que muestra
+    if (!(await esperar(`!!document.querySelector(".pdfimp")`))) mal("Ctrl+P no abrió el panel de imprimir", {});
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
     if (!(await esperar(`window.__pdfImpreso === 1 && document.querySelectorAll("#pdfImprimir img").length === 2`, 30000)))
       mal("Ctrl+P no armó las hojas ni pidió el diálogo de impresión", await ev(`({ impreso: window.__pdfImpreso, hojas: document.querySelectorAll("#pdfImprimir img").length })`));
     const imp = await ev(`(()=>{ const ims = [...document.querySelectorAll("#pdfImprimir img")];

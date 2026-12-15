@@ -244,6 +244,21 @@ def _puerto_libre(puerto: int) -> bool:
             return True
         except OSError:
             return False
+def _puerto_al_azar() -> int:
+    """Un puerto que Windows da por libre, para cuando 47141 está tomado.
+
+    Sin esto, pywebview arrancaba TODAS las instancias extra en 42001, y el
+    servidor de la biblioteca estándar escucha con SO_REUSEADDR: en Windows
+    eso deja a dos LOW escuchando en el mismo puerto, y una ventana podía
+    cargar la interfaz DE OTRO LOW (medido el 15-dic-2026: la ventana de un
+    3.67 servía archivos del 3.65.1 instalado). tools/check_una_ventana.py
+    """
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def _perfil_en_uso(ruta) -> bool:
     """¿Hay otra instancia usando ese perfil de WebView2?
 
@@ -449,6 +464,9 @@ class Api:
         s._mcp_pend = {}        # llamadas MCP esperando a la interfaz: id -> [Event, resultado]
         s._ui_base = None
         s._abrir_al_inicio = None   # .low con el que se abrio LOW (doble clic)
+        s._pendientes = []          # archivos que pasaron otros LOW (una_ventana.py)
+        s._pend_lock = threading.Lock()
+        s._ui_lista = False
         s._aux_windows = {}
         s._panel_states = {}
         s._dock_armed = set()   # paneles que ya salieron de la ventana principal
@@ -1230,8 +1248,40 @@ class Api:
             "open_file": s._abrir_al_inicio,
         }
         s._abrir_al_inicio = None
+        s._ui_lista = True
+        if s._pendientes:   # llegaron mientras la interfaz arrancaba
+            threading.Timer(2.0, s._avisar_pendientes).start()
         st.update(s._apis_state())
         return st
+
+    # ── archivos que le pasa otro LOW (una_ventana.py) ─────────────────────
+    def _recibir_archivos(s, rutas):
+        with s._pend_lock:
+            s._pendientes.extend(rutas)
+        log("archivos de otro LOW: " + " | ".join(rutas))
+        if s._ui_lista:   # en su hilo: el que llegó no espera a la ventana
+            threading.Thread(target=s._avisar_pendientes, daemon=True).start()
+
+    def _avisar_pendientes(s):
+        w = s._window
+        if not w:
+            return
+        try:
+            w.evaluate_js("void(window.lowAbrirPendientes && window.lowAbrirPendientes())")
+        except Exception as e:
+            log("no pude avisar a la interfaz de los archivos nuevos: %s" % e)
+        # Si estaba minimizada, que vuelva. (w.on_top desde este hilo CUELGA
+        # con WebView2: medido. No se usa.)
+        try:
+            w.restore()
+        except Exception:
+            pass
+
+    def archivos_pendientes(s):
+        """Los archivos que pasaron otros LOW, UNA vez cada uno."""
+        with s._pend_lock:
+            r, s._pendientes = s._pendientes, []
+        return r
 
     def save_system_prompt(s, text):
         s.cfg.data["system_prompt"] = (text or "").strip()
@@ -1881,12 +1931,74 @@ class Api:
             return {"error": "ese archivo no se abrió acá: usá «Guardar como…»"}
         return s._pdf_escribir(fp, data_b64)
 
-    def pdf_imprimir(s):
-        """Abre el diálogo de impresión de Windows sobre la página (la interfaz
-        ya dejó armadas las hojas del PDF para imprimir). La impresora y sus
-        opciones (bandeja, doble faz, grapado, impresión retenida) las da el
-        driver. Si no se puede (otro sistema, WebView2 viejo) la interfaz usa
-        window.print()."""
+    # ── imprimir con lo de la última vez (ui/pdf/pdf-imprimir.js) ───────────
+    # El diálogo de Windows arranca siempre de cero y no se puede leer lo que
+    # se eligió ahí. El panel de LOW guarda lo suyo en la configuración e
+    # imprime directo con PrintAsync. tools/check_imprimir_recordado.py
+    _IMP_CLAVES = ("impresora", "papel", "orientacion", "copias", "color", "duplex")
+
+    def impresoras(s):
+        """Las impresoras instaladas, la predeterminada y lo de la última vez."""
+        lista, pred = [], ""
+        if sys.platform == "win32":
+            try:
+                import clr
+                clr.AddReference("System.Drawing")
+                from System.Drawing.Printing import PrinterSettings
+                lista = [str(p) for p in PrinterSettings.InstalledPrinters]
+                pred = str(PrinterSettings().PrinterName or "")
+            except Exception as e:  # noqa: BLE001
+                log(f"impresoras: no pude listarlas ({e})")
+        return {"lista": lista, "predeterminada": pred,
+                "guardada": dict(s.cfg.data.get("impresion") or {})}
+
+    def impresora_preferencias(s, nombre):
+        """Las preferencias del driver (bandeja, grapado, retenida con PIN…).
+        Windows las guarda para esa impresora: valen para todo lo que se
+        imprima después, también desde LOW."""
+        if sys.platform != "win32" or not nombre or nombre not in s.impresoras()["lista"]:
+            return {"ok": False}
+        try:
+            subprocess.Popen(["rundll32.exe", "printui.dll,PrintUIEntry", "/e", "/n", nombre])
+            return {"ok": True}
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+
+    def _imp_normalizar(s, o):
+        o = o if isinstance(o, dict) else {}
+        n = {
+            "impresora": str(o.get("impresora") or ""),
+            "papel": o.get("papel") if o.get("papel") in ("auto", "A4", "A3", "A2", "Carta", "Oficio") else "auto",
+            "orientacion": o.get("orientacion") if o.get("orientacion") in ("auto", "vertical", "horizontal") else "auto",
+            "copias": max(1, min(999, int(o.get("copias") or 1))),
+            "color": "bn" if o.get("color") == "bn" else "color",
+            "duplex": o.get("duplex") if o.get("duplex") in ("no", "largo", "corto") else "no",
+        }
+        n["apaisada"] = bool(o.get("apaisada"))
+        pags = str(o.get("paginas") or "")
+        n["paginas"] = pags if re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", pags) else ""
+        try:
+            n["ancho"] = min(60.0, max(1.0, float(o.get("ancho") or 8.27)))
+            n["alto"] = min(60.0, max(1.0, float(o.get("alto") or 11.69)))
+        except (TypeError, ValueError):
+            n["ancho"], n["alto"] = 8.27, 11.69
+        return n
+
+    def pdf_imprimir(s, opciones=None):
+        """Sin opciones: el diálogo de impresión de Windows sobre la página (la
+        interfaz ya dejó armadas las hojas del PDF). Con opciones (el panel de
+        LOW): imprime directo con ellas y las recuerda. Si no se puede (otro
+        sistema, WebView2 viejo) la interfaz usa window.print()."""
+        if opciones:
+            o = s._imp_normalizar(opciones)
+            s.cfg.data["impresion"] = {k: o[k] for k in s._IMP_CLAVES}
+            try:
+                s.cfg.save()
+            except Exception as e:  # noqa: BLE001
+                log(f"impresion: no pude guardar la configuracion ({e})")
+            if sys.platform == "win32" and s._window:
+                return s._imprimir_directo(o)
+            return {"ok": False}
         if sys.platform != "win32" or not s._window:
             return {"ok": False}
         try:
@@ -1901,6 +2013,50 @@ class Api:
             return {"ok": True}
         except Exception as e:  # noqa: BLE001 — queda el diálogo del navegador
             log(f"pdf_imprimir: sin el diálogo de Windows ({e})")
+            return {"ok": False, "error": str(e)}
+
+    def _imprimir_directo(s, o):
+        try:
+            from System import Func, Object
+            from Microsoft.Web.WebView2.Core import (
+                CoreWebView2PrintColorMode as Color, CoreWebView2PrintDuplex as Duplex,
+                CoreWebView2PrintMediaSize as Medida, CoreWebView2PrintOrientation as Orient,
+                CoreWebView2PrintStatus as Estado, CoreWebView2PrintCollation as Intercalar)
+            control = s._window.native.webview
+            apaisada = o["orientacion"] == "horizontal" or (
+                o["orientacion"] == "auto" and o.get("apaisada"))
+
+            def lanzar():
+                core = control.CoreWebView2
+                ps = core.Environment.CreatePrintSettings()
+                ps.PrinterName = o["impresora"]
+                ps.Copies = o["copias"]
+                ps.Collation = Intercalar.Collated
+                ps.ColorMode = Color.Grayscale if o["color"] == "bn" else Color.Color
+                ps.Duplex = {"no": Duplex.OneSided, "largo": Duplex.TwoSidedLongEdge,
+                             "corto": Duplex.TwoSidedShortEdge}[o["duplex"]]
+                ps.MediaSize = Medida.Custom
+                ps.PageWidth, ps.PageHeight = o["ancho"], o["alto"]
+                ps.Orientation = Orient.Landscape if apaisada else Orient.Portrait
+                ps.MarginTop = ps.MarginBottom = ps.MarginLeft = ps.MarginRight = 0.0
+                ps.ScaleFactor = 1.0
+                ps.ShouldPrintBackgrounds = True
+                ps.ShouldPrintHeaderAndFooter = False
+                if o["paginas"]:
+                    ps.PageRanges = o["paginas"]
+                return core.PrintAsync(ps)
+
+            tarea = control.Invoke(Func[Object](lanzar))
+            estado = tarea.Result      # espera en este hilo (el del puente), no en el de la ventana
+            log("imprimir: %s en %s (%s copia/s, %s, doble faz %s, paginas %s)" % (
+                estado, o["impresora"], o["copias"], o["color"], o["duplex"], o["paginas"] or "todas"))
+            if estado == Estado.Succeeded:
+                return {"ok": True}
+            if estado == Estado.PrinterUnavailable:
+                return {"ok": False, "error": "la impresora «%s» no está disponible" % o["impresora"]}
+            return {"ok": False, "error": "la impresora no aceptó el trabajo"}
+        except Exception as e:  # noqa: BLE001
+            log(f"imprimir: falló PrintAsync ({e})")
             return {"ok": False, "error": str(e)}
     # ── agentes externos por MCP (mcp_servidor.py + ui/core/mcp-herramientas.js) ──
     # Apagado de fábrica. Al activarlo, LOW escucha SÓLO en 127.0.0.1 con una
@@ -6866,10 +7022,25 @@ def main():
     if "--smoke" in sys.argv:
         sys.exit(smoke(base))
     safe_mode = "--safe-mode" in sys.argv
+    # Una sola ventana: si ya hay un LOW abierto y éste vino con archivos
+    # («Abrir con» con varios PDF), se los pasa y no abre otra ventana.
+    import una_ventana
+    archivos = una_ventana.archivos_de_argv(sys.argv)
+    recibidos = []
+    destino = [recibidos.extend]   # hasta que exista la Api, se juntan acá
+    escucha = una_ventana.escuchar(lambda rutas: destino[0](rutas))
+    if escucha is None and archivos and una_ventana.pasar_a_la_abierta(archivos):
+        log("archivos pasados al LOW que ya estaba abierto: " + " | ".join(archivos))
+        return
     api = Api(safe_mode=safe_mode)
+    if escucha is not None:   # desde ahora los recibe la Api (lo que llegó antes, también)
+        destino[0] = api._recibir_archivos
+        api._pendientes.extend(recibidos)
     api._abrir_al_inicio = archivo_de_argv(sys.argv)
     if api._abrir_al_inicio:
         log("abrir al inicio: " + api._abrir_al_inicio)
+    for otro in archivos[1:]:   # más de un archivo en la línea de comandos
+        api._pendientes.append(otro)
     ui = os.path.join(base, "ui", "index.html")
     if safe_mode:
         ui = Path(ui).resolve().as_uri() + "?safe=1"
@@ -6918,8 +7089,9 @@ def main():
             "Funciona igual, pero no comparte preferencias con la otra" % perfil)
     puerto = LOW_UI_PORT if _puerto_libre(LOW_UI_PORT) else None
     if puerto is None:
-        log("el puerto %d esta ocupado: LOW arranca sin origen fijo y NO va a "
-            "conservar preferencias ni rescate entre arranques" % LOW_UI_PORT)
+        puerto = _puerto_al_azar()
+        log("el puerto %d esta ocupado: LOW arranca en el %d, sin origen fijo, y NO "
+            "va a conservar preferencias ni rescate entre arranques" % (LOW_UI_PORT, puerto))
     _ui_sin_cache(); _servidor_paciente(); _cache_de_version(perfil)
     try:
         webview.start(debug="--debug" in sys.argv, private_mode=False,

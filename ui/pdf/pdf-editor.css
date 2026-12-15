@@ -101,3 +101,31 @@
 .pdfv-vacio { margin: auto; text-align: center; opacity: .75; padding: 80px 20px; }
 .pdfv-vacio button { margin-top: 14px; padding: 8px 16px; }
 .pdfv.soltar .pdfv-hojas { outline: 3px dashed #e0a43a; outline-offset: -8px; }
+
+/* pestañas: varios PDF abiertos a la vez */
+.pdfv-pestanas { display: flex; gap: 2px; padding: 4px 10px 0; background: #1a1a18; border-bottom: 1px solid #2e2e2b; overflow-x: auto; }
+.pdfv-pest { display: flex; align-items: center; gap: 6px; max-width: 280px; padding: 5px 6px 5px 12px; border-radius: 6px 6px 0 0;
+  background: #242422; color: #a9a9a2; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.pdfv-pest span { overflow: hidden; text-overflow: ellipsis; }
+.pdfv-pest.activa { background: #2e2e2b; color: #f1f1ec; box-shadow: inset 0 2px 0 #F0450E; }
+.pdfv-pest button { border: 0; background: transparent; color: inherit; opacity: .55; cursor: pointer; padding: 0 4px; font-size: 11px; }
+.pdfv-pest button:hover { opacity: 1; color: #fff; }
+
+/* panel de imprimir (pdf-imprimir.js): recuerda lo de la última vez */
+.pdfimp-fondo { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; }
+.pdfimp { width: min(560px, 92vw); background: #232321; color: #ececE6; border: 1px solid #3a3a36; border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .6); padding: 18px 20px 14px; font: 400 13px/1.4 Figtree, sans-serif; }
+.pdfimp h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.pdfimp label { display: flex; flex-direction: column; gap: 4px; color: #a9a9a2; font-size: 12px; margin-bottom: 10px; }
+.pdfimp select, .pdfimp input { font: 13px Figtree, sans-serif; color: #f1f1ec; background: #1a1a18; border: 1px solid #3a3a36; border-radius: 6px; padding: 6px 8px; min-width: 0; }
+.pdfimp-fila { display: flex; gap: 8px; }
+.pdfimp-fila select { flex: 1; }
+.pdfimp-grilla { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.pdfimp button { font: 500 13px Figtree, sans-serif; color: #f1f1ec; background: #2e2e2b; border: 1px solid #3a3a36; border-radius: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+.pdfimp button:hover { border-color: #F0450E; }
+.pdfimp button.primario { background: #F0450E; border-color: #F0450E; color: #fff; min-width: 96px; }
+.pdfimp .pdfimp-link { background: none; border: 0; color: #a9a9a2; text-decoration: underline; padding: 6px 0; }
+.pdfimp-nota { margin: 2px 0 10px; color: #8a8a83; font-size: 12px; }
+.pdfimp-error { margin: 0 0 10px; color: #ff8a7a; }
+.pdfimp-botones { display: flex; gap: 8px; align-items: center; }
+.pdfimp-botones > span { flex: 1; }
