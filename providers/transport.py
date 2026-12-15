@@ -67,6 +67,11 @@ PRICING = {
     "glm-4":              (0.10, 0.10),
     "grok-2":             (2.00, 10.00),
     "gemini-1.5-pro":     (1.25, 5.00),
+    # Gemini 4 y 3.5 (dic-2026, precios de la API de Gemini por millón)
+    "gemini-4-carbon":    (4.00, 20.00),
+    "gemini-4-neon":      (3.00, 15.00),
+    "gemini-4-hydrogen":  (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
 }
 
 # Fallback si el modelo no está en la tabla
@@ -105,6 +110,12 @@ class Transport:
         # (conexión, lectura) para que un proveedor colgado falle rápido y arriba
         # se haga failover, en vez de bloquear un minuto entero
         self.timeout = (10, 50) if isinstance(timeout, int) else timeout
+        # Entre dos trozos del streaming. Un modelo que piensa ANTES de escribir
+        # (Gemini 3/4: el razonamiento no se apaga) puede callar más que esto.
+        self.stream_timeout = (15, 40)
+        # Campos propios del proveedor que van en el cuerpo del pedido (p. ej.
+        # reasoning_effort de Gemini).
+        self.extra_body = {}
 
     def _headers(self) -> dict:
         return {
@@ -131,6 +142,7 @@ class Transport:
         }
         if tools:
             body["tools"] = tools
+        body.update(self.extra_body)
 
         last_error = None
         rate_limited = False
@@ -220,6 +232,7 @@ class Transport:
         }
         if tools:
             body["tools"] = tools
+        body.update(self.extra_body)
         t0 = time.time()
         # timeout (conexión, lectura entre bytes): si un modelo no manda nada por
         # 40s, se corta y arriba se hace failover al siguiente (que ande sí o sí),
@@ -232,7 +245,7 @@ class Transport:
             resp = requests.post(
                 f"{self.base_url}/chat/completions",
                 headers=self._headers(),
-                json=body, stream=True, timeout=(15, 40),
+                json=body, stream=True, timeout=self.stream_timeout,
             )
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < 3:
                 try:

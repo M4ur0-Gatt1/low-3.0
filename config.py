@@ -113,7 +113,7 @@ DEFAULT_CONFIG = {
                 "base_url": ""},
         # Google AI Studio (Gemini) — 6M tokens/día gratis en tier gratuito
         # Key: https://aistudio.google.com/apikey
-        "gemini": {"api_key": "", "model": "gemini-2.5-flash", "base_url": ""},
+        "gemini": {"api_key": "", "model": "gemini-4-neon", "base_url": ""},
         # OpenRouter — 50+ modelos con créditos gratuitos al registrarse
         # Key: https://openrouter.ai/keys
         "openrouter": {"api_key": "", "model": "google/gemini-2.5-flash-preview", "base_url": ""},
@@ -219,6 +219,12 @@ class Config:
                           "mixtral-8x7b-instruct", "openai-gpt-4o-mini",
                           "openai-gpt-4o"},
                          "deepseek-v4-pro"),
+        # Gemini 2.5 deprecado y 2.0/1.5 apagados (dic-2026): pedirlos devolvía
+        # 404 o un modelo desviado que no era el elegido
+        "gemini": ({"gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-lite",
+                    "gemini-1.5-flash", "gemini-1.5-pro", "gemini-4-argon", "gemini-3-pro-preview",
+                    "gemini-3.1-flash-lite-preview"},
+                   "gemini-4-neon"),
     }
 
     def _migrate(self, cfg: dict) -> bool:
