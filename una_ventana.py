@@ -76,6 +76,16 @@ def escuchar(recibir, puerto=PUERTO):
     return srv
 
 
+def dejar_de_escuchar(srv):
+    """Suelta el puerto. En Linux, close() solo no despierta al hilo que está
+    en accept(): el puerto seguía tomado (lo vio la CI del 15-dic-2026)."""
+    try:
+        srv.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass   # Windows no deja hacer shutdown de un socket que sólo escucha
+    srv.close()
+
+
 def pasar_a_la_abierta(rutas, puerto=PUERTO):
     """¿Había un LOW abierto que se quedó con los archivos? Si contesta otra
     cosa que LOW, o nadie, devuelve False y este LOW abre su propia ventana."""

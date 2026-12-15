@@ -69,11 +69,13 @@ llegaron.clear()
 U.pasar_a_la_abierta([otro, os.path.join(d, "no-existe.pdf"), escena], puerto)
 time.sleep(0.2)
 chequear(llegaron == [escena], "sólo pasan rutas válidas: %r" % llegaron)
-srv.close()
-time.sleep(0.2)
+U.dejar_de_escuchar(srv)
+time.sleep(0.3)
 chequear(not U.pasar_a_la_abierta([hojas[0]], puerto), "sin nadie escuchando: abre su propia ventana")
 
-# otro programa en el puerto: contesta cualquier cosa
+# otro programa en un puerto: contesta cualquier cosa (otro puerto: en Linux
+# el de recién queda en TIME_WAIT por las conexiones que atendió)
+puerto = puerto_libre()
 ajeno = socket.socket(); ajeno.bind(("127.0.0.1", puerto)); ajeno.listen(1)
 def responder():
     c, _ = ajeno.accept()
