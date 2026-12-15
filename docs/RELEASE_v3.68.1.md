@@ -1,4 +1,4 @@
-# LOW 3.68.0 · Imprimir recuerda la configuración, y varios PDF en una sola ventana
+# LOW 3.68.1 · Imprimir recuerda la configuración, y varios PDF en una sola ventana
 
 ## Imprimir: con lo de la última vez
 
