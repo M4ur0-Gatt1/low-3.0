@@ -42,6 +42,13 @@
     pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
     pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
     // Imprimir: el diálogo de Windows no existe acá; se cuenta el pedido.
+    editor_ia: async (modo, d) => {
+      (window.__editorIa = window.__editorIa || []).push({ modo, d });
+      if (window.__editorIaRespuesta) return window.__editorIaRespuesta(modo, d);
+      if (modo === "explicar") return { ok: true, modelo: "mock-1", texto: "Suma dos números y devuelve el resultado." };
+      if (modo === "arreglar") return { ok: true, modelo: "mock-1", codigo: d.archivo.replace("prin(", "print("), texto: "faltaba la t de print" };
+      return { ok: true, modelo: "mock-1", costo: 0.0012, ms: 900, codigo: d.seleccion.toUpperCase() };
+    },
     open_dialog: async (tipo) => { (window.__dialogos = window.__dialogos || []).push(tipo || null); return window.__abrirDialogo ? window.__abrirDialogo(tipo) : null; },
     mcp_estado: async () => window.__mcpActivo
       ? { activo: true, url: "http://127.0.0.1:47142/mcp", clave: "clave-de-prueba", puerto: 47142, exe: "C:\\LOW\\LOW.exe", congelado: true, script: "" }

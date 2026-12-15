@@ -1150,6 +1150,8 @@ class Api:
             kw["base_url"] = bu
         if n == "cloudflare":
             kw["account_id"] = s.cfg.data.get("providers", {}).get(n, {}).get("account_id", "")
+        if n == "gemini":   # «low/medium/high/xhigh»: cuánto piensa Gemini 3/4 (vacío = lo de Google)
+            kw["reasoning_effort"] = s.cfg.data.get("providers", {}).get(n, {}).get("reasoning_effort", "")
         try:
             s.prov = get_provider(n, api_key=s.cfg.get_api_key(n), **kw)
         except Exception as e:
@@ -3311,7 +3313,7 @@ class Api:
         "glm": "glm-4-flash",
         "xai": "grok-2",
         "digitalocean": "llama3.3-70b-instruct",
-        "gemini": "gemini-2.5-flash",
+        "gemini": "gemini-3.5-flash-lite",
         "openrouter": "google/gemini-2.5-flash-preview",
         "huggingface": "meta-llama/Llama-3.1-8B-Instruct:fastest",
     }
@@ -3320,7 +3322,7 @@ class Api:
     # se usa el FAST_MODEL normal (que puede o no soportar imágenes).
     VISION_MODEL = {
         "digitalocean": "nemotron-nano-12b-v2-vl",
-        "gemini": "gemini-2.5-flash",
+        "gemini": "gemini-4-hydrogen",
         "openrouter": "google/gemini-2.5-flash-preview",
     }
 
@@ -3374,6 +3376,8 @@ class Api:
             kw["base_url"] = d["base_url"]
         if name == "cloudflare":
             kw["account_id"] = d.get("account_id", "")
+        if name == "gemini":
+            kw["reasoning_effort"] = d.get("reasoning_effort", "")
         return get_provider(name, api_key=d.get("api_key", ""), **kw)
 
     def _ask_model(s, provider, prompt, model="", image=""):
@@ -5535,6 +5539,94 @@ class Api:
         # provider sin streaming (media/gateways): una sola llamada bloqueante
         return s.prov.chat(ms, system_prompt=sp, temperature=temperature,
                            max_tokens=max_tok, tools=tools)
+
+    # ── IA dentro del editor de código (ui/core/editor-ia.js) ──
+    # Ctrl+I sobre una selección: «rehacé esto…» → el modelo devuelve SÓLO el
+    # código nuevo y la interfaz lo muestra como diff para aceptar o rechazar.
+    # También «explicar» y «arreglar el error» de la última ejecución. Usa el
+    # proveedor y el modelo activos (el selector de arriba): con Gemini, Neon.
+    _IA_EDITOR_CTX = 60000      # caracteres de contexto alrededor de la selección
+
+    @staticmethod
+    def _ia_bloque(texto):
+        """El código de la respuesta: el primer bloque ``` (sin la cerca); si el
+        modelo no usó cerca, el texto tal cual."""
+        m = re.search(r"```[^\n`]*\n(.*?)\n?```", texto or "", re.S)
+        return m.group(1) if m else (texto or "").strip("\n")
+
+    def editor_ia(s, modo, datos):
+        modo = str(modo or "")
+        d = datos if isinstance(datos, dict) else {}
+        if modo not in ("editar", "explicar", "arreglar"):
+            return {"error": "modo desconocido"}
+        nombre = s.cfg.get_active_provider()
+        try:
+            prov = s._mk_provider(nombre)
+        except Exception as e:  # noqa: BLE001
+            return {"error": f"no pude preparar {nombre}: {e}"}
+        if prov is None:
+            return {"error": "no hay un proveedor de IA configurado"}
+        lang = str(d.get("lenguaje") or "texto")[:30]
+        ruta = str(d.get("ruta") or "sin título")[:300]
+        archivo = str(d.get("archivo") or "")
+        sel = str(d.get("seleccion") or "")
+        inicio = max(0, int(d.get("inicio") or 0))
+        pedido = str(d.get("instruccion") or "").strip()[:4000]
+        # el archivo con la selección marcada, recortado alrededor si es enorme
+        antes, despues = archivo[:inicio], archivo[inicio + len(sel):]
+        mitad = s._IA_EDITOR_CTX // 2
+        if len(antes) > mitad:
+            antes = "…(recortado)…\n" + antes[-mitad:]
+        if len(despues) > mitad:
+            despues = despues[:mitad] + "\n…(recortado)…"
+        if modo == "editar":
+            if not pedido:
+                return {"error": "escribí qué querés que haga con el código"}
+            sistema = ("Sos un editor de código preciso. Te paso un archivo con una SELECCIÓN marcada entre "
+                       "<<<SELECCION>>> y <<<FIN>>>, y un pedido. Devolvé ÚNICAMENTE el código que REEMPLAZA a la "
+                       "selección, en un solo bloque ```" + lang + "```, con la misma indentación que el original. "
+                       "Nada antes ni después del bloque: ni explicación, ni el resto del archivo, ni las marcas. "
+                       "Si la selección está vacía, devolvé el código a insertar en ese punto.")
+            usuario = (f"Archivo: {ruta} ({lang})\n\n```{lang}\n{antes}<<<SELECCION>>>{sel}<<<FIN>>>{despues}\n```\n\n"
+                       f"Pedido: {pedido}")
+        elif modo == "explicar":
+            sistema = ("Explicás código en español rioplatense, claro y breve: qué hace, cómo, y cualquier "
+                       "error o riesgo que veas. Texto plano con listas cortas; sin repetir el código entero.")
+            foco = sel or archivo
+            usuario = f"Archivo: {ruta} ({lang})\n\nExplicá esto:\n```{lang}\n{foco[:s._IA_EDITOR_CTX]}\n```" + (
+                f"\n\nPregunta: {pedido}" if pedido else "")
+        else:
+            error = str(d.get("error") or "")[-8000:]
+            if not error:
+                return {"error": "no hay un error para arreglar"}
+            sistema = ("Arreglás programas. Te paso el archivo entero y la salida de error de su última ejecución. "
+                       "Devolvé el ARCHIVO COMPLETO corregido en un solo bloque ```" + lang + "``` y, después del "
+                       "bloque, una sola línea que empiece con «Causa:» explicando en español qué estaba mal. "
+                       "Cambiá sólo lo necesario.")
+            if len(archivo) > s._IA_EDITOR_CTX:
+                return {"error": "el archivo es demasiado largo para arreglarlo entero: seleccioná la parte y usá Ctrl+I"}
+            usuario = f"Archivo: {ruta} ({lang})\n\n```{lang}\n{archivo}\n```\n\nSalida de la ejecución:\n```\n{error}\n```"
+            if pedido:
+                usuario += f"\n\nIndicación: {pedido}"
+        try:
+            r = prov.chat([{"role": "user", "content": usuario}], system_prompt=sistema,
+                          temperature=0.2, max_tokens=16384)
+        except Exception as e:  # noqa: BLE001
+            log(f"editor_ia ({nombre}/{prov.model}): {e}")
+            return {"error": f"{nombre} no respondió: {e}"}
+        texto = r.content or ""
+        if not texto.strip():
+            return {"error": f"{prov.model} devolvió una respuesta vacía (finish_reason: {r.finish_reason})"}
+        out = {"ok": True, "modelo": prov.model, "proveedor": nombre, "costo": round(r.cost or 0, 6),
+               "ms": r.latency_ms}
+        if modo == "explicar":
+            out["texto"] = texto.strip()
+        else:
+            out["codigo"] = s._ia_bloque(texto)
+            causa = re.search(r"^\s*Causa:\s*(.+)$", texto, re.M)
+            if causa:
+                out["texto"] = causa.group(1).strip()
+        return out
 
     def send_chat(s, msg, code, lang, image=None):
         """Un turno por vez: un segundo envío mientras el agente trabaja (Enter

@@ -1,0 +1,40 @@
+/* La IA adentro del editor de código (ui/core/editor-ia.js). Archivo aparte:
+   no se edita ui/app.css. */
+#cmwrap { position: relative; }
+.eia-marcado { background: rgba(240, 69, 14, .16); }
+.eia-panel {
+  position: absolute; z-index: 30; left: 56px; right: 24px; max-width: 760px;
+  display: flex; flex-direction: column; max-height: 60vh;
+  background: var(--panel, #1b1d22); color: var(--txt, #e9ebe8);
+  border: 1px solid var(--accent, #F0450E); border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .55); font: 400 12.5px/1.45 Figtree, sans-serif;
+}
+.eia-cab { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line, #2a2d35); }
+.eia-cab b { font-weight: 600; }
+.eia-modelo { flex: 1; color: var(--mut, #8a93a6); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eia-panel button { cursor: pointer; font: 500 12px Figtree, sans-serif; color: var(--txt, #e9ebe8);
+  background: transparent; border: 1px solid var(--line, #2a2d35); border-radius: 6px; padding: 4px 10px; }
+.eia-panel button:hover:not(:disabled) { border-color: var(--accent, #F0450E); }
+.eia-panel button:disabled { opacity: .45; cursor: default; }
+.eia-panel button.primary { background: var(--accent, #F0450E); border-color: var(--accent, #F0450E); color: #fff; }
+.eia-panel .eia-x { border-color: transparent; color: var(--mut, #8a93a6); padding: 2px 6px; }
+.eia-panel kbd { font: 10.5px Consolas, monospace; opacity: .75; margin-left: 4px; }
+.eia-pedido { display: flex; gap: 8px; padding: 8px 10px; align-items: flex-start; }
+.eia-pedido textarea { flex: 1; resize: vertical; min-height: 34px; padding: 6px 8px; border-radius: 6px;
+  background: rgba(0, 0, 0, .3); color: inherit; border: 1px solid var(--line, #2a2d35); font: inherit; }
+.eia-estado { padding: 0 10px; color: var(--mut, #8a93a6); font-size: 11.5px; min-height: 4px; }
+.eia-estado.mal { color: #ff8a7a; }
+.eia-cuerpo { overflow: auto; padding: 0 10px; }
+.eia-diff { margin: 6px 0; border: 1px solid var(--line, #2a2d35); border-radius: 6px; overflow: auto;
+  font: 12px/1.45 Consolas, "Cascadia Mono", monospace; white-space: pre; }
+.eia-diff > div { padding: 0 8px 0 0; }
+.eia-diff i { display: inline-block; width: 18px; text-align: center; font-style: normal; color: var(--mut, #8a93a6); }
+.eia-diff .eia-mas { background: rgba(70, 190, 110, .18); }
+.eia-diff .eia-menos { background: rgba(240, 80, 70, .18); text-decoration: line-through; text-decoration-color: rgba(255, 138, 122, .5); }
+.eia-diff .eia-pliegue { color: var(--mut, #8a93a6); font-style: italic; padding-left: 18px; }
+.eia-texto { white-space: pre-wrap; margin: 6px 0; }
+.eia-causa { margin: 6px 0; color: #ffd08a; }
+.eia-botones { display: flex; gap: 8px; padding: 8px 10px; }
+.eia-botones:empty { display: none; }
+.eia-arreglar { margin: 6px 0 2px; cursor: pointer; font: 600 12px Figtree, sans-serif; color: #fff;
+  background: var(--accent, #F0450E); border: 0; border-radius: 6px; padding: 4px 10px; }
