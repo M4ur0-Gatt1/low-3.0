@@ -9,11 +9,24 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
-# los pedazos que salieron de app.js (CAMINO_ESTABILIDAD §3.2) siguen contando
-# como app.js: los contratos miran lo que hace el programa, no en qué archivo está
-for _pedazo in sorted((ROOT / "ui" / "app").glob("*.js")):
-    APP += "\n" + _pedazo.read_text(encoding="utf-8")
+# Los pedazos que salieron de app.js (CAMINO_ESTABILIDAD §3.2) siguen contando
+# como app.js: los contratos miran lo que hace el programa, no en qué archivo
+# está. Cada pedazo dejó en app.js una línea «// TÍTULO: ui/app/x.js» donde
+# estaba; acá se vuelve a poner en ese lugar, así el orden es el de siempre y
+# `function_body(a, b)` sigue encontrando la función que venía después.
+_MARCA = re.compile(r"^// .*: (ui/app/[a-z0-9-]+\.js)$")
+_usados, _lineas = set(), []
+for _linea in (ROOT / "ui" / "app.js").read_text(encoding="utf-8").split("\n"):
+    _m = _MARCA.match(_linea)
+    if _m and (ROOT / _m.group(1)).is_file():
+        _usados.add(_m.group(1))
+        _lineas.append((ROOT / _m.group(1)).read_text(encoding="utf-8"))
+    else:
+        _lineas.append(_linea)
+APP = "\n".join(_lineas)
+for _pedazo in sorted((ROOT / "ui" / "app").glob("*.js")):   # uno sin marca, al final
+    if "ui/app/" + _pedazo.name not in _usados:
+        APP += "\n" + _pedazo.read_text(encoding="utf-8")
 # Extraidos de app.js en v4.16.0 (§12 AHORA·7). Los contratos apuntan a donde
 # vive el codigo, no a donde vivia: cuando el panel de equipo y los arcos se
 # movieron, esta prueba lo noto — que es exactamente para lo que esta.
