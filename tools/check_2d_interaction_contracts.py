@@ -10,6 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+# los pedazos que salieron de app.js (CAMINO_ESTABILIDAD §3.2) siguen contando
+# como app.js: los contratos miran lo que hace el programa, no en qué archivo está
+for _pedazo in sorted((ROOT / "ui" / "app").glob("*.js")):
+    APP += "\n" + _pedazo.read_text(encoding="utf-8")
 # Extraidos de app.js en v4.16.0 (§12 AHORA·7). Los contratos apuntan a donde
 # vive el codigo, no a donde vivia: cuando el panel de equipo y los arcos se
 # movieron, esta prueba lo noto — que es exactamente para lo que esta.
@@ -67,7 +71,8 @@ rig_pivot = function_body("dzRigBuildPivotDrag", "dzRigCommitPreview")
 rig_ik = function_body("dzRigIKDrag", "dzRigOverlayRender")
 rig_deformer = function_body("dzRigDeformadorDrag", "dzDeformadorCurvaDe")
 rig_readiness = function_body("dzRigReadinessStatus", "dzRigPanelSync")
-mocap_open = function_body("dzMocapOpen", "dzDocumentMayDiscard")
+_VIDEO = (ROOT / "ui" / "app" / "video-referencia.js").read_text(encoding="utf-8")
+mocap_open = _VIDEO[_VIDEO.index("function dzMocapOpen("):]   # la última del archivo (antes la seguía dzDocumentMayDiscard en app.js)
 mocap_reset = function_body("dzMocapResetSession", "dzMocapSync")
 vector_tx = APP[APP.index("const DZ_VECTOR_ATTRS"):APP.index("function dzVectorElementAt")]
 inflator = function_body("dzInflatorDown", "dzInflatorMove") + function_body("dzInflatorMove", "dzInflatorUp") + function_body("dzInflatorUp", "dzVectorPrefs")

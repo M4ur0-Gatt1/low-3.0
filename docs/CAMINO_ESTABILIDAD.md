@@ -116,6 +116,9 @@ Hoy cada función nueva se cuelga **envolviendo funciones globales**. El final d
    - Prueba propia: `tools/check_circuito_trazo_ui.js` (paralelas + espejo + referencias + unir puntas + perspectiva, forma rápida con paralelas y cancelar a mitad del trazo).
    - Queda para después: la envoltura de AutoCAD sobre `dzToUser` (la usan las formas) y las de fuera del trazo (`dzMenuAction`, `dzToolOptsRender`, `dzBuildLayers`).
 2. **Partir `app.js` por áreas**, sin cambiar lo que hace: archivo, lienzo y vista, herramientas, capas, línea de tiempo, exportar. El techo baja en cada paso hasta unas 12 000 líneas.
+   - **Primera parte hecha (diciembre 2026).** Doce áreas salieron tal cual a `ui/app/`, cada una en su archivo: lipsync y diales, vista del rig, personaje de ejemplo, actuación, paneles separados, espacio 3D, capas, paneles acoplados, video de referencia, papel cebolla, espacios de trabajo y guías de alineación. Se cargan justo después de `app.js`, así que comparten el mismo alcance global y nada cambia de comportamiento. `app.js` bajó de 16 750 a 12 321 líneas y el techo quedó ahí.
+   - El contrato de interacciones (`tools/check_2d_interaction_contracts.py`) sigue leyendo esas áreas como parte de `app.js`. Las 202 pruebas de interfaz de la CI, las 33 de modelo y los contratos dieron verde antes y después.
+   - Falta: menús y hoja de exposición, documento y guardado, curvas del rig y el resto de lo que todavía está mezclado. Después conviene reagrupar más fino, porque los títulos de sección de `app.js` no siempre coinciden con lo que hay debajo.
 3. **Partir el motor 3D:** el taller de personaje, las tomas y el terreno pasan a sus propios controladores.
 
 **Criterio:** las mismas pruebas en verde antes y después de cada paso, que el techo de `app.js` baje y que no quede ningún envoltorio en el circuito del trazo.
