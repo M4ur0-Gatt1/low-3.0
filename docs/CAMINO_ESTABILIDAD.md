@@ -105,6 +105,15 @@ Intermitentes resueltas, las dos con la causa en el **programa** (no en la prueb
 
 Quedan: `check_perf_budgets`, `check_reproduccion_fluida_ui` (miden tiempos), `check_rig_skeleton_ui` y `check_tomas_ui`.
 
+### Avance (diciembre 2026)
+
+Banco de estrés: cada prueba corre N veces en su Chrome mientras otros dos carriles corren recorridos pesados (dibujo, espacio de animación, marioneta, render 3D, storyboard, línea de tiempo) en sus propios Chrome y servidores.
+
+- **Ya no son intermitentes**: `check_rig_skeleton_ui` (12 de 12), `check_tomas_ui` (15 de 15; la arregló la v3.47, que mide el ritmo con la hora de la entrada), `check_perf_budgets` (8 de 8), `check_export_anim_ui` (10 de 10) y `check_color_studio_ui` (8 de 8). La lista de «Quedan» de arriba estaba vieja.
+- **`check_reproduccion_fluida_ui` medía la máquina.** Con carga daba 30 de 48 cuadros, y con los cuadros ya renderizados, 11: el piso de 42 y 44 cuadros sólo se cumple si el navegador repinta 24 veces por segundo. Ahora cuenta también los repintados que hubo mientras se reproducía y exige «casi todos los cuadros, o casi un cuadro nuevo por repintado si la máquina no da para más». Sigue agarrando el defecto que cuida: con el reloj viejo (esperar un cuadro entero después del trabajo) da 31 de 48 con 113 repintados y falla; con el de ahora, 48 de 48. Con carga pasó 7 de 8.
+- **Queda abierta una**: en esa vez de 8, en el segundo tramo (cuadros ya renderizados) el play no llegó a correr: cero repintados reproduciendo. Pista: el `play` envuelto por la reproducción fluida llama a `preparar()` en el mismo clic; si eso tarda con la máquina ocupada, la pausa llega antes de que se vea un cuadro. Hay que reproducirlo antes de tocar nada (es de la Fase 4 si el que tarda es el programa).
+- La puerta de CI (202 recorridos de interfaz) pasó entera, sin repetir ninguno, con los dos cambios de la Fase 3.
+
 ## Fase 3 · Que el código no se rompa solo
 
 Hoy cada función nueva se cuelga **envolviendo funciones globales**. El final de un trazo pasa por varios envoltorios encadenados (paralelas, AutoCAD, unir puntas, espejo, pincel en vivo) y el resultado depende del orden en que cargan los archivos. `app.js` está clavado en su techo de 16 886 líneas y el motor 3D es una sola clase de unas 8000.
