@@ -171,7 +171,8 @@ require('decision === "discard"' in APP and 'dzQuiereRecuperar' not in APP,
 require("dzModalDismiss" in function_body("dzConfirmModal", "dzNotice"),
         "cerrar un modal con Escape vuelve a dejar su promesa colgada para siempre")
 
-fin_trazo = function_body("_drawFinish", "_drawCommit") if "function _drawCommit(" in APP else APP[APP.index("function _drawFinish("):APP.index("function _drawFinish(") + 2500]
+# desde §3.1 (circuito del trazo) la tinta final vive en _drawCommit, que sigue a _drawFinish
+fin_trazo = function_body("_drawCommit", "dzDrawRaw") if "function _drawCommit(" in APP else APP[APP.index("function _drawFinish("):APP.index("function _drawFinish(") + 2500]
 require("dzStyleTagInkAsFill(ribbon)" in fin_trazo and 'dzStyleTag(ribbon, "paint")' not in APP,
         "el pincel volvio a etiquetarse como Relleno: dibuja blanco sobre blanco")
 require("ATTR.paint" in function_body("dzStyleTagInkAsFill", "dzStyleTag"),

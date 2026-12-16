@@ -335,26 +335,22 @@
   }
   function ocultarGuia() { if (guia.linea) guia.linea.remove(); }
 
-  function envolverTrazo() {
-    const agregar = global._drawAddPoint, fin = global._drawFinish, cancelar = global._drawCancel;
-    if (typeof agregar !== "function" || agregar._perspectiva) return;
-    global._drawAddPoint = function (track, x, y, pr, meta) {
+  /* en el circuito del trazo (ui/drawing/circuito-trazo.js), sin envolver nada */
+  function anotarEnElCircuito() {
+    const ct = global.LOW?.drawing?.circuitoTrazo;
+    if (!ct) return;
+    ct.registrar("punto", "perspectiva", (track, p) => {
       if (track && !track.shiftPressed && (track.mode === "pencil" || track.mode === "brush")) {
-        const q = imantar(track, x, y);
-        if (q) { x = q.x; y = q.y; }
+        const q = imantar(track, p.x, p.y);
+        if (q) { p.x = q.x; p.y = q.y; }
       }
-      return agregar.call(this, track, x, y, pr, meta);
-    };
-    global._drawAddPoint._perspectiva = true;
-    if (typeof fin === "function") global._drawFinish = function () {
-      // el trazo termina donde se levantó el lápiz (cerrarEnElPuntero): esa
-      // última punta también va a la recta, si no el final se tuerce
-      const t = typeof DRAW_TRACK !== "undefined" ? DRAW_TRACK : null;
-      if (t && t._pp && t._pp.dir) reproyectar(t, t._pp.dir);
-      ocultarGuia();
-      return fin.apply(this, arguments);
-    };
-    if (typeof cancelar === "function") global._drawCancel = function () { ocultarGuia(); return cancelar.apply(this, arguments); };
+    }, { prioridad: 10 });
+    // el trazo termina donde se levantó el lápiz (cerrarEnElPuntero): esa
+    // última punta también va a la recta, si no el final se tuerce
+    ct.registrar("antes", "perspectiva", (t) => { if (t && t._pp && t._pp.dir) reproyectar(t, t._pp.dir); }, { prioridad: 30 });
+    // la guía se va siempre, también cuando las paralelas se quedan con el trazo
+    ct.registrar("final", "perspectiva", () => ocultarGuia(), { prioridad: 10 });
+    ct.registrar("cancelar", "perspectiva", () => ocultarGuia(), { prioridad: 10 });
   }
 
   /* ── la Línea y las figuras ──
@@ -801,7 +797,7 @@
   global.LOW.drawing.perspectiva = { abrir, cerrar, preset, pintar, editando: () => editando, datos };
 
   function iniciar() {
-    envolverTrazo();
+    anotarEnElCircuito();
     envolverFormas();
     const mesa = document.getElementById("dzCanvas");
     if (mesa) {

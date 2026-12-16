@@ -4831,15 +4831,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 let DRAW = null;   // trazo a mano alzada en curso
 let PEN = null;    // pluma vectorial en curso
 let RULER = null;  // regla/hilo: {a:{x,y}, el:SVGLineElement|null, vp:[{x,y}]} puntos de fuga
-let GUIDE_LINE = null; // Elemento SVG para la guía visual (línea punteada)
-let GUIDE_SNAP_ANGLE = null; // Ángulo al que se está snappeando
-let GUIDE_ACTIVE = false; // Si hay una guía activa
-
-// Configuración de guías: ángulos permitidos (en grados) y umbral de detección
-const GUIDE_ANGLES = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345];
-const GUIDE_THRESHOLD = 5; // Grados de tolerancia para activar la guía
-const GUIDE_COLOR = "#FF5722"; // Color de la guía
-const GUIDE_OPACITY = 0.5; // Opacidad de la guía
+// la guía con Shift (GUIDE_*, _showGuideLine, _hideGuideLine…): ui/drawing/guia-shift.js
 
 // select/direct  "" para que gane el CSS (flecha negra / flecha blanca);
 // nodes usa la flecha blanca también (edita puntos de vector)
@@ -4858,68 +4850,6 @@ const DZ_TOOL_CURSOR_ICONS = {
   pivot: "i-pivot", inflator: "i-inflate", handler: "i-contour",
   iron: "i-iron", pliers: "i-cut", magnet: "i-magnet"
 };
-
-// Función para calcular el ángulo entre dos puntos (en grados)
-function _calculateAngle(x1, y1, x2, y2) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const angleRad = Math.atan2(dy, dx);
-  return (angleRad * 180 / Math.PI + 360) % 360;
-}
-
-// Función para encontrar el ángulo más cercano en GUIDE_ANGLES
-function _findClosestGuideAngle(angle) {
-  let closestAngle = null;
-  let minDiff = Infinity;
-  for (const guideAngle of GUIDE_ANGLES) {
-    const diff = Math.min(Math.abs(angle - guideAngle), 360 - Math.abs(angle - guideAngle));
-    if (diff < minDiff) {
-      minDiff = diff;
-      closestAngle = guideAngle;
-    }
-  }
-  return { angle: closestAngle, diff: minDiff };
-}
-
-// Función para mostrar la guía visual
-function _showGuideLine(svg, x1, y1, x2, y2, angle) {
-  _hideGuideLine();
-  GUIDE_LINE = document.createElementNS(SVGNS, "line");
-  GUIDE_LINE.setAttribute("x1", x1.toFixed(1));
-  GUIDE_LINE.setAttribute("y1", y1.toFixed(1));
-  GUIDE_LINE.setAttribute("x2", x2.toFixed(1));
-  GUIDE_LINE.setAttribute("y2", y2.toFixed(1));
-  GUIDE_LINE.setAttribute("stroke", GUIDE_COLOR);
-  GUIDE_LINE.setAttribute("stroke-width", "1");
-  GUIDE_LINE.setAttribute("stroke-dasharray", "5,5");
-  GUIDE_LINE.setAttribute("opacity", GUIDE_OPACITY);
-  GUIDE_LINE.setAttribute("class", "dz-guide-line dz-penui");   // guía de pantalla: no se guarda ni la adopta el plano Línea
-  GUIDE_LINE.setAttribute("data-angle", angle);
-  svg.appendChild(GUIDE_LINE);
-  GUIDE_ACTIVE = true;
-  GUIDE_SNAP_ANGLE = angle;
-}
-
-// Función para ocultar la guía visual
-function _hideGuideLine() {
-  if (GUIDE_LINE) {
-    GUIDE_LINE.remove();
-    GUIDE_LINE = null;
-  }
-  GUIDE_ACTIVE = false;
-  GUIDE_SNAP_ANGLE = null;
-}
-
-// Función para calcular el punto final ajustado a la guía
-function _snapToGuide(startX, startY, currentX, currentY, angle) {
-  const angleRad = angle * Math.PI / 180;
-  const dx = currentX - startX;
-  const dy = currentY - startY;
-  const length = Math.hypot(dx, dy);
-  const snappedX = startX + length * Math.cos(angleRad);
-  const snappedY = startY + length * Math.sin(angleRad);
-  return { x: snappedX, y: snappedY };
-}
 
 function dzToolCursorHide() {
   const cursor = $("#dzToolCursor");
@@ -5123,6 +5053,7 @@ function _otDevType(e) {
 
 
 function _drawAddPoint(track, x, y, pr, meta = null) {
+  const q = { x, y }; window.dzCircuito?.("punto", track, q); x = q.x; y = q.y;   // imán de perspectiva, paralelas… (ui/drawing/circuito-trazo.js)
   const last = track.pts[track.pts.length - 1];
   if (track.stabilizer) {
     const stable = track.stabilizer.push({ x, y, pressure: pr || .03 });
@@ -5135,25 +5066,10 @@ function _drawAddPoint(track, x, y, pr, meta = null) {
   if (d2 < 0.01) return false;
   track._horaMuestra = meta?.timeStamp ?? performance.now(); const smPr = dzSmoothPressure(pr, track);   // filtro por TIEMPO (ui/drawing/presion.js)
   
-  // Detección de guías para líneas rectas (con Shift)
-  if (track.shiftPressed && track.pts.length === 1) {
-    const angle = _calculateAngle(track.startX, track.startY, x, y);
-    const { angle: closestAngle, diff } = _findClosestGuideAngle(angle);
-    if (diff <= GUIDE_THRESHOLD) {
-      const svg = track.el.parentNode;
-      if (svg) {
-        const snapped = _snapToGuide(track.startX, track.startY, x, y, closestAngle);
-        _showGuideLine(svg, track.startX, track.startY, snapped.x, snapped.y, closestAngle);
-        x = snapped.x;
-        y = snapped.y;
-      }
-    } else {
-      _hideGuideLine();
-    }
-  }
+  ({ x, y } = dzGuiaShift(track, x, y));   // Shift: el primer tramo se pega a 15° (ui/drawing/guia-shift.js)
   
   track.pts.push([x, y, smPr, meta?.tiltX || 0, meta?.tiltY || 0, meta?.twist || 0, meta?.timeStamp || performance.now()]);
-  if (track.mode !== "pencil" && !(window.dzPincelVivo && window.dzPincelVivo(track))) {   // el pincel DE VERDAD mientras se dibuja (ui/drawing/pincel-vivo.js); si no, las rayitas
+  if (track.mode !== "pencil" && !window.dzCircuito?.("vivo", track) && !(window.dzPincelVivo && window.dzPincelVivo(track))) {   // el pincel DE VERDAD mientras se dibuja (ui/drawing/pincel-vivo.js); si no, las rayitas
     const seg = document.createElementNS(SVGNS, "path");
     seg.setAttribute("d", `M ${last[0].toFixed(1)} ${last[1].toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)}`);
     seg.setAttribute("stroke-width", Math.max(0.3, (DZ.drawW || 6) * 2 * smPr).toFixed(1));
@@ -5196,26 +5112,33 @@ function _drawBeginTrack(e, svg) {
   }
   if ((DZ.drawOpacity || 1) < .999) track.el.setAttribute("opacity", DZ.drawOpacity.toFixed(2));
   dzArtAppend(svg, track.el);
+  window.dzCircuito?.("inicio", track, e);   // enganche de AutoCAD, paralelas… (ui/drawing/circuito-trazo.js)
   return track;
 }
 
 function _drawCancel(reason = "cancel") {
   const t = DRAW_TRACK; DRAW_TRACK = null;
   if (!t) return;
-  t.el?.remove(); window.dzPincelVivoFin?.(t);
+  t.el?.remove(); window.dzPincelVivoFin?.(t); window.dzCircuito?.("cancelar", t, reason);
   _hideGuideLine();
   _dzDiag("× trazo cancelado: " + reason, "#F59E0B");
 }
 
 function _drawFinish() {
   if (!DRAW_TRACK) return;
-  const t = DRAW_TRACK; DRAW_TRACK = null; window.dzPincelVivoFin?.(t);   // la vista en vivo se va: queda el trazo final
-  if (DZPointerController && t.gestureToken != null
-      && !DZPointerController.finish(t.gestureToken, t.pid)) {
-    t.el?.remove(); _hideGuideLine(); return;
-  }
+  const t = DRAW_TRACK; window.dzCircuito?.("antes", t);   // forma rápida, enganche final, perspectiva: con el trazo todavía puesto
+  DRAW_TRACK = null; window.dzPincelVivoFin?.(t);   // la vista en vivo se va: queda el trazo final
+  try {
+    if (DZPointerController && t.gestureToken != null && !DZPointerController.finish(t.gestureToken, t.pid)) {
+      window.dzCircuito?.("cancelar", t, "gesto rechazado"); t.el?.remove(); _hideGuideLine(); return;
+    }
+    if (!window.dzCircuito?.("soltar", t)) _drawCommit(t);   // paralelas se queda con el trazo; si no, el de siempre
+  } finally { window.dzCircuito?.("final", t); }
+}
+
+function _drawCommit(t) {
   if (t.pts.length === 1 && t.mode === "brush" && dzCurrentBrush()?.engine === "raster") t.pts.push(t.pts[0]); if (t.pts.length < 2) { if (t.el) t.el.remove(); return; }   // un TOQUE con un pincel raster deja UN sello (un árbol, una casa de una biblioteca); antes no dejaba nada
-  const pts = dzRefineStroke(t.pts);
+  const pts = t._sinRefinar ? t.pts : dzRefineStroke(t.pts);   // una forma rápida ya sale limpia
   let finalEl = t.el;
   if (t.mode === "pencil") {
     t.el.setAttribute("d", dzSmoothPath(pts));

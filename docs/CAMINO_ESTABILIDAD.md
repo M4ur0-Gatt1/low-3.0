@@ -110,6 +110,11 @@ Quedan: `check_perf_budgets`, `check_reproduccion_fluida_ui` (miden tiempos), `c
 Hoy cada función nueva se cuelga **envolviendo funciones globales**. El final de un trazo pasa por varios envoltorios encadenados (paralelas, AutoCAD, unir puntas, espejo, pincel en vivo) y el resultado depende del orden en que cargan los archivos. `app.js` está clavado en su techo de 16 886 líneas y el motor 3D es una sola clase de unas 8000.
 
 1. **El circuito del trazo, explícito.** Un registro con etapas en orden: arrancar, cada punto, al soltar y después de soltar. Cada módulo se anota en su etapa y con su prioridad, y reemplaza a sus envoltorios. Las combinaciones (paralelas + espejo + referencias + unir puntas) quedan con prueba propia.
+   - **Hecho (diciembre 2026).** `ui/drawing/circuito-trazo.js` tiene las etapas `inicio`, `punto`, `vivo`, `antes`, `soltar`, `final` y `cancelar`; `app.js` las llama por nombre desde `_drawBeginTrack`, `_drawAddPoint`, `_drawFinish` (que ahora pasa la tinta a `_drawCommit`) y `_drawCancel`. Paralelas, AutoCAD, perspectiva y forma rápida se anotan ahí y ya no envuelven nada (tampoco `dzPincelVivo` ni `dzRefineStroke`: la forma rápida marca el trazo con `_sinRefinar`).
+   - Arregló un error que venía del orden de las envolturas: con Paralelas prendidas, la guía de fuga de la perspectiva quedaba en pantalla al soltar.
+   - De paso, la guía con Shift salió de `app.js` a `ui/drawing/guia-shift.js` (77 líneas menos; el techo quedó en 16 750).
+   - Prueba propia: `tools/check_circuito_trazo_ui.js` (paralelas + espejo + referencias + unir puntas + perspectiva, forma rápida con paralelas y cancelar a mitad del trazo).
+   - Queda para después: la envoltura de AutoCAD sobre `dzToUser` (la usan las formas) y las de fuera del trazo (`dzMenuAction`, `dzToolOptsRender`, `dzBuildLayers`).
 2. **Partir `app.js` por áreas**, sin cambiar lo que hace: archivo, lienzo y vista, herramientas, capas, línea de tiempo, exportar. El techo baja en cada paso hasta unas 12 000 líneas.
 3. **Partir el motor 3D:** el taller de personaje, las tomas y el terreno pasan a sus propios controladores.
 
