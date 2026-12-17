@@ -131,6 +131,11 @@ Hoy cada función nueva se cuelga **envolviendo funciones globales**. El final d
    - El contrato vuelve a armar `app.js` en su orden de siempre: cada área dejó una línea `// TÍTULO: ui/app/x.js` donde estaba y el contrato pone ahí su contenido. Armado así, el código es el mismo de antes línea por línea (sólo cambian renglones en blanco).
    - Falta: lo que queda en `app.js` es el arranque y los atajos, el documento de diseño y el de animación, el rig, la línea de tiempo y el guardado. Ahí las secciones están más entrelazadas y conviene ir por funciones, no por bloques.
 3. **Partir el motor 3D:** el taller de personaje, las tomas y el terreno pasan a sus propios controladores.
+   - **Hecho (diciembre 2026).** Los métodos de las tomas, del terreno con ríos y lagos, y del taller de personaje salieron tal cual de `webgl-design3d.ts` a `motor-tomas.ts`, `motor-terreno.ts` y `motor-taller.ts` (11, 22 y 96 métodos). El motor bajó de 8 342 a 7 020 líneas.
+   - Cada archivo exporta un objeto de métodos escritos con `this: WebGLDesign3D`. El motor los suma a su prototipo (como métodos de clase, no enumerables, y avisa si un nombre se repite) y a su interfaz, así los paneles de React y el resto del motor los llaman igual que antes. Los archivos nuevos sólo importan tipos del motor, así que no hay importaciones circulares.
+   - Para que TypeScript los deje entrar, 62 campos y métodos del motor que esos archivos usan dejaron de ser `private`. Los campos del taller y del terreno siguen declarados en la clase. Los ayudantes del pincel de escultura (`pincelValido`, `posando` y compañía) y los dos `static` del taller (`itemPersonaje`, `nombreVista`) se mudaron a `motor-taller.ts`; los `static` siguen en la clase y llaman a la función.
+   - `tsc --noEmit` da 0 errores antes y después, el estudio rearmado con `vite build` está en `ui/estudio3d/` y las pruebas del 3D dieron verde.
+   - Falta: el pavimentador de calles (unas 650 líneas), el editor de elementos y la biblioteca pueden salir igual. Pasarlos a controladores de verdad (con su propio estado) queda para cuando haga falta tocarlos.
 
 **Criterio:** las mismas pruebas en verde antes y después de cada paso, que el techo de `app.js` baje y que no quede ningún envoltorio en el circuito del trazo.
 
