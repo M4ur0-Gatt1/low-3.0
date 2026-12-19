@@ -618,16 +618,19 @@
     if (!E.pdf || E.imprimiendo) return;
     // El panel con lo de la última vez (pdf-imprimir.js); sin él, el diálogo de Windows.
     const p0 = E.pags[0] || { w: 595, h: 842 };
-    const o = global.LOW.pdf.imprimir ? await global.LOW.pdf.imprimir.pedir({ n: E.pags.length, actual: E.actual, w: p0.w, h: p0.h }) : { sistema: true };
+    const o = global.LOW.pdf.imprimir ? await global.LOW.pdf.imprimir.pedir({ n: E.pags.length, actual: E.actual, w: p0.w, h: p0.h, nombre: (E.nombre || "documento").replace(/\.pdf$/i, "") + " (impreso)" }) : { sistema: true };
     if (!o) return;
     E.imprimiendo = true; actualizarBarra();
     try {
       const hojas = await hojasParaImprimir((i, n) => avisar("Preparando la impresión: página " + i + " de " + n + "…"));
       await armarImpresion(hojas, o);
-      avisar(o.sistema ? "" : "Imprimiendo en " + o.impresora + "…");
+      const aArchivo = o.impresora === global.LOW.pdf.imprimir?.PDF;
+      avisar(o.sistema ? "" : aArchivo ? "Guardando como PDF…" : "Imprimiendo en " + o.impresora + "…");
       let r = null;
       try { r = api && typeof api.pdf_imprimir === "function" ? await api.pdf_imprimir(o.sistema ? null : o) : null; } catch (e) { r = null; }
-      if (r && r.ok) avisar(o.sistema ? "" : "Enviado a " + o.impresora + (o.copias > 1 ? " · " + o.copias + " copias" : ""));
+      if (aArchivo && r && (r.ok || r.cancel)) avisar(r.ok ? "Guardado: " + (r.name || "el PDF") : "");
+      else if (aArchivo && r && r.error) avisar("No se pudo guardar el PDF: " + r.error);
+      else if (r && r.ok) avisar(o.sistema ? "" : "Enviado a " + o.impresora + (o.copias > 1 ? " · " + o.copias + " copias" : ""));
       else if (r && r.error && !o.sistema) avisar("No se pudo imprimir: " + r.error);
       else window.print();          // sin el puente: el diálogo del navegador (también ofrece el de Windows)
     } catch (e) {

@@ -15,12 +15,18 @@
    las preferencias del driver y Windows las deja guardadas para esa impresora.
    «Diálogo de Windows…» sigue a mano para un trabajo fuera de lo común.
 
+   «Guardar como PDF» (19-dic-2026, «quiero que LOW permita imprimir en PDF»)
+   va primero en la lista de impresoras: guarda en un archivo lo mismo que
+   saldría impreso (papel, orientación, páginas) con PrintToPdfAsync. No
+   depende de «Microsoft Print to PDF», que no está en todas las compus.
+
    @module pdf/imprimir
    ══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   "use strict";
   // pulgadas (ancho × alto en vertical)
   const PAPELES = { A4: [8.27, 11.69], A3: [11.69, 16.54], A2: [16.54, 23.39], Carta: [8.5, 11], Oficio: [8.5, 14] };
+  const PDF = ":pdf";   // el destino «Guardar como PDF» (main.py IMP_PDF)
   const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
   /** Nombre del papel de una hoja en puntos (A3, A4…) o sus medidas en mm. */
@@ -46,7 +52,7 @@
   let abierto = null;
   /**
    * Abre el panel. `doc`: {n, actual, w, h} (páginas, la actual desde 0, tamaño
-   * de la primera en puntos). Resuelve con las opciones para api.pdf_imprimir,
+   * de la primera en puntos; `nombre`, para el PDF). Resuelve con las opciones para api.pdf_imprimir,
    * con {sistema:true} para el diálogo de Windows, o null si se cancela.
    */
   async function pedir(doc) {
@@ -55,14 +61,14 @@
     try { info = (await api.impresoras()) || info; } catch (e) { /* sin puente: queda vacío */ }
     const g = info.guardada || {};
     const lista = info.lista || [];
-    const imp = lista.includes(g.impresora) ? g.impresora : (info.predeterminada || lista[0] || "");
+    const imp = g.impresora === PDF || lista.includes(g.impresora) ? g.impresora : (info.predeterminada || lista[0] || "");
     const papelPdf = nombrePapel(doc.w, doc.h);
     const raiz = document.getElementById("pdfView") || document.body;
     const fondo = document.createElement("div");
     fondo.className = "pdfimp-fondo";
     fondo.innerHTML = `<form class="pdfimp" autocomplete="off">
       <h3>Imprimir</h3>
-      <label>Impresora<span class="pdfimp-fila"><select name="impresora">${lista.map((p) => `<option${p === imp ? " selected" : ""}>${esc(p)}</option>`).join("") || "<option value=''>(no encontré impresoras)</option>"}</select>
+      <label>Impresora<span class="pdfimp-fila"><select name="impresora"><option value="${PDF}"${imp === PDF ? " selected" : ""}>Guardar como PDF</option>${lista.map((p) => `<option${p === imp ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>
         <button type="button" data-imp="pref" title="Bandeja, grapado, impresión retenida con PIN…: las opciones del driver. Windows las deja guardadas para esta impresora.">Preferencias de la impresora…</button></span></label>
       <div class="pdfimp-grilla">
         <label>Papel<select name="papel"><option value="auto">Como el PDF (${esc(papelPdf)})</option>${Object.keys(PAPELES).map((p) => `<option${g.papel === p ? " selected" : ""}>${p}</option>`).join("")}</select></label>
@@ -88,6 +94,15 @@
     const rango = campo("rango");
     campo("paginas").addEventListener("change", () => { rango.hidden = campo("paginas").value !== "rango"; if (!rango.hidden) rango.focus(); });
     const error = fondo.querySelector(".pdfimp-error");
+    // En un PDF no hay copias, color ni doble faz que elegir: van apagados.
+    const aPdf = () => {
+      const si = campo("impresora").value === PDF;
+      for (const n of ["copias", "color", "duplex"]) campo(n).disabled = si;
+      fondo.querySelector('[data-imp="pref"]').hidden = si;
+      fondo.querySelector('button[type="submit"]').textContent = si ? "Guardar PDF…" : "Imprimir";
+    };
+    campo("impresora").addEventListener("change", aPdf);
+    aPdf();
 
     return new Promise((resolver) => {
       abierto = fondo;
@@ -124,6 +139,7 @@
         o.ancho = papel === "auto" ? Math.min(doc.w, doc.h) / 72 : PAPELES[papel][0];
         o.alto = papel === "auto" ? Math.max(doc.w, doc.h) / 72 : PAPELES[papel][1];
         o.apaisada = doc.w > doc.h;   // para «Orientación: como el PDF»
+        o.nombre = doc.nombre || "documento";
         terminar(o);
       });
       setTimeout(() => f.querySelector('button[type="submit"]').focus(), 0);
@@ -132,5 +148,5 @@
 
   global.LOW = global.LOW || {};
   global.LOW.pdf = global.LOW.pdf || {};
-  global.LOW.pdf.imprimir = { pedir, nombrePapel, rangoValido, PAPELES };
+  global.LOW.pdf.imprimir = { pedir, nombrePapel, rangoValido, PAPELES, PDF };
 })(typeof window !== "undefined" ? window : globalThis);

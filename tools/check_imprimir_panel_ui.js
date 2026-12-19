@@ -56,7 +56,7 @@ async function main() {
     await ctrlP();
     let p = await panel();
     if (!p) { mal("Ctrl+P no abrió el panel de imprimir", {}); return; }
-    if (p.impresora !== "RICOH MP C2004ex PCL 6" || p.nImp !== 3) mal("no propone la impresora predeterminada entre las instaladas", p);
+    if (p.impresora !== "RICOH MP C2004ex PCL 6" || p.nImp !== 4) mal("no propone la impresora predeterminada entre las instaladas", p);
     if (!/A3/.test(p.papelPdf) || p.papel !== "auto" || p.copias !== "1" || p.color !== "color" || p.duplex !== "no") mal("la primera vez no arranca de fábrica con el papel del PDF", p);
 
     // 2. Esc cancela: no imprime nada
@@ -95,6 +95,26 @@ async function main() {
     // 7. Diálogo de Windows sigue a mano (sin opciones: el de siempre)
     await ev(`document.querySelector('.pdfimp [data-imp="sistema"]').click(); true`);
     if (!(await esperarImpresion(2)) || (await impresiones())[1] !== null) mal("«Diálogo de Windows…» no pidió el diálogo del sistema", await impresiones());
+
+    // 8. Guardar como PDF (19-dic-2026): primero en la lista, apaga lo que no va en un archivo
+    await ctrlP();
+    const pdf0 = await ev(`(()=>{ const f = document.querySelector(".pdfimp"); const o = f.elements.impresora.options[0];
+      f.elements.impresora.value = ":pdf"; f.elements.impresora.dispatchEvent(new Event("change"));
+      return { primera: o.value + "|" + o.textContent, apagados: ["copias", "color", "duplex"].every((n) => f.elements[n].disabled),
+        pref: f.querySelector('[data-imp="pref"]').hidden, boton: f.querySelector("button[type=submit]").textContent }; })()`);
+    if (pdf0.primera !== ":pdf|Guardar como PDF" || !pdf0.apagados || !pdf0.pref || pdf0.boton !== "Guardar PDF…") mal("«Guardar como PDF» no está bien en el panel", pdf0);
+    await enter();
+    if (!(await esperarImpresion(3))) mal("Guardar PDF no mandó nada", {});
+    const op = (await impresiones())[2] || {};
+    if (op.impresora !== ":pdf" || op.nombre !== "EVA PERON - hoja 2 de 4 (impreso)") mal("no pidió el PDF con el nombre del documento", op);
+    for (let i = 0; i < 40 && !/Guardado: EVA PERON/.test(await ev("document.body.innerText")); i++) await w(250);
+    if (!/Guardado: EVA PERON - hoja 2 de 4 \(impreso\)\.pdf/.test(await ev("document.body.innerText"))) mal("no avisó dónde quedó el PDF", {});
+    for (let i = 0; i < 40 && (await ev("!!LOW.pdf.editor.estado.imprimiendo")); i++) await w(250);
+    await ctrlP();
+    const pdf1 = await panel();
+    if (!pdf1 || pdf1.impresora !== ":pdf") mal("no recordó «Guardar como PDF»", pdf1);
+    if (process.env.LOW_CAPTURA_PDF) require("fs").writeFileSync(process.env.LOW_CAPTURA_PDF, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 }); await w(300);
 
     const errB = errores.filter((x) => !/ResizeObserver/.test(String(x)));
     if (errB.length) mal("errores en la página", errB);

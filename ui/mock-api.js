@@ -57,7 +57,9 @@
     mcp_activar: async (activo) => { window.__mcpActivo = !!activo; return window.pywebview.api.mcp_estado(); },
     mcp_resultado: async (id, r) => { (window.__mcpResultados = window.__mcpResultados || {})[id] = r; return { ok: true }; },
     pdf_imprimir: async (o) => { window.__pdfImpreso = (window.__pdfImpreso || 0) + 1; (window.__impresiones = window.__impresiones || []).push(o || null);
-      if (o) { const { paginas, ...g } = o; window.__impGuardada = g; } return { ok: true }; },
+      if (o) { const { paginas, nombre, ...g } = o; window.__impGuardada = g; }
+      if (o && o.impresora === ":pdf") return window.__pdfDestino === null ? { ok: false, cancel: true } : { ok: true, path: window.__pdfDestino || "C:/Planos/" + o.nombre + ".pdf", name: o.nombre + ".pdf" };
+      return { ok: true }; },
     impresoras: async () => ({ lista: ["RICOH MP C2594exJ PCL 6", "RICOH MP C2004ex PCL 6", "KONICA MINOLTA C3080/C3070PS"], predeterminada: "RICOH MP C2004ex PCL 6", guardada: window.__impGuardada || {} }),
     impresora_preferencias: async (n) => { (window.__prefsImpresora = window.__prefsImpresora || []).push(n); return { ok: true }; },
     pdf_guardar_como: async (nombre, data) => { window.__pdfGuardado = { ruta: nombre, data }; return { ok: true, name: nombre, path: "C:/mock/" + nombre }; },

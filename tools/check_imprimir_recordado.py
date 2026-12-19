@@ -60,5 +60,32 @@ chequear(a.impresora_preferencias("Impresora que no existe & calc.exe") == {"ok"
 lista = a.impresoras()["lista"]
 chequear(isinstance(lista, list) and all(isinstance(x, str) for x in lista), "la lista de impresoras es de nombres")
 
+# Guardar como PDF (19-dic-2026): un destino más, que también se recuerda
+n = a._imp_normalizar({"impresora": main.Api.IMP_PDF, "nombre": 'C:\\x/../plano: "hoja" 2?'})
+chequear(n["impresora"] == ":pdf" and not any(c in n["nombre"] for c in '\\/:*?"<>|'),
+         "el nombre sugerido no trae separadores de carpeta: %r" % n["nombre"])
+chequear(a._imp_normalizar({})["nombre"] == "documento", "sin nombre: «documento»")
+
+
+class VentanaCancela:
+    native = None
+
+    def __init__(s):
+        s.pedidos = []
+
+    def create_file_dialog(s, *args, **kw):
+        s.pedidos.append(kw.get("save_filename"))
+        return None   # el usuario cancela
+
+
+v = VentanaCancela()
+a._window = v
+r = a._imprimir_a_pdf(a._imp_normalizar({"impresora": ":pdf", "nombre": "EVA PERON - hoja 2 (impreso)"}))
+chequear(r == {"ok": False, "cancel": True}, "cancelar el diálogo de guardar no escribe nada: %r" % r)
+chequear(v.pedidos == ["EVA PERON - hoja 2 (impreso).pdf"], "propone el nombre con .pdf: %r" % v.pedidos)
+a._window = None
+a.pdf_imprimir({"impresora": ":pdf", "papel": "A4"})
+chequear(b.__class__().impresoras()["guardada"].get("impresora") == ":pdf", "«Guardar como PDF» queda recordado")
+
 print("Imprimir recordado:", "OK" if not fallas else "%d falla(s)" % len(fallas))
 sys.exit(1 if fallas else 0)

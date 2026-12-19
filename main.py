@@ -1936,6 +1936,10 @@ class Api:
     # se eligió ahí. El panel de LOW guarda lo suyo en la configuración e
     # imprime directo con PrintAsync. tools/check_imprimir_recordado.py
     _IMP_CLAVES = ("impresora", "papel", "orientacion", "copias", "color", "duplex")
+    # «Guardar como PDF»: no es una impresora instalada sino el destino de
+    # PrintToPdfAsync (lo mismo que se imprimiría, en un archivo). La compu de
+    # Mauro no tiene «Microsoft Print to PDF». tools/check_imprimir_recordado.py
+    IMP_PDF = ":pdf"
 
     def impresoras(s):
         """Las impresoras instaladas, la predeterminada y lo de la última vez."""
@@ -1975,6 +1979,7 @@ class Api:
             "duplex": o.get("duplex") if o.get("duplex") in ("no", "largo", "corto") else "no",
         }
         n["apaisada"] = bool(o.get("apaisada"))
+        n["nombre"] = re.sub(r'[\\/:*?"<>|]+', "_", str(o.get("nombre") or "documento")).strip() or "documento"
         pags = str(o.get("paginas") or "")
         n["paginas"] = pags if re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", pags) else ""
         try:
@@ -1997,6 +2002,8 @@ class Api:
             except Exception as e:  # noqa: BLE001
                 log(f"impresion: no pude guardar la configuracion ({e})")
             if sys.platform == "win32" and s._window:
+                if o["impresora"] == s.IMP_PDF:
+                    return s._imprimir_a_pdf(o)
                 return s._imprimir_directo(o)
             return {"ok": False}
         if sys.platform != "win32" or not s._window:
@@ -2015,39 +2022,89 @@ class Api:
             log(f"pdf_imprimir: sin el diálogo de Windows ({e})")
             return {"ok": False, "error": str(e)}
 
-    def _imprimir_directo(s, o):
+    @staticmethod
+    def _esperar_tarea(tarea, limite=600.0):
+        """El resultado de una Task de .NET sin trabar la ventana. `.Result`
+        bloquea sin soltar el GIL: la ventana (que necesita Python para seguir)
+        se cuelga y la tarea nunca termina. Esperar de a poco con time.sleep sí
+        lo suelta. Pasó con PrintToPdfAsync el 19-dic-2026; con PrintAsync a
+        una impresora de verdad es lo mismo."""
+        fin = time.monotonic() + limite
+        while not tarea.IsCompleted:
+            if time.monotonic() > fin:
+                raise TimeoutError("la impresión no terminó en %d s" % limite)
+            time.sleep(0.05)
+        return tarea.Result
+
+    def _imp_ajustes(s, core, o):
+        """Los ajustes de WebView2 para lo elegido en el panel (papel, orientación,
+        páginas; color, copias y doble faz sólo valen en una impresora)."""
+        from Microsoft.Web.WebView2.Core import (
+            CoreWebView2PrintColorMode as Color, CoreWebView2PrintDuplex as Duplex,
+            CoreWebView2PrintMediaSize as Medida, CoreWebView2PrintOrientation as Orient,
+            CoreWebView2PrintCollation as Intercalar)
+        apaisada = o["orientacion"] == "horizontal" or (o["orientacion"] == "auto" and o.get("apaisada"))
+        ps = core.Environment.CreatePrintSettings()
+        if o["impresora"] != s.IMP_PDF:
+            ps.PrinterName = o["impresora"]
+            ps.Copies = o["copias"]
+            ps.Collation = Intercalar.Collated
+            ps.ColorMode = Color.Grayscale if o["color"] == "bn" else Color.Color
+            ps.Duplex = {"no": Duplex.OneSided, "largo": Duplex.TwoSidedLongEdge,
+                         "corto": Duplex.TwoSidedShortEdge}[o["duplex"]]
+            ps.MediaSize = Medida.Custom
+        ps.PageWidth, ps.PageHeight = o["ancho"], o["alto"]
+        ps.Orientation = Orient.Landscape if apaisada else Orient.Portrait
+        ps.MarginTop = ps.MarginBottom = ps.MarginLeft = ps.MarginRight = 0.0
+        ps.ScaleFactor = 1.0
+        ps.ShouldPrintBackgrounds = True
+        ps.ShouldPrintHeaderAndFooter = False
+        if o["paginas"]:
+            ps.PageRanges = o["paginas"]
+        return ps
+
+    def _imprimir_a_pdf(s, o):
+        """Pregunta dónde guardar e imprime ahí con PrintToPdfAsync."""
+        nombre = o["nombre"] if o["nombre"].lower().endswith(".pdf") else o["nombre"] + ".pdf"
+        try:
+            r = s._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=nombre,
+                                             file_types=("Documento PDF (*.pdf)",))
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": str(e)}
+        if not r:
+            return {"ok": False, "cancel": True}
+        fp = Path(r[0] if isinstance(r, (list, tuple)) else r)
+        if fp.suffix.lower() != ".pdf":
+            fp = fp.with_suffix(".pdf")
         try:
             from System import Func, Object
-            from Microsoft.Web.WebView2.Core import (
-                CoreWebView2PrintColorMode as Color, CoreWebView2PrintDuplex as Duplex,
-                CoreWebView2PrintMediaSize as Medida, CoreWebView2PrintOrientation as Orient,
-                CoreWebView2PrintStatus as Estado, CoreWebView2PrintCollation as Intercalar)
             control = s._window.native.webview
-            apaisada = o["orientacion"] == "horizontal" or (
-                o["orientacion"] == "auto" and o.get("apaisada"))
 
             def lanzar():
                 core = control.CoreWebView2
-                ps = core.Environment.CreatePrintSettings()
-                ps.PrinterName = o["impresora"]
-                ps.Copies = o["copias"]
-                ps.Collation = Intercalar.Collated
-                ps.ColorMode = Color.Grayscale if o["color"] == "bn" else Color.Color
-                ps.Duplex = {"no": Duplex.OneSided, "largo": Duplex.TwoSidedLongEdge,
-                             "corto": Duplex.TwoSidedShortEdge}[o["duplex"]]
-                ps.MediaSize = Medida.Custom
-                ps.PageWidth, ps.PageHeight = o["ancho"], o["alto"]
-                ps.Orientation = Orient.Landscape if apaisada else Orient.Portrait
-                ps.MarginTop = ps.MarginBottom = ps.MarginLeft = ps.MarginRight = 0.0
-                ps.ScaleFactor = 1.0
-                ps.ShouldPrintBackgrounds = True
-                ps.ShouldPrintHeaderAndFooter = False
-                if o["paginas"]:
-                    ps.PageRanges = o["paginas"]
-                return core.PrintAsync(ps)
+                return core.PrintToPdfAsync(str(fp), s._imp_ajustes(core, o))
+
+            hecho = bool(s._esperar_tarea(control.Invoke(Func[Object](lanzar))))
+            log("imprimir en PDF: %s en %s (paginas %s)" % ("ok" if hecho else "fallo", fp, o["paginas"] or "todas"))
+            if hecho and fp.exists():
+                return {"ok": True, "path": str(fp), "name": fp.name}
+            return {"ok": False, "error": "no se pudo escribir «%s»" % fp.name}
+        except Exception as e:  # noqa: BLE001
+            log(f"imprimir en PDF: falló PrintToPdfAsync ({e})")
+            return {"ok": False, "error": str(e)}
+
+    def _imprimir_directo(s, o):
+        try:
+            from System import Func, Object
+            from Microsoft.Web.WebView2.Core import CoreWebView2PrintStatus as Estado
+            control = s._window.native.webview
+
+            def lanzar():
+                core = control.CoreWebView2
+                return core.PrintAsync(s._imp_ajustes(core, o))
 
             tarea = control.Invoke(Func[Object](lanzar))
-            estado = tarea.Result      # espera en este hilo (el del puente), no en el de la ventana
+            estado = s._esperar_tarea(tarea)   # en el hilo del puente, soltando el GIL
             log("imprimir: %s en %s (%s copia/s, %s, doble faz %s, paginas %s)" % (
                 estado, o["impresora"], o["copias"], o["color"], o["duplex"], o["paginas"] or "todas"))
             if estado == Estado.Succeeded:
