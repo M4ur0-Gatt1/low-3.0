@@ -341,6 +341,7 @@ jobs:
           node tools/check_export_documento_nuevo_ui.js
           node tools/check_titiritero_documento_ui.js
           node tools/check_perf_budgets.js
+          node tools/check_escena_pesada_ui.js
       - name: Validar sintaxis Python
         run: python -m compileall -q main.py animation_engine providers social tools server
 

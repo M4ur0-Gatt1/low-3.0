@@ -6291,8 +6291,8 @@ async function dzTlGridRender() {
   // timeline que dzTlMount ya había dibujado —#dzTlgRows con filas viejas, sin
   // `.tl2`, sin «+ Capa» y sin capas—. Mirar DZ.tlView antes del await no
   // alcanza: en el arranque todavía es null y la carrera se decide después.
-  if (DZ.doc) { if (!DZ.tlView) await dzTlMount();
-    if (DZ.tlView) { DZ.tlView.render(); await dzPublishAnimationPanelState([], [], 0); } return; }
+  if (DZ.doc) { const recien = !DZ.tlView; if (recien) await dzTlMount();   // dzTlMount ya la pinta: pintarla otra vez era rearmarla dos veces
+    if (DZ.tlView) { if (!recien) DZ.tlView.render(); await dzPublishAnimationPanelState([], [], 0); } return; }
   const svgs = await dzTlFrameSvgs();
   const perFrame = svgs.map(dzTlKeysOf);
   const order = [];
@@ -6815,7 +6815,7 @@ async function dzTlMount() {
   } else DZ.playback.setDoc(DZ.doc);
   dzPlaybackBindUI();
   if (!DZ.tlView) DZ.tlView = new LOW.animation.TimelineView(host, DZ.doc);
-  else DZ.tlView.setDoc(DZ.doc);
+  else DZ.tlView.setDoc(DZ.doc, { sinPintar: true });   // se pinta una vez, al final
   DZ.tlView.playback = DZ.playback;
   DZ.tlView.audio = (DZ.doc && DZ.doc.audio) || null;
   DZ.tlView.onionEnabled = !!DZ.onionOn;
@@ -7383,7 +7383,7 @@ async function dzXsMount() {
   } else DZ.playback.setDoc(DZ.doc);
   dzPlaybackBindUI();
   if (!DZ.xsView) DZ.xsView = new LOW.animation.XsheetView(host, DZ.doc);
-  else DZ.xsView.setDoc(DZ.doc);
+  else DZ.xsView.setDoc(DZ.doc, { sinPintar: true });   // se pinta una vez, al final
   DZ.xsView.playback = DZ.playback;
   dzAudioWire();
   if (DZ.doc.audio) {

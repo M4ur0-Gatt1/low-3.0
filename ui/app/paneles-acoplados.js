@@ -531,7 +531,7 @@ function dzLsMount() {
   const host = $("#dzLsBody");
   if (!host || !LOW.animation.LevelStrip || !DZ.doc) return;
   if (!DZ.lsView) DZ.lsView = new LOW.animation.LevelStrip(host, DZ.doc);
-  else DZ.lsView.setDoc(DZ.doc);
+  else DZ.lsView.setDoc(DZ.doc, { sinPintar: true });   // se pinta una vez, al final
   const panel = $("#dzLevelStrip");
   if (panel) panel.hidden = false;
   DZ.lsView.render();

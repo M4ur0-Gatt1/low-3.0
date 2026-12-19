@@ -35,12 +35,14 @@
       this._pendingScrollFrame = null;
       this._desuscribir = doc ? doc.subscribe((_d, reason) => this._docChanged(reason)) : null;
     }
-    setDoc(doc) {
+    /** `sinPintar`: quien monta la vista termina con su propio render() (dzTlMount);
+     *  pintar acá también era rearmar la línea de tiempo dos veces al abrir. */
+    setDoc(doc, { sinPintar = false } = {}) {
       this._cancelRange?.();
       if (this._desuscribir) this._desuscribir();
       this.doc = doc;
       this._desuscribir = doc ? doc.subscribe((_d, reason) => this._docChanged(reason)) : null;
-      this.render();
+      if (!sinPintar) this.render();
     }
     dispose() { this._cancelRange?.(); if (this._desuscribir) this._desuscribir(); if (this.host) this.host.innerHTML = ""; }
     _docChanged(reason) { if(reason === "range") {

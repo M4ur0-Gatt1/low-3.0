@@ -34,11 +34,12 @@
           this.render();
       }) : null;
     }
-    setDoc(doc) {
+    /** `sinPintar`: dzLsMount termina con su propio render(). */
+    setDoc(doc, { sinPintar = false } = {}) {
       if (this._desuscribir) this._desuscribir();
       this.doc = doc;
       this._desuscribir = doc ? doc.subscribe((d, m) => (m === "frame" ? this._soloActual() : this.render())) : null;
-      this.render();
+      if (!sinPintar) this.render();
     }
     /** Cambio de cuadro: lo único que cambia en la tira es cuál dibujo está
      *  «actual». Rearmarla entera (miniaturas incluidas) costaba ~4 ms POR
@@ -58,7 +59,7 @@
         global.LOW.core.scrollDentro(nuevo, { limite: this.host });
       this._actualPintado = nuevo;
     }
-    dispose() { if (this._desuscribir) this._desuscribir(); if (this.host) this.host.innerHTML = ""; }
+    dispose() { if (this._desuscribir) this._desuscribir(); this._vigia?.disconnect(); this._vigia = null; if (this.host) this.host.innerHTML = ""; }
 
     /** La miniatura de un dibujo: la que ya estaba si el dibujo no cambió
      *  (la clave es el contenido mismo, así que no hay caché que se
@@ -74,12 +75,30 @@
       const el = document.createElement("div");
       el.className = "ls2-thumb";
       // el propio SVG del dibujo, escalado
-      el.innerHTML = clave.vacio
-        ? ""
-        : `<svg viewBox="0 0 ${doc.scene.width} ${doc.scene.height}"
+      if (!clave.vacio) this._cuandoSeVea(el, `<svg viewBox="0 0 ${doc.scene.width} ${doc.scene.height}"
                 preserveAspectRatio="xMidYMid meet">${
-                  hojaPal ? `<style>${hojaPal}</style>` : ""}${d.content}</svg>`;
+                  hojaPal ? `<style>${hojaPal}</style>` : ""}${d.content}</svg>`);
       return { clave, el };
+    }
+    /** LA MINIATURA SE ARMA CUANDO SE VE (fase 4, escena pesada). Cada una es
+     *  el dibujo entero: con 120 dibujos de 100 trazos, armarlas todas al abrir
+     *  eran 12 000 nodos SVG y ~60 ms por cada vez que se pintaba la tira,
+     *  aunque se vieran diez. Ahora la caja queda vacía (mismo tamaño) y el
+     *  dibujo entra cuando la caja aparece en pantalla. Sin IntersectionObserver
+     *  (pruebas de modelo en Node) se arma en el momento, como antes. */
+    _cuandoSeVea(el, html) {
+      const IO = global.IntersectionObserver;
+      if (typeof IO !== "function") { el.innerHTML = html; return; }
+      if (!this._vigia) this._vigia = new IO((entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue;
+          const t = e.target;
+          if (t._svgPendiente != null) { t.innerHTML = t._svgPendiente; t._svgPendiente = null; }
+          this._vigia.unobserve(t);
+        }
+      }, { rootMargin: "300px" });
+      el._svgPendiente = html;
+      this._vigia.observe(el);
     }
     _contexto() {
       const doc = this.doc, lv = doc.level;
@@ -122,7 +141,7 @@
         const titulo = this._titulo(d, expuestos);
         if (c.cel.title !== titulo) c.cel.title = titulo;
         const m = this._miniatura(d, hojaPal);
-        if (m.el !== c.mini) { c.cel.replaceChild(m.el, c.mini); c.mini = m.el; }
+        if (m.el !== c.mini) { this._vigia?.unobserve(c.mini); c.cel.replaceChild(m.el, c.mini); c.mini = m.el; }
         miniaturas.set(d.number, m);
         if (d.number === actual) act = c.cel;
       }

@@ -151,6 +151,18 @@ Hoy cada función nueva se cuelga **envolviendo funciones globales**. El final d
 
 **Criterio:** 24 cuadros por segundo sostenidos en la escena de referencia en esta máquina, y abrirla en menos de 3 segundos.
 
+### Avance (diciembre 2026)
+
+- **La escena de referencia pesada existe**: `tools/escena_pesada.js` la arma siempre igual (3 capas x 240 cuadros a 24 fps, dibujos en dos, 100 cintas por dibujo, o sea 300 trazos por cuadro, y una pista de sonido; unos 30 MB). No se guarda el archivo en el repositorio: `node tools/escena_pesada.js escena-pesada.low` lo escribe para abrirlo en la app real.
+- **`tools/check_escena_pesada_ui.js`** la abre como Archivo > Abrir, la guarda, mide la memoria, dibuja un trazo encima y la reproduce en frío y con la caché llena. Va en la CI después de `check_perf_budgets`, con el mismo margen para los tiempos. Lo que no depende de la máquina va estricto: guardar y volver a abrir da la misma escena, con la caché llena no se saltean cuadros y abrirla no agrega más de 16 000 nodos a la página.
+- **Primeros números** (Chrome sin pantalla en el servidor de prueba, no la app real):
+  - abrir: 0,5 a 0,6 s con un freno de medio segundo, que bajó a 0,3 s (ver abajo); guardar: 0,15 s;
+  - memoria: unos 18 MB más de JavaScript con la escena abierta;
+  - trazo: 8 ms hasta que existe; el cuadro más largo arrastrando va de 28 a 42 ms (con la escena patrón, 17 a 20);
+  - reproducir en frío: 19 a 22 cuadros por segundo; con los 240 cuadros ya pintados (4 s de preparación), 23 a 23,5 de 24.
+- **Arreglado al abrir**: la línea de tiempo, la X-sheet y la tira de dibujos se pintaban dos veces cada vez que se montaban (una en `setDoc` y otra al final del montaje), y la tira armaba las 120 miniaturas aunque se vieran seis. Ahora cada montaje pinta una vez y cada miniatura se arma cuando aparece en pantalla. Abrir pasó de 0,5 a 0,3 s, el freno más largo de 0,49 a 0,28 s y los nodos que agrega abrir, de 23 000 a 11 000.
+- **Falta**: medir en la app real (WebView2) con el archivo escrito por `escena_pesada.js`; ver qué pinta de más el cuadro más largo arrastrando; y decidir si la caché del play se prepara sola cuando la máquina está quieta (hoy se prepara al darle play, y la primera vuelta saltea).
+
 ## Fase 5 · Un solo programa, claro
 
 1. **El 2D y el 3D dicen lo mismo con las mismas palabras.** El grosor ya está; faltan el color, el pincel y el deshacer (un solo historial para el usuario).
