@@ -188,6 +188,18 @@
       return { path, name };
     },
     save_design: async () => ({ ok: true }),
+    // DEL GUION AL STORYBOARD (guion_archivo.py en la app real): una prueba
+    // pone el archivo en window.__guionArchivo y la respuesta de la IA en
+    // window.__guionIA; sin ella, como sin proveedor configurado
+    abrir_guion: async () => window.__guionArchivo || { cancel: true },
+    guion_tecnico: async (texto, opciones) => {
+      (window.__guionPedidos = window.__guionPedidos || []).push({ texto, opciones });
+      return window.__guionIA || { error: "No hay proveedor de IA activo: configurá una API key" };
+    },
+    save_binary: async (b64, nombre) => {
+      (window.__binarios = window.__binarios || []).push({ nombre, b64 });
+      return { path: "C:\\mock\\" + nombre, name: nombre, bytes: Math.floor((b64 || "").length * 3 / 4) };
+    },
     image_data: async path => ({ svg: SAMPLE_SVG, name: path || "mock.svg" }),
   };
   const noop = async () => ({});

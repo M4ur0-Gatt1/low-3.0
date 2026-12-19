@@ -31,6 +31,7 @@ import webview
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Config, data_dir
 import fondos_archivo
+import guion_archivo
 from providers import get_provider, PROVIDERS, is_custom_provider
 from providers.media_gateway import generate as generate_media
 from code_runner.agent_plan import TOOL as PLAN_TOOL, validate as validate_plan
@@ -1871,6 +1872,26 @@ class Api:
         if not r:
             return {"cancel": True}
         return s._read_storyboarder(r[0] if isinstance(r, (list, tuple)) else r)
+
+    # ── del guion al guion técnico y al storyboard (guion_archivo.py) ────
+    def abrir_guion(s):
+        """Elegir el guion: texto, Fountain, Word, OpenDocument o PDF."""
+        if not s._window:
+            return {"error": "sin ventana"}
+        try:
+            r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                             directory=s.ws or "", file_types=guion_archivo.TIPOS)
+        except Exception as e:
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        return guion_archivo.leer(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def guion_tecnico(s, texto, opciones=None):
+        """El guion técnico armado por el proveedor de IA activo."""
+        if not s.prov:
+            return {"error": "No hay proveedor de IA activo: configurá una API key"}
+        return guion_archivo.pedir_guion_tecnico(s.prov, texto, opciones or {})
 
     # ── editor PDF (ui/pdf): el puente sólo lee y escribe bytes ──────────
     # Todo lo del PDF (dibujar, editar, anotar) pasa en la interfaz con pdf.js

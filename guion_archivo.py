@@ -1,0 +1,205 @@
+"""Del guion al guion técnico y al storyboard (lado de Python).
+
+Pedido de Mauro (dic-2026): subir un guion y que LOW arme el guion técnico y
+las páginas del storyboard. La ventana es ui/panels/guion-panel.js y el modelo
+ui/storyboard/guion-tecnico.js; acá están las dos cosas que necesitan Python:
+
+  - `leer(ruta)`: el texto del guion, venga en texto plano, Markdown, Fountain,
+    Word (.docx) u OpenDocument (.odt). Un PDF vuelve en base64 y lo lee la
+    ventana con pdf.js, que LOW ya trae para el editor PDF.
+  - `pedir_guion_tecnico(prov, texto, opciones)`: el pedido al modelo de IA
+    configurado. Devuelve el JSON tal cual lo dio el modelo; lo pasa en limpio
+    `normalizar` en la ventana, así las dos vías (con IA y sin IA) terminan en
+    el mismo objeto.
+
+No importa webview: se prueba solo (tools/check_guion_tecnico_backend.py).
+"""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import zipfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+TIPOS = ("Guiones (*.txt;*.md;*.fountain;*.docx;*.odt;*.pdf)",
+         "Texto (*.txt;*.md;*.fountain)", "Word (*.docx)", "OpenDocument (*.odt)", "PDF (*.pdf)",
+         "Todos los archivos (*.*)")
+EXT_TEXTO = {".txt", ".text", ".md", ".markdown", ".fountain", ".spmd"}
+TOPE_BYTES = 25 * 1024 * 1024        # un guion no pesa esto; un archivo equivocado, sí
+TOPE_TEXTO = 60000                   # caracteres que se mandan al modelo (unas 20 páginas)
+
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
+
+
+def _docx_a_texto(datos: bytes) -> str:
+    """Los párrafos de un .docx, uno por renglón (con su texto, tabulaciones y saltos)."""
+    import io
+    with zipfile.ZipFile(io.BytesIO(datos)) as z:
+        xml = z.read("word/document.xml")
+    raiz = ET.fromstring(xml)
+    renglones = []
+    for p in raiz.iter(_W + "p"):
+        partes = []
+        for n in p.iter():
+            if n.tag == _W + "t" and n.text:
+                partes.append(n.text)
+            elif n.tag == _W + "tab":
+                partes.append("\t")
+            elif n.tag in (_W + "br", _W + "cr"):
+                partes.append("\n")
+        renglones.append("".join(partes))
+    return "\n".join(renglones)
+
+
+def _odt_a_texto(datos: bytes) -> str:
+    import io
+    with zipfile.ZipFile(io.BytesIO(datos)) as z:
+        xml = z.read("content.xml")
+    raiz = ET.fromstring(xml)
+    renglones = []
+
+    def texto_de(n):
+        out = [n.text or ""]
+        for h in n:
+            if h.tag == _TEXT + "s":
+                out.append(" " * int(h.get(_TEXT + "c", "1")))
+            elif h.tag == _TEXT + "tab":
+                out.append("\t")
+            elif h.tag == _TEXT + "line-break":
+                out.append("\n")
+            else:
+                out.append(texto_de(h))
+            out.append(h.tail or "")
+        return "".join(out)
+
+    for n in raiz.iter():
+        if n.tag in (_TEXT + "p", _TEXT + "h"):
+            renglones.append(texto_de(n))
+    return "\n".join(renglones)
+
+
+def leer(ruta) -> dict:
+    """{name, texto} o, para un PDF, {name, pdf_b64}; {error} si no se pudo."""
+    p = Path(ruta)
+    try:
+        if p.stat().st_size > TOPE_BYTES:
+            return {"error": f"{p.name} pesa más de 25 MB: no parece un guion"}
+        datos = p.read_bytes()
+    except OSError as e:
+        return {"error": f"No pude abrir {p.name}: {e}"}
+    ext = p.suffix.lower()
+    try:
+        if ext == ".pdf":
+            return {"name": p.name, "pdf_b64": base64.b64encode(datos).decode("ascii")}
+        if ext == ".docx":
+            texto = _docx_a_texto(datos)
+        elif ext == ".odt":
+            texto = _odt_a_texto(datos)
+        elif ext == ".doc":
+            return {"error": "Los .doc viejos de Word no se pueden leer: guardalo como .docx o PDF"}
+        else:
+            texto = datos.decode("utf-8-sig", errors="replace")
+            if "\ufffd" in texto:               # Windows en castellano: Latin-1
+                texto = datos.decode("cp1252", errors="replace")
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
+        return {"error": f"{p.name} no se pudo leer como {ext[1:].upper()}: {e}"}
+    return {"name": p.name, "texto": texto}
+
+
+SISTEMA = (
+    "Sos asistente de dirección y storyboardista de animación. A partir de un guion literario armás el "
+    "GUION TÉCNICO: la lista de planos de cada escena, pensada para filmar o animar. Respondés SOLO con "
+    "JSON válido, sin markdown ni comentarios.")
+
+FORMATO = """Devolvé exactamente este JSON:
+{"titulo": "título de la obra",
+ "escenas": [
+  {"encabezado": "INT. COCINA - NOCHE",
+   "planos": [
+    {"tipo": "uno de: gran plano general, plano general, plano entero, plano americano, plano medio, primer plano, primerísimo primer plano, plano detalle",
+     "angulo": "a nivel, picado, contrapicado, cenital, nadir u holandés",
+     "movimiento": "fijo, paneo, travelling, zoom, grúa, cámara en mano… con dirección si hace falta",
+     "accion": "qué se ve en el cuadro, en presente y concreto, para que alguien lo pueda dibujar",
+     "personaje": "quién habla, si hay diálogo",
+     "dialogo": "la réplica tal como está en el guion",
+     "sonido": "música, efectos o voz en off",
+     "duracion": segundos (número),
+     "transicion": "corte, fundido, encadenado… sólo si no es un corte simple",
+     "notas": "intención del plano, raccord, lo que haga falta"}]}]}"""
+
+DETALLES = {
+    "menos": "Usá pocos planos: los imprescindibles para contar cada escena.",
+    "normal": "Usá la cantidad de planos de una puesta clásica: plano de situación, planos de acción y plano/contraplano en los diálogos.",
+    "mas": "Usá una cobertura amplia: insertos, reacciones y planos de detalle donde aporten.",
+}
+
+
+def pedido(texto: str, opciones: dict | None = None) -> str:
+    o = opciones or {}
+    detalle = DETALLES.get(o.get("detalle") or "normal", DETALLES["normal"])
+    extra = []
+    if o.get("titulo"):
+        extra.append(f"El título de la obra es «{o['titulo']}».")
+    if o.get("fps"):
+        extra.append(f"Se anima a {int(o['fps'])} cuadros por segundo: las duraciones en segundos, con medio segundo de precisión.")
+    return ("Este es el guion:\n\n<<<GUION\n" + texto + "\nGUION>>>\n\n"
+            "Armá el guion técnico respetando el orden del guion y TODO su contenido: cada acción y cada "
+            "réplica tiene que caer en algún plano. No inventes escenas ni diálogos. " + detalle + " "
+            + " ".join(extra) + "\n\n" + FORMATO)
+
+
+def extraer_json(respuesta: str):
+    """El primer objeto JSON de la respuesta (con o sin ```json alrededor)."""
+    s = (respuesta or "").strip()
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
+    try:
+        return json.loads(s)
+    except ValueError:
+        pass
+    ini = s.find("{")
+    if ini < 0:
+        return None
+    profundidad, en_cadena, escape = 0, False, False
+    for k in range(ini, len(s)):
+        c = s[k]
+        if en_cadena:
+            if escape:
+                escape = False
+            elif c == "\\":
+                escape = True
+            elif c == '"':
+                en_cadena = False
+        elif c == '"':
+            en_cadena = True
+        elif c == "{":
+            profundidad += 1
+        elif c == "}":
+            profundidad -= 1
+            if profundidad == 0:
+                try:
+                    return json.loads(s[ini:k + 1])
+                except ValueError:
+                    return None
+    return None
+
+
+def pedir_guion_tecnico(prov, texto, opciones=None) -> dict:
+    """{"guion": {...}} con lo que armó el modelo, o {"error": "..."}."""
+    if not isinstance(texto, str) or not texto.strip():
+        return {"error": "No llegó el texto del guion"}
+    texto = texto.strip()
+    if len(texto) > TOPE_TEXTO:
+        return {"error": f"El guion tiene {len(texto):,} caracteres y el tope para la IA es {TOPE_TEXTO:,} "
+                         "(unas 20 páginas). Pasalo por partes: una secuencia por vez.".replace(",", ".")}
+    try:
+        r = prov.chat([{"role": "user", "content": pedido(texto, opciones)}],
+                      system_prompt=SISTEMA, temperature=0.3, max_tokens=16000)
+    except Exception as e:  # el proveedor puede fallar de mil maneras: se informa, no se cae
+        return {"error": f"el modelo falló: {e}"}
+    datos = extraer_json(getattr(r, "content", "") or "")
+    if not isinstance(datos, dict) or not isinstance(datos.get("escenas"), list) or not datos["escenas"]:
+        return {"error": "el modelo no devolvió un guion técnico que se pueda leer"}
+    return {"guion": datos}
