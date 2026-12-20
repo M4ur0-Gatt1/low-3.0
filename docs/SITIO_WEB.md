@@ -6,7 +6,8 @@ El sitio está en `sitio/`: HTML, CSS y un poco de JavaScript, sin bibliotecas n
 
 | Archivo | Qué es |
 |---|---|
-| `tools/armar_sitio.py` | Arma todas las páginas: portada, primeros pasos, tutoriales, preguntas, novedades, 404 |
+| `tools/armar_sitio.py` | Arma todas las páginas: portada, primeros pasos, tutoriales, preguntas, contanos, novedades, 404 |
+| `sitio/contanos.html`, `sitio/js/contanos.js` | El formulario para contar errores e ideas: arma un correo y abre el programa de correo de quien escribe (la página no guarda ni manda nada). La dirección es `CORREO` en `tools/armar_sitio.py` |
 | `sitio/css/sitio.css` | La identidad de LOW: Figtree y JetBrains Mono, negro, naranja `#F0450E` y celeste `#33B5E8`, la franja partida, Lado A / Lado B, el disco que gira |
 | `sitio/js/sitio.js` | Menú del teléfono, lo que aparece al bajar, videos que corren sólo a la vista, capturas en grande y enlaces de descarga |
 | `sitio/fonts/` | Las tipografías de LOW (`ui/fonts/`) recortadas a WOFF2; licencia OFL en `LICENCIA.txt` |
