@@ -71,9 +71,10 @@ with tempfile.TemporaryDirectory() as tmp:
     (d / "g.txt").write_text(GUION, encoding="utf-8")
     (d / "g.fountain").write_bytes(("\ufeff" + GUION).encode("utf-8"))
     (d / "latin.txt").write_bytes(GUION.encode("cp1252"))
+    (d / "windows.txt").write_bytes(GUION.replace("\n", "\r\n").encode("utf-8"))
     (d / "g.docx").write_bytes(docx(GUION.strip()))
     (d / "g.odt").write_bytes(odt(GUION.strip()))
-    for nombre in ("g.txt", "g.fountain", "latin.txt"):
+    for nombre in ("g.txt", "g.fountain", "latin.txt", "windows.txt"):
         r = G.leer(d / nombre)
         if r.get("texto") != GUION:
             mal(f"{nombre} no se leyó igual", r)
