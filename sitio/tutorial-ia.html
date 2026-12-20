@@ -5,43 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOW · IA en el editor de código</title>
 <meta name="description" content="Configurá un proveedor de IA y pedile cambios al código, explicaciones y arreglos, siempre revisando antes de aceptar.">
-<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/tutorial-ia.html">
+<link rel="canonical" href="https://low.maurogatti.art/tutorial-ia.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LOW · IA en el editor de código">
 <meta property="og:description" content="Configurá un proveedor de IA y pedile cambios al código, explicaciones y arreglos, siempre revisando antes de aceptar.">
-<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/editor-codigo-ia.png">
-<meta name="theme-color" content="#0f0f10">
+<meta property="og:image" content="https://low.maurogatti.art/img/editor-codigo-ia.png">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="envoltura">
-    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
     <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
-    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
   </div>
 </header>
 <main id="contenido">
 <div class="pagina"><div class="envoltura">
 <aside class="lateral" aria-label="Tutoriales">
   <h4>Empezar</h4>
-  <ul><li><a href="primeros-pasos.html">Primeros pasos</a></li></ul>
+  <ul><li><a href="primeros-pasos.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-play"/></svg>Primeros pasos</a></li></ul>
   <h4>Tutoriales</h4>
-  <ul><li><a href="tutorial-dibujo.html">Dibujo y capas</a></li><li><a href="tutorial-animacion.html">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html" aria-current="page">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <ul><li><a href="tutorial-dibujo.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-brush"/></svg>Dibujo y capas</a></li><li><a href="tutorial-animacion.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-recorrido"/></svg>Animación y recorridos</a></li><li><a href="tutorial-rigging.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-skull"/></svg>Rigging</a></li><li><a href="tutorial-3d.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-cube"/></svg>Estudio 3D</a></li><li><a href="tutorial-storyboard.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-templates"/></svg>Storyboard</a></li><li><a href="tutorial-guiones.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-doc"/></svg>Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-equipo.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-gente"/></svg>Trabajo en equipo</a></li><li><a href="tutorial-pdf.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-image"/></svg>Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg>IA en el editor de código</a></li><li><a href="tutorial-mcp.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-nodes"/></svg>LOW por MCP</a></li></ul>
   <h4>Más</h4>
-  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+  <ul><li><a href="novedades.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-history"/></svg>Novedades</a></li><li><a href="preguntas.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-eye"/></svg>Preguntas frecuentes</a></li></ul>
 </aside>
 <article class="articulo">
-<div class="migas"><a href="tutoriales.html">Tutoriales</a> › IA en el editor de código</div>
-<h1>IA en el editor de código</h1>
+<div class="migas"><a href="tutoriales.html">Tutoriales</a> / IA en el editor de código</div>
+<div class="cabeza-tutorial"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg></span><h1>IA en el editor de código</h1></div>
 <p class="bajada">Configurá un proveedor de IA y pedile cambios al código, explicaciones y arreglos, siempre revisando antes de aceptar.</p>
+<div class="datos"><span><b>09</b> de 10</span><span>6 min de lectura</span><span>LOW 3.71</span></div>
+<figure class="revelar"><div class="captura"><video data-auto muted loop playsinline preload="metadata" poster="video/ia.jpg" width="1440" height="900" aria-label="Un pedido con Ctrl+I y la respuesta como diff. En modo prueba: la respuesta es de ejemplo."><source src="video/ia.mp4" type="video/mp4"></video><span class="marca-video">Grabado en LOW</span></div><figcaption>Un pedido con Ctrl+I y la respuesta como diff. En modo prueba: la respuesta es de ejemplo.</figcaption></figure>
 <p>LOW tiene un entorno de programación con editor, terminal y un agente. La IA es opcional: todo LOW funciona sin ella.</p>
-<h2>Llegar al editor de código</h2>
+<h2><span class="n">01</span>Llegar al editor de código</h2>
 <p>Desde el 2D, el botón <b>IA</b> de la barra de arriba. Desde la portada, <b>o ir a IA y redes</b>. Para volver al 2D, el ícono de la pluma en la barra de la izquierda.</p>
 
-<h2>Configurar un proveedor</h2>
+<h2><span class="n">02</span>Configurar un proveedor</h2>
 <ol class="pasos">
 <li>Tocá el engranaje <b>Configuración de APIs</b>, arriba.</li>
 <li>En la tarjeta del proveedor que quieras, pegá tu <b>API key</b>. LOW trabaja con Gemini, Anthropic (Claude), OpenAI, Mistral, Groq, DeepSeek, OpenRouter y muchos más.</li>
@@ -51,40 +54,52 @@
 <p>Arriba a la izquierda elegís el proveedor y el modelo que se usan. Con Gemini, el modelo de fábrica es <b>gemini-4-neon</b>: casi tan capaz como Gemini 4 Carbon, unas tres veces más rápido y más barato.</p>
 <div class="nota"><p>Las claves quedan en tu computadora, en <code>%APPDATA%\LOW\config.json</code>. LOW no tiene servidores propios: habla directo con el proveedor que elegiste.</p></div>
 
-<h2>Pedirle un cambio: <kbd>Ctrl</kbd>+<kbd>I</kbd></h2>
+<h2><span class="n">03</span>Pedirle un cambio: <kbd>Ctrl</kbd>+<kbd>I</kbd></h2>
 <ol class="pasos">
 <li>Seleccioná el código que querés cambiar (sin selección, vale la línea del cursor) y apretá <kbd>Ctrl</kbd>+<kbd>I</kbd>, o clic derecho → <b>Editar con IA…</b>.</li>
 <li>Escribí el pedido: «agregá manejo de errores», «pasalo a async», «renombrá x por total».</li>
 <li>La propuesta aparece como <b>diff</b>: en rojo lo que sale, en verde lo que entra. El panel dice qué modelo respondió, cuánto tardó y cuánto costó.</li>
 <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> acepta y <kbd>Esc</kbd> descarta. Un cambio aceptado se deshace entero con un solo <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
 </ol>
-<figure><div class="captura"><img src="img/editor-codigo-ia.png" alt="Un cambio propuesto por la IA en el editor de código de LOW, mostrado como diff" width="1440" height="900" loading="lazy"></div><figcaption>Un pedido con Ctrl+I y su diff. Captura en modo prueba: la respuesta es de ejemplo.</figcaption></figure>
+<figure class="revelar"><div class="captura"><img src="img/editor-codigo-ia.png" alt="Un cambio propuesto por la IA en el editor de código de LOW, mostrado como diff" width="1440" height="900" loading="lazy"></div><figcaption>Un pedido con Ctrl+I y su diff. Captura en modo prueba: la respuesta es de ejemplo.</figcaption></figure>
 <p>Si mientras la IA pensaba cambiaste ese código, LOW no lo pisa: te avisa y podés pedirlo de nuevo.</p>
 
-<h2>Explicar y arreglar</h2>
+<h2><span class="n">04</span>Explicar y arreglar</h2>
 <ul>
 <li>Clic derecho → <b>Explicar la selección</b> (o el archivo entero): qué hace ese código, en el mismo panel.</li>
 <li>Cuando <b>Ejecutar</b> termina con un error, la terminal ofrece <b>✦ Arreglar con IA</b>. La IA recibe el archivo y el error, devuelve el arreglo como diff y explica la causa. También está en el clic derecho: <b>Arreglar el último error con IA</b>.</li>
 </ul>
 
-<h2>La IA en el resto de LOW</h2>
+<h2><span class="n">05</span>La IA en el resto de LOW</h2>
 <ul>
 <li>En el 2D, la barra de abajo («Pedile un cambio a LOW…») acepta pedidos en castellano.</li>
 <li><a href="tutorial-guiones.html#al-storyboard">Del guion al storyboard</a> usa la IA configurada para proponer los planos.</li>
 <li>Y un agente externo puede manejar LOW por <a href="tutorial-mcp.html">MCP</a>.</li>
 </ul>
-<div class="siguiente"><a class="boton secundario" href="tutorial-pdf.html">← Editor de PDF e impresión</a><a class="boton secundario" href="tutorial-mcp.html">LOW por MCP →</a></div>
+<div class="siguiente"><a class="boton secundario" href="tutorial-pdf.html">← Editor de PDF e impresión</a><a class="boton" href="tutorial-mcp.html">LOW por MCP →</a></div>
 </article>
 </div></div>
 </main>
 <footer class="pie">
   <div class="envoltura">
-    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
-    <nav aria-label="Pie">
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
-    </nav>
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
 <script src="js/sitio.js" defer></script>

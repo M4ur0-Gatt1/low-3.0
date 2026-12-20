@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<!-- Los íconos de LOW (ui/index.html), más unos pocos del sitio dibujados igual. -->
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3 0z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></symbol>
+<symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 4c-4 1.2-8.6 4.8-10.8 8.4l2.4 2.4C15.2 12.6 18.8 8 20 4z"/><path d="M8.6 13.4c-2.2.2-3.8 1.7-3.8 4 0 1.4-.8 2.3-1.8 2.6 1.6 1.4 6 1.6 7.4-.8.8-1.4.6-3.2-.6-4.4z"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14"/><path d="M3 10h5M3 14h5M16 10h5M16 14h5"/></symbol>
+<symbol id="i-clap" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="1.5"/><path d="M3 10L4.5 4.5 21 8l-1 3.5"/><path d="M8 5.4l-1.2 3.8M12.5 6.4l-1.2 3.7M17 7.4l-1.2 3.6"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+<symbol id="i-onion" viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="6.5"/><circle cx="14.5" cy="12" r="6.5" opacity=".55"/></symbol>
+<symbol id="i-recorrido" viewBox="0 0 24 24"><path d="M3 18c3-9 7-1 10-7s5-5 8-6" fill="none"/><path d="M6.6 11.8l1.8 1.6M11.6 9.6l1.8 1.5M16.4 4.8l1.2 2"/><circle cx="3" cy="18" r="1.7" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-swing" viewBox="0 0 24 24"><path d="M4 8h12a4 4 0 010 8H8"/><path d="M7 5L4 8l3 3M11 13l-3 3 3 3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="6" y1="7" x2="6.01" y2="7"/><line x1="6" y1="17" x2="6.01" y2="17"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+<symbol id="i-skull" viewBox="0 0 24 24"><path d="M12 3C7.8 3 4.8 5.9 4.8 9.9c0 2.2.9 3.9 2.4 5v2.4c0 .6.4 1 1 1h7.6c.6 0 1-.4 1-1v-2.4c1.5-1.1 2.4-2.8 2.4-5C19.2 5.9 16.2 3 12 3z"/><circle cx="9.2" cy="10.6" r="1.7"/><circle cx="14.8" cy="10.6" r="1.7"/><path d="M12 13.2l-1 1.9h2z"/><path d="M10 18.3V21M12 18.3V21M14 18.3V21"/></symbol>
+<symbol id="i-xsheet" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M10 3v18"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3l4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/></symbol>
+<symbol id="i-stage" viewBox="0 0 24 24"><rect x="3" y="9" width="3.5" height="9"/><rect x="10" y="6" width="3.5" height="12"/><rect x="17" y="3" width="3.5" height="15"/><path d="M3 21h18"/></symbol>
+<symbol id="i-templates" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M16 10V7a4 4 0 00-7.5-2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></symbol>
+<symbol id="i-git" viewBox="0 0 24 24"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-paint" viewBox="0 0 24 24"><path d="M19 11V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h9"/><path d="M13 12v6a3 3 0 0 0 6 0v-1a2 2 0 0 1 2-2h.5"/><circle cx="20.5" cy="17.5" r="1.2"/></symbol>
+<symbol id="i-rotl" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 108-6.3"/><path d="M4 3.5V10h6.5"/></symbol>
+<symbol id="i-curva" viewBox="0 0 24 24"><path d="M4 19C10 19 12 5 20 5"/><circle cx="4" cy="19" r="1.8"/><circle cx="20" cy="5" r="1.8"/><path d="M3 21h18" opacity=".45"/></symbol>
+<symbol id="i-nodes" viewBox="0 0 24 24"><path d="M5 17C8 7 16 7 19 17"/><rect x="3" y="15" width="4" height="4"/><rect x="17" y="15" width="4" height="4"/><circle cx="12" cy="9.5" r="1.6"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+<symbol id="i-level" viewBox="0 0 24 24"><rect x="4" y="3" width="14" height="14" rx="1.5"/><path d="M8 7h6M8 11h6"/><path d="M8 21h12V9"/></symbol>
+<symbol id="i-gente" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.3c3 .1 5.5 2.2 5.5 5.7"/></symbol>
+<symbol id="i-pendulo" viewBox="0 0 24 24"><path d="M12 2v1"/><path d="M12 3l-6 13"/><circle cx="5.2" cy="17.8" r="2.4"/><path d="M4 14.5C5.5 18.5 8.5 21 12 21s6.5-2.5 8-6.5" stroke-dasharray="1.6 2.2"/></symbol>
+<symbol id="i-rebote" viewBox="0 0 24 24"><path d="M2 4c3 0 4 15 6 15s3-9 6-9 3 9 5 9 2-4 3-4" fill="none"/><ellipse cx="8" cy="19.6" rx="2.6" ry="1.4"/><path d="M1 22h22" opacity=".5"/></symbol>
+<symbol id="i-libro" viewBox="0 0 24 24"><path d="M3 5c3-1.5 6-1.5 9 0v15c-3-1.5-6-1.5-9 0z"/><path d="M21 5c-3-1.5-6-1.5-9 0v15c3-1.5 6-1.5 9 0z"/></symbol>
+<symbol id="i-disco" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" opacity=".6"/></symbol>
+<symbol id="i-rayo" viewBox="3 0 18 24"><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z"/></symbol>
+</svg>

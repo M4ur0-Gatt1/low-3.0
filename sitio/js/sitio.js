@@ -1,16 +1,66 @@
-/* LOW · sitio web: el menú del teléfono y los enlaces de descarga al último release. */
+/* LOW · sitio web.
+   El menú del teléfono, lo que aparece al bajar, los videos (corren sólo
+   cuando se ven), las capturas en grande y los enlaces de descarga al último
+   release. Sin bibliotecas: todo esto entra en una pantalla. */
 (function () {
   "use strict";
   var REPO = "M4ur0-Gatt1/low-3.0";
+  var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("js");
 
-  // Menú en pantallas chicas
+  // ── Menú en pantallas chicas ───────────────────────────────────────────
   var boton = document.querySelector(".menu-boton"), nav = document.querySelector(".nav");
   if (boton && nav) boton.addEventListener("click", function () {
     var abierto = nav.classList.toggle("abierto");
     boton.setAttribute("aria-expanded", abierto ? "true" : "false");
   });
 
-  // Descargas: sin JavaScript, todo apunta a la página del último release.
+  // ── Aparecer al bajar ──────────────────────────────────────────────────
+  var revelar = document.querySelectorAll(".revelar");
+  if ("IntersectionObserver" in window && !quieto) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: .08 });
+    revelar.forEach(function (el) { io.observe(el); });
+  } else revelar.forEach(function (el) { el.classList.add("visible"); });
+
+  // ── Videos: se reproducen sólo mientras están a la vista ───────────────
+  // Con «movimiento reducido» no arrancan solos: quedan con sus controles.
+  var videos = document.querySelectorAll("video[data-auto]");
+  videos.forEach(function (v) {
+    v.muted = true; v.playsInline = true;
+    if (quieto) { v.controls = true; v.removeAttribute("autoplay"); return; }
+  });
+  if (!quieto && "IntersectionObserver" in window) {
+    var iov = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) {
+          if (v.preload === "none") v.preload = "auto";
+          var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; });
+        } else v.pause();
+      });
+    }, { threshold: .25 });
+    videos.forEach(function (v) { iov.observe(v); });
+  }
+
+  // ── Capturas en grande ─────────────────────────────────────────────────
+  document.addEventListener("click", function (ev) {
+    var img = ev.target.closest && ev.target.closest(".captura img");
+    if (!img || ev.target.closest("a")) return;
+    var visor = document.createElement("div");
+    visor.className = "visor"; visor.setAttribute("role", "dialog"); visor.setAttribute("aria-label", img.alt || "Captura");
+    var grande = document.createElement("img"); grande.src = img.currentSrc || img.src; grande.alt = img.alt;
+    visor.appendChild(grande);
+    var cerrar = function () { visor.remove(); document.removeEventListener("keydown", tecla); };
+    var tecla = function (e) { if (e.key === "Escape") cerrar(); };
+    visor.addEventListener("click", cerrar); document.addEventListener("keydown", tecla);
+    document.body.appendChild(visor);
+  });
+  document.querySelectorAll(".captura img").forEach(function (img) { img.style.cursor = "zoom-in"; });
+
+  // ── Descargas ──────────────────────────────────────────────────────────
+  // Sin JavaScript, todo apunta a la página del último release.
   // Con JavaScript, se pide a GitHub el release y cada botón va directo a su archivo.
   var destinos = document.querySelectorAll("[data-descarga]");
   if (!destinos.length || !window.fetch) return;

@@ -10,31 +10,51 @@ document.write('<base href="' + (/github\.io$/.test(location.hostname) ? "/low-3
 <meta property="og:type" content="website">
 <meta property="og:title" content="LOW · Página no encontrada">
 <meta property="og:description" content="Esta página de LOW no existe.">
-<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/estudio-2d.png">
-<meta name="theme-color" content="#0f0f10">
+<meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="envoltura">
-    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
     <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
-    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
   </div>
 </header>
 <main id="contenido">
-<div class="pagina sola"><div class="envoltura" style="text-align:center;padding:60px 0"><h1>Esta página no existe</h1><p style="color:var(--texto-2)">Puede que la dirección esté mal escrita o que la página se haya movido.</p><p><a class="boton" href="index.html">Ir al inicio</a></p></div></div>
+<section class="heroe" style="min-height:62vh;display:grid;align-items:center">
+  <div class="envoltura" style="display:block;text-align:center">
+    <span class="etiqueta">Cuadro 404</span>
+    <h1>Este cuadro está vacío</h1>
+    <p class="bajada" style="margin:0 auto 26px">Puede que la dirección esté mal escrita o que la página se haya movido.</p>
+    <a class="boton grande" href="index.html">Volver al inicio</a>
+  </div>
+</section>
 </main>
 <footer class="pie">
   <div class="envoltura">
-    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
-    <nav aria-label="Pie">
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
-    </nav>
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
 <script src="js/sitio.js" defer></script>

@@ -4,50 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOW · Novedades</title>
-<meta name="description" content="Qué trae cada versión de LOW: editor de guiones, del guion al storyboard, editor de PDF, impresión, IA en el editor de código, MCP y más.">
-<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/novedades.html">
+<meta name="description" content="Qué trae cada versión de LOW: editor de guiones, del guion al storyboard, péndulo y rebote, editor de PDF, impresión, IA en el editor de código, MCP y más.">
+<link rel="canonical" href="https://low.maurogatti.art/novedades.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LOW · Novedades">
-<meta property="og:description" content="Qué trae cada versión de LOW: editor de guiones, del guion al storyboard, editor de PDF, impresión, IA en el editor de código, MCP y más.">
-<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/estudio-2d.png">
-<meta name="theme-color" content="#0f0f10">
+<meta property="og:description" content="Qué trae cada versión de LOW: editor de guiones, del guion al storyboard, péndulo y rebote, editor de PDF, impresión, IA en el editor de código, MCP y más.">
+<meta property="og:image" content="https://low.maurogatti.art/video/pendulo-detalle.jpg">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="envoltura">
-    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
     <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
-    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="novedades.html" aria-current="page">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html" aria-current="page">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
   </div>
 </header>
 <main id="contenido">
 <div class="pagina sola"><div class="envoltura">
+<div class="sobretitulo">Lo nuevo</div>
 <h1>Novedades</h1>
-<p style="color:var(--texto-2);font-size:1.15rem;margin-bottom:28px">Lo nuevo de cada versión de LOW. Para actualizar, descargá el instalador del <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">último release</a> y ejecutalo encima: tus archivos y tu configuración se conservan.</p>
-<section class="version" id="v3.71.0"><span class="num">LOW 3.71.0</span><h2>Editor de guiones, del guion al storyboard y más estabilidad</h2><ul>
+<p class="bajada" style="margin-bottom:28px">Lo nuevo de cada versión de LOW. Para actualizar, descargá el instalador del <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">último release</a> y ejecutalo encima: tus archivos y tu configuración se conservan.</p>
+<section class="version revelar" id="v3.71.0"><span class="num">LOW 3.71.0</span><h2>Editor de guiones, del guion al storyboard y más estabilidad</h2><ul>
 <li><b>Editor de guiones</b> con formato de cine (Ventana → Editor de guion…): Enter pasa al elemento que sigue, Tab cambia el tipo, autocompleta personajes y lugares, muestra las páginas en vivo y tiene un navegador de escenas. Abre y guarda Fountain y Final Draft, y exporta PDF con portada.</li>
 <li><b>Del guion al storyboard:</b> subís o pegás un guion y LOW arma el guion técnico con la IA (o un desglose básico sin IA). Después crea un panel de storyboard por plano. Exporta el guion técnico en PDF y CSV y el storyboard en PDF.</li>
 <li><b>Estabilidad:</b> el código de la interfaz, partido por áreas para arreglar sin romper otra cosa; abrir escenas pesadas es más liviano.</li></ul><p><a href="tutorial-guiones.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.70.0"><span class="num">LOW 3.70.0</span><h2>Rebote que aplasta al tocar el piso</h2><p>«Seguir un recorrido» (Alt+R) suma el movimiento <b>rebote</b>: LOW encuentra los botes del trazo, aplasta la pelota en cada uno sin hundirla y conservando el volumen, y la estira en los cuadros de alrededor. Sin marcas, reparte los cuadros como un tiro de verdad.</p><p><a href="tutorial-animacion.html#recorrido">Cómo se usa →</a></p></section>
-<section class="version" id="v3.69.0"><span class="num">LOW 3.69.0</span><h2>Movimiento pendular en «Seguir un recorrido»</h2><p>Nuevo movimiento <b>ida y vuelta (péndulo)</b>: el objeto va y viene entre las puntas del recorrido. Se eligen los vaivenes, que se vaya apagando y que gire siguiendo el arco, como algo colgado de un clavo.</p><p><a href="tutorial-animacion.html#recorrido">Cómo se usa →</a></p></section>
-<section class="version" id="v3.68.2"><span class="num">LOW 3.68.2</span><h2>Imprimir en PDF, e imprimir ya no traba LOW</h2><p>El panel de imprimir suma el destino <b>Guardar como PDF</b>, con papel, orientación y páginas, sin necesitar «Microsoft Print to PDF». Y mientras imprime, la ventana ya no queda en «No responde».</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.68.1"><span class="num">LOW 3.68.1</span><h2>Imprimir recuerda la configuración, y varios PDF en una sola ventana</h2><ul>
+<section class="version revelar" id="v3.70.0"><span class="num">LOW 3.70.0</span><h2>Rebote que aplasta al tocar el piso</h2><p>«Seguir un recorrido» (Alt+R) suma el movimiento <b>rebote</b>: LOW encuentra los botes del trazo, aplasta la pelota en cada uno sin hundirla y conservando el volumen, y la estira en los cuadros de alrededor. Sin marcas, reparte los cuadros como un tiro de verdad.</p><p><a href="tutorial-animacion.html#recorrido">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.69.0"><span class="num">LOW 3.69.0</span><h2>Movimiento pendular en «Seguir un recorrido»</h2><p>Nuevo movimiento <b>ida y vuelta (péndulo)</b>: el objeto va y viene entre las puntas del recorrido. Se eligen los vaivenes, que se vaya apagando y que gire siguiendo el arco, como algo colgado de un clavo.</p><p><a href="tutorial-animacion.html#recorrido">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.68.2"><span class="num">LOW 3.68.2</span><h2>Imprimir en PDF, e imprimir ya no traba LOW</h2><p>El panel de imprimir suma el destino <b>Guardar como PDF</b>, con papel, orientación y páginas, sin necesitar «Microsoft Print to PDF». Y mientras imprime, la ventana ya no queda en «No responde».</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.68.1"><span class="num">LOW 3.68.1</span><h2>Imprimir recuerda la configuración, y varios PDF en una sola ventana</h2><ul>
 <li><b>Imprimir</b> abre un panel de LOW con lo que usaste la última vez: impresora, papel, orientación, copias, color y doble faz. Con Enter imprime directo.</li>
 <li>Varios PDF abiertos con «Abrir con → LOW» van a <b>una sola ventana, con pestañas</b>.</li></ul><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.67.0"><span class="num">LOW 3.67.0</span><h2>La IA adentro del editor de código, y Gemini 4 Neon</h2><ul>
+<section class="version revelar" id="v3.67.0"><span class="num">LOW 3.67.0</span><h2>La IA adentro del editor de código, y Gemini 4 Neon</h2><ul>
 <li><b>Ctrl+I</b> le pide un cambio a la IA sobre el código elegido y lo muestra como diff. También: explicar la selección y arreglar el último error.</li>
 <li>El modelo de Gemini de fábrica pasa a ser <b>gemini-4-neon</b>; quien tenía un Gemini deprecado pasa solo, sin perder la clave.</li></ul><p><a href="tutorial-ia.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.66.1"><span class="num">LOW 3.66.1</span><h2>Abrir un PDF desde «Abrir documento»</h2><p>Elegir un PDF en Archivo → Abrir documento (Ctrl+O) ahora lo abre en el editor de PDF, en vez de dar un error.</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.66.0"><span class="num">LOW 3.66.0</span><h2>LOW se maneja desde Claude (MCP), y la planilla de producción</h2><ul>
+<section class="version revelar" id="v3.66.1"><span class="num">LOW 3.66.1</span><h2>Abrir un PDF desde «Abrir documento»</h2><p>Elegir un PDF en Archivo → Abrir documento (Ctrl+O) ahora lo abre en el editor de PDF, en vez de dar un error.</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.66.0"><span class="num">LOW 3.66.0</span><h2>LOW se maneja desde Claude (MCP), y la planilla de producción</h2><ul>
 <li><b>LOW es un servidor MCP:</b> Claude Code, Claude Desktop u otro agente pueden manejar el documento abierto. Apagado de fábrica, sólo en tu computadora, con clave, y cada acción se deshace con Ctrl+Z.</li>
 <li>Llega la <b>planilla de producción</b> (Ventana → Planilla de producción…).</li></ul><p><a href="tutorial-mcp.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.65.1"><span class="num">LOW 3.65.1</span><h2>LOW arranca aunque la configuración se haya roto, e imprimir PDF</h2><p>Si la configuración queda vacía o rota, LOW arranca igual y recupera la copia con las claves de API. Y el editor de PDF suma <b>Imprimir…</b> (Ctrl+P).</p><p><a href="preguntas.html">Cómo se usa →</a></p></section>
-<section class="version" id="v3.65.0"><span class="num">LOW 3.65.0</span><h2>Editor de PDF: leer y anotar, editar como en un programa de diseño</h2><p>Nuevo <b>editor de PDF</b>: leer con miniaturas y búsqueda, anotar con anotaciones que se ven en cualquier lector, editar textos, trazos e imágenes de la página, ordenar, unir y extraer páginas, y llenar formularios.</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.65.1"><span class="num">LOW 3.65.1</span><h2>LOW arranca aunque la configuración se haya roto, e imprimir PDF</h2><p>Si la configuración queda vacía o rota, LOW arranca igual y recupera la copia con las claves de API. Y el editor de PDF suma <b>Imprimir…</b> (Ctrl+P).</p><p><a href="preguntas.html">Cómo se usa →</a></p></section>
+<section class="version revelar" id="v3.65.0"><span class="num">LOW 3.65.0</span><h2>Editor de PDF: leer y anotar, editar como en un programa de diseño</h2><p>Nuevo <b>editor de PDF</b>: leer con miniaturas y búsqueda, anotar con anotaciones que se ven en cualquier lector, editar textos, trazos e imágenes de la página, ordenar, unir y extraer páginas, y llenar formularios.</p><p><a href="tutorial-pdf.html">Cómo se usa →</a></p></section>
 <h2>Todas las versiones 3.x</h2>
-<p style="color:var(--texto-2)">Cada línea lleva a las notas completas de esa versión en GitHub.</p>
+<p style="color:var(--mut)">Cada línea lleva a las notas completas de esa versión en GitHub.</p>
 <!-- historial:inicio -->
 <ul class="historial">
 <li><b>3.71.0</b><a href="https://github.com/M4ur0-Gatt1/low-3.0/blob/main/docs/RELEASE_v3.71.0.md">Editor de guiones, del guion al storyboard y más estabilidad</a></li>
@@ -189,12 +191,24 @@
 </main>
 <footer class="pie">
   <div class="envoltura">
-    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
-    <nav aria-label="Pie">
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
-    </nav>
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
 <script src="js/sitio.js" defer></script>

@@ -5,39 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOW · Dibujo y capas</title>
 <meta name="description" content="Las herramientas de dibujo del estudio 2D, cómo se organizan las capas y cómo se usa el papel cebolla.">
-<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/tutorial-dibujo.html">
+<link rel="canonical" href="https://low.maurogatti.art/tutorial-dibujo.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LOW · Dibujo y capas">
 <meta property="og:description" content="Las herramientas de dibujo del estudio 2D, cómo se organizan las capas y cómo se usa el papel cebolla.">
-<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/estudio-2d.png">
-<meta name="theme-color" content="#0f0f10">
+<meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="envoltura">
-    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
     <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
-    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
   </div>
 </header>
 <main id="contenido">
 <div class="pagina"><div class="envoltura">
 <aside class="lateral" aria-label="Tutoriales">
   <h4>Empezar</h4>
-  <ul><li><a href="primeros-pasos.html">Primeros pasos</a></li></ul>
+  <ul><li><a href="primeros-pasos.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-play"/></svg>Primeros pasos</a></li></ul>
   <h4>Tutoriales</h4>
-  <ul><li><a href="tutorial-dibujo.html" aria-current="page">Dibujo y capas</a></li><li><a href="tutorial-animacion.html">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <ul><li><a href="tutorial-dibujo.html" aria-current="page"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-brush"/></svg>Dibujo y capas</a></li><li><a href="tutorial-animacion.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-recorrido"/></svg>Animación y recorridos</a></li><li><a href="tutorial-rigging.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-skull"/></svg>Rigging</a></li><li><a href="tutorial-3d.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-cube"/></svg>Estudio 3D</a></li><li><a href="tutorial-storyboard.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-templates"/></svg>Storyboard</a></li><li><a href="tutorial-guiones.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-doc"/></svg>Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-equipo.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-gente"/></svg>Trabajo en equipo</a></li><li><a href="tutorial-pdf.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-image"/></svg>Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg>IA en el editor de código</a></li><li><a href="tutorial-mcp.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-nodes"/></svg>LOW por MCP</a></li></ul>
   <h4>Más</h4>
-  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+  <ul><li><a href="novedades.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-history"/></svg>Novedades</a></li><li><a href="preguntas.html"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-eye"/></svg>Preguntas frecuentes</a></li></ul>
 </aside>
 <article class="articulo">
-<div class="migas"><a href="tutoriales.html">Tutoriales</a> › Dibujo y capas</div>
-<h1>Dibujo y capas</h1>
+<div class="migas"><a href="tutoriales.html">Tutoriales</a> / Dibujo y capas</div>
+<div class="cabeza-tutorial"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-brush"/></svg></span><h1>Dibujo y capas</h1></div>
 <p class="bajada">Las herramientas de dibujo del estudio 2D, cómo se organizan las capas y cómo se usa el papel cebolla.</p>
-<h2>Las herramientas</h2>
+<div class="datos"><span><b>01</b> de 10</span><span>8 min de lectura</span><span>LOW 3.71</span></div>
+<figure class="revelar"><div class="captura"><video data-auto muted loop playsinline preload="metadata" poster="video/dibujar.jpg" width="1440" height="900" aria-label="Un dibujo hecho con el pincel, trazo a trazo, en LOW."><source src="video/dibujar.mp4" type="video/mp4"></video><span class="marca-video">Grabado en LOW</span></div><figcaption>Un dibujo hecho con el pincel, trazo a trazo, en LOW.</figcaption></figure>
+<h2><span class="n">01</span>Las herramientas</h2>
 <p>Están en la barra de la izquierda. Cada una tiene su atajo. Las opciones de la herramienta elegida aparecen en la barra de arriba, y el color, la opacidad, el grosor y el suavizado, en el panel de la derecha.</p>
 <div class="tabla"><table>
 <tr><th>Herramienta</th><th>Atajo</th><th>Para qué</th></tr>
@@ -61,10 +64,10 @@
 <p>Más atajos útiles: <kbd>Tab</kbd> esconde los paneles para dibujar con toda la pantalla, <kbd>Shift</kbd>+<kbd>X</kbd> intercambia relleno y trazo, <kbd>[</kbd> y <kbd>]</kbd> giran la mesa como una hoja de verdad, y <kbd>Shift</kbd>+<kbd>F</kbd> la endereza.</p>
 <div class="nota"><p>Todos los atajos se pueden cambiar en <b>Edición → Preferencias y atajos…</b>. La lista completa está en <b>Ayuda → Atajos de teclado…</b>.</p></div>
 
-<h2>Espacios de trabajo</h2>
+<h2><span class="n">02</span>Espacios de trabajo</h2>
 <p>Arriba a la derecha hay siete espacios de trabajo: <b>Dibujo, Animación, Limpieza, Color, Composición, Cámara y 3D</b> (de <kbd>Alt</kbd>+<kbd>1</kbd> a <kbd>Alt</kbd>+<kbd>7</kbd>). Cada uno acomoda los paneles para una tarea. Si movés paneles, <b>Ventana → Guardar disposición actual</b> los deja así, y <b>Ventana → Restablecer espacio actual</b> vuelve a como venían. Cualquier panel se puede separar a otra pantalla desde el menú Ventana.</p>
 
-<h2>Capas</h2>
+<h2><span class="n">03</span>Capas</h2>
 <p>El panel <b>CAPAS</b> muestra, por cada capa, el ojo para verla u ocultarla, el candado para bloquearla, su nombre, la opacidad (<b>OP</b>) y la profundidad <b>Z</b> para la cámara multiplano.</p>
 <ul>
 <li><b>Nueva capa:</b> el botón + del panel, o el menú <b>Capa → Nueva capa de animación</b>. Para pintar con píxeles, <b>Capa → Nueva capa de mapa de bits</b>.</li>
@@ -76,30 +79,42 @@
 </ul>
 <p>Cada dibujo de animación tiene dos partes: la <b>Línea</b> y el <b>Color</b>. Así pintás debajo de la línea sin taparla. <b>Capa → Mover selección a Línea / a Color</b> pasa lo elegido de una a otra.</p>
 
-<h2>Importar</h2>
+<h2><span class="n">04</span>Importar</h2>
 <ul>
 <li><b>Archivo → Importar imagen de referencia…</b> (PNG, JPG, GIF, WebP o BMP) para calcar.</li>
 <li><b>Archivo → Importar capas (PSD, ORA)…</b> trae un archivo de Photoshop o de Krita con sus capas separadas.</li>
 <li>Los pinceles de otros programas (ABR, Procreate, Krita, GIMP, MyPaint) se importan desde las opciones del pincel.</li>
 </ul>
 
-<h2 id="papel-cebolla">Papel cebolla</h2>
+<h2 id="papel-cebolla"><span class="n">05</span>Papel cebolla</h2>
 <p>Muestra transparentes los dibujos de antes y de después, para animar calcando. Se prende y se apaga con <kbd>Alt</kbd>+<kbd>O</kbd> o con su botón en la línea de tiempo.</p>
 <p>Para ajustarlo, abrí <b>Vista → Papel cebolla</b>: es una mezcladora con hasta diez dibujos para atrás y diez para adelante, cada uno con su fader.</p>
 <div class="nota ojo"><p>La <kbd>O</kbd> sola es la Elipse. El papel cebolla es <kbd>Alt</kbd>+<kbd>O</kbd>.</p></div>
-<figure><div class="captura"><img src="img/estudio-2d.png" alt="Papel cebolla en LOW: los cuadros anteriores y siguientes de una pelota se ven transparentes" width="1440" height="900" loading="lazy"></div><figcaption>Con el papel cebolla prendido, el cuadro anterior se ve en rojo claro y el siguiente en verde.</figcaption></figure>
-<div class="siguiente"><a class="boton secundario" href="primeros-pasos.html">← Primeros pasos</a><a class="boton secundario" href="tutorial-animacion.html">Animación y línea de tiempo →</a></div>
+<figure class="revelar"><div class="captura"><img src="img/estudio-2d.png" alt="Papel cebolla en LOW: los cuadros anteriores y siguientes de una pelota se ven transparentes" width="1440" height="900" loading="lazy"></div><figcaption>Con el papel cebolla prendido, el cuadro anterior se ve en rojo claro y el siguiente en verde.</figcaption></figure>
+<div class="siguiente"><a class="boton secundario" href="primeros-pasos.html">← Primeros pasos</a><a class="boton" href="tutorial-animacion.html">Animación y recorridos →</a></div>
 </article>
 </div></div>
 </main>
 <footer class="pie">
   <div class="envoltura">
-    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
-    <nav aria-label="Pie">
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
-    </nav>
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
 <script src="js/sitio.js" defer></script>

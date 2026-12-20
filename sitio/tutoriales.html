@@ -4,43 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOW · Tutoriales</title>
-<meta name="description" content="Tutoriales de LOW por tema: dibujo, animación, rigging, 3D, storyboard, guiones, PDF, IA y MCP.">
-<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/tutoriales.html">
+<meta name="description" content="Tutoriales de LOW con video: dibujo, animación y recorridos, rigging, 3D, storyboard, guiones, trabajo en equipo, PDF, IA y MCP.">
+<link rel="canonical" href="https://low.maurogatti.art/tutoriales.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LOW · Tutoriales">
-<meta property="og:description" content="Tutoriales de LOW por tema: dibujo, animación, rigging, 3D, storyboard, guiones, PDF, IA y MCP.">
-<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/estudio-2d.png">
-<meta name="theme-color" content="#0f0f10">
+<meta property="og:description" content="Tutoriales de LOW con video: dibujo, animación y recorridos, rigging, 3D, storyboard, guiones, trabajo en equipo, PDF, IA y MCP.">
+<meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="envoltura">
-    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
     <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
-    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
   </div>
 </header>
 <main id="contenido">
-<div class="pagina sola"><div class="envoltura">
+<div class="pagina sola"><div class="envoltura" style="max-width:var(--ancho)">
+<div class="sobretitulo">Aprender</div>
 <h1>Tutoriales</h1>
-<p class="bajada" style="color:var(--texto-2);font-size:1.15rem">Cada tutorial explica una parte de LOW con los nombres de los menús y los atajos tal como aparecen en el programa. Si recién empezás, leé antes <a href="primeros-pasos.html">Primeros pasos</a>.</p>
-<div class="rejilla" style="margin-top:28px">
-<a class="tarjeta" href="tutorial-dibujo.html"><span class="icono">✏️</span><h3>Dibujo y capas</h3><p>Pinceles, vectores, capas, grupos y papel cebolla.</p></a><a class="tarjeta" href="tutorial-animacion.html"><span class="icono">🎞️</span><h3>Animación y línea de tiempo</h3><p>Cuadros, X-sheet, intercalar, «Seguir un recorrido», cámara y exportar.</p></a><a class="tarjeta" href="tutorial-rigging.html"><span class="icono">🦴</span><h3>Rigging</h3><p>Esqueletos, cut-out, cinemática directa e inversa.</p></a><a class="tarjeta" href="tutorial-3d.html"><span class="icono">🧊</span><h3>Estudio 3D</h3><p>Cajas, guías y trazos en el espacio; mandar la toma al 2D.</p></a><a class="tarjeta" href="tutorial-storyboard.html"><span class="icono">🗂️</span><h3>Storyboard</h3><p>Paneles, generador de tomas, animática y páginas PDF.</p></a><a class="tarjeta" href="tutorial-guiones.html"><span class="icono">📝</span><h3>Guiones y «Del guion al storyboard»</h3><p>Formato de cine, Fountain y FDX, y del guion al guion técnico.</p></a><a class="tarjeta" href="tutorial-pdf.html"><span class="icono">📄</span><h3>Editor de PDF e impresión</h3><p>Leer, anotar, editar como en un programa de diseño e imprimir.</p></a><a class="tarjeta" href="tutorial-ia.html"><span class="icono">✦</span><h3>IA en el editor de código</h3><p>Gemini y otros proveedores: editar con diff, explicar y arreglar.</p></a><a class="tarjeta" href="tutorial-mcp.html"><span class="icono">🔌</span><h3>LOW por MCP</h3><p>Que Claude Code o Claude Desktop manejen tu documento.</p></a>
-</div>
-<div class="nota" style="margin-top:32px"><p>Adentro de LOW también hay ayuda: <b>Ayuda → Atajos de teclado…</b> muestra todos los atajos, y <b>Edición → Preferencias y atajos…</b> deja cambiarlos.</p></div>
+<p class="bajada">Cada tutorial explica una parte de LOW con los nombres de los menús y los atajos tal como aparecen en el programa, y arranca con un video de LOW haciéndolo. Si recién empezás, leé antes <a href="primeros-pasos.html">Primeros pasos</a>.</p>
+<div class="rejilla cinco" style="margin-top:34px"><a class="tarjeta revelar" href="tutorial-dibujo.html"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-brush"/></svg></span><h3>Dibujo y capas</h3><p>Pinceles, vectores, capas, grupos y papel cebolla.</p><span class="min">8 min</span></a><a class="tarjeta revelar" href="tutorial-animacion.html"><span class="icono b"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-recorrido"/></svg></span><h3>Animación y recorridos</h3><p>Cuadros, X-sheet, intercalar, y la carta de espaciado que anima: péndulo y rebote.</p><span class="min">12 min</span></a><a class="tarjeta revelar" href="tutorial-rigging.html"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-skull"/></svg></span><h3>Rigging</h3><p>Esqueletos, cut-out, cinemática directa e inversa.</p><span class="min">8 min</span></a><a class="tarjeta revelar" href="tutorial-3d.html"><span class="icono b"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-cube"/></svg></span><h3>Estudio 3D</h3><p>Cajas, guías y trazos en el espacio; mandar la toma al 2D.</p><span class="min">7 min</span></a><a class="tarjeta revelar" href="tutorial-storyboard.html"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-templates"/></svg></span><h3>Storyboard</h3><p>Paneles, generador de tomas, animática y páginas PDF.</p><span class="min">6 min</span></a><a class="tarjeta revelar" href="tutorial-guiones.html"><span class="icono b"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-doc"/></svg></span><h3>Guiones y «Del guion al storyboard»</h3><p>Formato de cine, Fountain y FDX, y del guion al guion técnico.</p><span class="min">9 min</span></a><a class="tarjeta revelar" href="tutorial-equipo.html"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-gente"/></svg></span><h3>Trabajo en equipo</h3><p>Varias personas en el mismo proyecto, en red y en tu propio servidor.</p><span class="min">8 min</span></a><a class="tarjeta revelar" href="tutorial-pdf.html"><span class="icono b"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-image"/></svg></span><h3>Editor de PDF e impresión</h3><p>Leer, anotar, editar como en un programa de diseño e imprimir.</p><span class="min">7 min</span></a><a class="tarjeta revelar" href="tutorial-ia.html"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg></span><h3>IA en el editor de código</h3><p>Gemini y otros proveedores: editar con diff, explicar y arreglar.</p><span class="min">6 min</span></a><a class="tarjeta revelar" href="tutorial-mcp.html"><span class="icono b"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-nodes"/></svg></span><h3>LOW por MCP</h3><p>Que Claude Code o Claude Desktop manejen tu documento.</p><span class="min">6 min</span></a></div>
+<div class="nota" style="margin-top:36px"><p>Adentro de LOW también hay ayuda: <b>Ayuda → Atajos de teclado…</b> muestra todos los atajos, y <b>Edición → Preferencias y atajos…</b> deja cambiarlos.</p></div>
 </div></div>
 </main>
 <footer class="pie">
   <div class="envoltura">
-    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
-    <nav aria-label="Pie">
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
-      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
-    </nav>
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
 <script src="js/sitio.js" defer></script>

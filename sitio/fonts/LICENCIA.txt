@@ -1,0 +1,11 @@
+Las tipografías de este sitio son las mismas de LOW (ui/fonts/), recortadas a
+los caracteres del castellano y pasadas a WOFF2.
+
+Figtree — Copyright 2022 The Figtree Project Authors
+          (https://github.com/erikdkennedy/figtree)
+JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors
+          (https://github.com/JetBrains/JetBrainsMono)
+
+Las dos se distribuyen con la SIL Open Font License, versión 1.1:
+https://openfontlicense.org — el texto de la licencia también viaja adentro de
+cada archivo (tabla «name», campos 13 y 14).
