@@ -69,6 +69,7 @@ jobs:
           node tools/run_marioneta_tests.js
           node tools/run_produccion_tests.js
           node tools/run_guion_tecnico_tests.js
+          node tools/run_editor_guion_tests.js
           node tools/run_control_sets_tests.js
           node tools/run_premiere_xml_tests.js
           node tools/run_lipsync_tests.js
@@ -91,6 +92,7 @@ jobs:
           python tools/check_asset_import_backend.py
           python tools/check_storyboarder_import_backend.py
           python tools/check_guion_tecnico_backend.py
+          python tools/check_editor_guion_backend.py
           python tools/check_relay_server.py
           python tools/check_app_js_budget.py
           python tools/check_safe_mode_backend.py
@@ -159,6 +161,7 @@ jobs:
           node tools/check_storyboard_workflow_ui.js
           node tools/check_storyboarder_import_ui.js
           node tools/check_guion_tecnico_ui.js
+          node tools/check_editor_guion_ui.js
           node tools/check_document_tabs_ui.js
           node tools/check_papelera_ui.js
           node tools/check_save_recovery_ui.js

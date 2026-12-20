@@ -1,0 +1,165 @@
+/* El editor de guiones (ui/guion/editor-guion.js). Archivo aparte, como el de
+   «Del guion al storyboard»: no se edita ui/app.css.
+
+   La hoja usa las medidas de la industria: Courier 12 (diez caracteres por
+   pulgada, así 1ch = 0,1"), seis renglones por pulgada (12pt), margen
+   izquierdo de 1,5" y derecho de 1". Cada párrafo ocupa todo el ancho del
+   texto (6") y la sangría de cada elemento va como relleno, así las marcas de
+   salto de página pueden ir de borde a borde. */
+
+.eg-panel {
+  --eg-gap: 28px;
+  position: fixed; z-index: 890; inset: 46px 18px 18px 18px;
+  display: flex; flex-direction: column;
+  background: var(--panel, #1b1d22); color: var(--txt, #e9ebe8);
+  border: 1px solid var(--line, #2a2d35); border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+  font: 400 12px/1.4 Figtree, sans-serif; overflow: hidden;
+}
+.eg-head, .eg-barra {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 7px 10px;
+  border-bottom: 1px solid var(--line, #2a2d35);
+}
+.eg-head { background: var(--panel2, #24262c); }
+.eg-head strong { font-size: 12px; font-weight: 600; }
+.eg-archivo { color: var(--mut, #8a93a6); margin-left: 6px; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eg-flex { flex: 1 1 auto; }
+.eg-sep { width: 1px; height: 16px; background: var(--line, #2a2d35); margin: 0 4px; }
+.eg-lbl { color: var(--mut, #8a93a6); }
+.eg-panel button, .eg-panel select {
+  cursor: pointer; font: 500 11px Figtree, sans-serif; color: var(--txt, #e9ebe8);
+  background: transparent; border: 1px solid var(--line, #2a2d35); border-radius: 6px; padding: 3px 8px;
+}
+.eg-panel select { background: var(--panel2, #24262c); }
+.eg-panel button:hover { border-color: var(--accent, #F0450E); }
+.eg-panel button:disabled { opacity: .35; cursor: default; }
+.eg-panel button.eg-activo { background: var(--panel2, #24262c); border-color: var(--accent, #F0450E); }
+.eg-panel .eg-primario { background: var(--accent, #F0450E); border-color: var(--accent, #F0450E); color: #fff; padding: 4px 11px; }
+.eg-panel .eg-cerrar { width: 22px; height: 22px; padding: 0; border-color: transparent; color: var(--mut, #8a93a6); font-size: 15px; line-height: 1; }
+.eg-numerar { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.eg-tipo { min-width: 190px; }
+
+.eg-cuerpo { flex: 1 1 auto; min-height: 0; display: flex; }
+
+/* ── las escenas, al costado ── */
+.eg-escenas {
+  flex: 0 0 236px; display: flex; flex-direction: column; min-height: 0;
+  border-right: 1px solid var(--line, #2a2d35); background: var(--panel, #1b1d22);
+}
+.eg-escenas-tit { padding: 8px 10px 4px; font-weight: 600; color: var(--mut, #8a93a6); text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+.eg-lista { flex: 1 1 auto; overflow: auto; margin: 0; padding: 0 6px 6px; list-style: none; }
+.eg-esc {
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px; margin: 1px 0;
+  border-radius: 6px; cursor: pointer; border: 1px solid transparent;
+}
+.eg-esc:hover { background: var(--panel2, #24262c); }
+.eg-esc-actual { background: var(--panel2, #24262c); border-color: var(--line, #2a2d35); }
+.eg-esc.eg-arrastra { opacity: .4; }
+.eg-esc.eg-antes { box-shadow: inset 0 2px 0 var(--accent, #F0450E); }
+.eg-esc.eg-despues { box-shadow: inset 0 -2px 0 var(--accent, #F0450E); }
+.eg-esc-num { flex: 0 0 auto; min-width: 20px; text-align: right; color: var(--accent, #F0450E); font-weight: 600; font-variant-numeric: tabular-nums; }
+.eg-esc-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.eg-esc-tit { font: 500 11px/1.3 "Courier Prime", "Courier New", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eg-esc-dato { color: var(--mut, #8a93a6); font-size: 10px; }
+.eg-panel .eg-mini { padding: 0 4px; font-size: 10px; line-height: 16px; opacity: 0; }
+.eg-esc:hover .eg-mini, .eg-esc-actual .eg-mini, .eg-mini:focus { opacity: 1; }
+.eg-sin-escenas, .eg-escenas-ayuda { margin: 6px 12px; color: var(--mut, #8a93a6); font-size: 11px; }
+
+/* ── la hoja ── */
+.eg-scroll { flex: 1 1 auto; min-width: 0; overflow: auto; background: var(--bg, #121317); padding: 22px 24px 60px; }
+.eg-hoja, .eg-pag {
+  --eg-ancho: 8.5in;
+  width: var(--eg-ancho); box-sizing: border-box; margin: 0 auto;
+  padding: 1in 1in 1in 1.5in;
+  background: #fdfdfb; color: #111;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+  font: 400 12pt/12pt "Courier Prime", "Courier New", Courier, monospace;
+}
+.eg-a4 .eg-hoja, .eg-pag.eg-papel-a4 { --eg-ancho: 8.27in; padding-right: 0.77in; }
+.eg-hoja { min-height: 11in; }
+.eg-hoja, .eg-paginas, .eg-portada { zoom: var(--eg-zoom, 1); }
+.eg-vista-paginas .eg-hoja, .eg-vista-paginas .eg-portada { display: none; }
+.eg-paginas { display: none; }
+.eg-vista-paginas .eg-paginas { display: flex; flex-direction: column; gap: 22px; align-items: center; }
+
+.eg-texto { outline: none; min-height: 9in; caret-color: #c2410c; }
+.eg-el {
+  position: relative; margin: 12pt 0 0; min-height: 12pt; padding: 0; width: 60ch; box-sizing: border-box;
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+.eg-el.eg-pegado { margin-top: 0; }
+.eg-el[data-tipo="escena"], .eg-el[data-tipo="personaje"], .eg-el[data-tipo="transicion"], .eg-el[data-tipo="toma"] { text-transform: uppercase; }
+.eg-el[data-tipo="personaje"] { padding-left: 20ch; padding-right: 2ch; }
+.eg-el[data-tipo="parentesis"] { padding-left: 15ch; padding-right: 20ch; }
+.eg-el[data-tipo="dialogo"] { padding-left: 10ch; padding-right: 15ch; }
+.eg-el[data-tipo="transicion"] { padding-left: 40ch; text-align: right; }
+.eg-el[data-tipo="parentesis"]:not(:empty)::before { content: "("; }
+.eg-el[data-tipo="parentesis"]:not(:empty)::after { content: ")"; }
+.eg-el:empty::before { content: attr(data-ph); color: #b9b9b4; pointer-events: none; }
+.eg-el[data-tipo="parentesis"]:empty::before { content: "(" attr(data-ph) ")"; }
+
+/* el número de escena (si se numeran), en el margen izquierdo */
+.eg-el[data-num]::after {
+  content: attr(data-num); position: absolute; left: -0.75in; top: var(--eg-arriba, 0); width: 0.5in; text-align: right;
+  color: #444; font-weight: 400; pointer-events: none;
+}
+/* donde empieza una página: el pie de la anterior, el espacio entre hojas y
+   el número de la nueva (la vista «Páginas» muestra las hojas exactas) */
+.eg-el[data-salto] { --eg-arriba: calc(2in + var(--eg-gap)); margin-top: 0; padding-top: var(--eg-arriba); }
+.eg-el[data-salto]::before {
+  content: attr(data-salto); position: absolute; left: -1.5in; right: -1in; top: 1in;
+  height: calc(var(--eg-gap) + 0.5in + 12pt); box-sizing: border-box; padding-right: 1in;
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  background: linear-gradient(var(--bg, #121317) 0 var(--eg-gap), transparent var(--eg-gap));
+  color: #555; font-weight: 400; text-transform: none; pointer-events: none; user-select: none;
+}
+.eg-a4 .eg-el[data-salto]::before { right: -0.77in; padding-right: 0.77in; }
+/* un elemento que cruza de página (un diálogo: (MORE)/(CONT'D)) */
+.eg-el[data-cruza] { box-shadow: inset 3px 0 0 #f0450e33; }
+.eg-el[data-cruza]::after {
+  content: attr(data-cruza); position: absolute; left: calc(100% + 0.08in); top: 0; width: 0.85in;
+  font: 600 9px/1.25 Figtree, sans-serif; color: #c2410c; text-transform: none; pointer-events: none; white-space: normal;
+}
+
+/* ── la portada ── */
+.eg-portada {
+  width: 8.5in; margin: 0 auto 16px; box-sizing: border-box; padding: 12px 16px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px;
+  background: var(--panel2, #24262c); border: 1px solid var(--line, #2a2d35); border-radius: 8px;
+}
+.eg-campo { display: flex; flex-direction: column; gap: 3px; color: var(--mut, #8a93a6); font-size: 11px; }
+.eg-campo input, .eg-campo textarea {
+  font: 400 12px/1.35 "Courier Prime", "Courier New", monospace; color: var(--txt, #e9ebe8); resize: vertical;
+  background: var(--bg, #121317); border: 1px solid var(--line, #2a2d35); border-radius: 6px; padding: 5px 7px;
+}
+
+/* ── la vista de páginas (lo que sale impreso) ── */
+.eg-pag { position: relative; height: 11in; overflow: hidden; }
+.eg-pag.eg-papel-a4 { height: 11.69in; }
+.eg-pag-num { position: absolute; top: 0.5in; right: 1in; }
+.eg-pag.eg-papel-a4 .eg-pag-num { right: 0.77in; }
+.eg-r { position: relative; height: 12pt; white-space: pre; box-sizing: border-box; }
+.eg-r-num::before { content: attr(data-num); position: absolute; left: -0.9in; width: 0.5in; text-align: right; }
+.eg-r-num::after { content: attr(data-num); position: absolute; left: calc(61.5ch); }
+.eg-r-more, .eg-r-contd { color: #333; }
+
+/* ── las sugerencias ── */
+.eg-sug {
+  position: absolute; z-index: 5; margin: 0; padding: 4px; list-style: none; min-width: 220px; max-width: 360px;
+  background: var(--panel2, #24262c); border: 1px solid var(--line, #2a2d35); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  font: 500 12px/1.3 "Courier Prime", "Courier New", monospace;
+}
+.eg-sug li { padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: pre; }
+.eg-sug li.eg-sug-sel, .eg-sug li:hover { background: var(--accent, #F0450E); color: #fff; }
+
+/* ── abajo ── */
+.eg-estado {
+  display: flex; align-items: center; gap: 10px; padding: 5px 10px;
+  border-top: 1px solid var(--line, #2a2d35); background: var(--panel2, #24262c); color: var(--mut, #8a93a6);
+  font-variant-numeric: tabular-nums;
+}
+.eg-estado-ayuda { color: var(--txt, #e9ebe8); }
+.eg-aviso { padding: 4px 10px 6px; color: var(--mut, #8a93a6); min-height: 16px; background: var(--panel2, #24262c); }
+
+@media print { .eg-panel { display: none; } }
