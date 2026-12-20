@@ -203,3 +203,82 @@ def pedir_guion_tecnico(prov, texto, opciones=None) -> dict:
     if not isinstance(datos, dict) or not isinstance(datos.get("escenas"), list) or not datos["escenas"]:
         return {"error": "el modelo no devolvió un guion técnico que se pueda leer"}
     return {"guion": datos}
+
+
+# ── el editor de guiones (ui/guion/editor-guion.js) ───────────────────────
+# El editor escribe en Fountain (texto plano) o en FDX (el XML de los
+# editores profesionales); el formato lo arma la ventana
+# (ui/guion/formato-guion.js). Acá sólo se elige, se lee y se escribe el
+# archivo, sin dejarlo a medias.
+
+TIPOS_EDITOR = ("Guiones (*.fountain;*.fdx;*.txt)", "Fountain (*.fountain)", "Final Draft (*.fdx)",
+                "Texto (*.txt)", "Todos los archivos (*.*)")
+EXT_EDITOR = {".fountain": "fountain", ".spmd": "fountain", ".txt": "fountain", ".fdx": "fdx"}
+TIPO_GUARDAR = {".fountain": "Fountain (*.fountain)", ".fdx": "Final Draft (*.fdx)", ".txt": "Texto (*.txt)"}
+TOPE_EDITOR = 5 * 1024 * 1024        # un guion de 200 páginas en FDX pesa menos de 1 MB
+
+
+def leer_editor(ruta) -> dict:
+    """{name, path, texto, formato} para el editor; {error} si no se puede."""
+    p = Path(ruta)
+    ext = p.suffix.lower()
+    if ext not in EXT_EDITOR:
+        if ext in (".docx", ".odt", ".pdf", ".doc"):
+            return {"error": f"{p.name}: el editor abre Fountain, FDX o texto. Para un Word o un PDF usá "
+                             "Ventana → Del guion al storyboard, que lee el texto"}
+        return {"error": f"{p.name}: el editor abre guiones .fountain, .fdx o .txt"}
+    try:
+        if p.stat().st_size > TOPE_EDITOR:
+            return {"error": f"{p.name} pesa más de 5 MB: no parece un guion"}
+        datos = p.read_bytes()
+    except OSError as e:
+        return {"error": f"No pude abrir {p.name}: {e}"}
+    texto = datos.decode("utf-8-sig", errors="replace")
+    if "\ufffd" in texto:                   # Windows en castellano: Latin-1
+        texto = datos.decode("cp1252", errors="replace")
+    formato = "fdx" if ext == ".fdx" or texto.lstrip().startswith("<?xml") and "<FinalDraft" in texto[:2000] else "fountain"
+    return {"name": p.name, "path": str(p), "texto": texto, "formato": formato}
+
+
+def con_extension(elegido, sugerido) -> str:
+    """La ruta del diálogo de Guardar con la extensión del formato: un nombre
+    tipeado sin extensión («borrador 2») queda «borrador 2.fountain»."""
+    p, ext = Path(elegido), Path(sugerido or "").suffix.lower()
+    if ext not in EXT_EDITOR or p.suffix.lower() == ext:
+        return str(p)
+    if p.suffix.lower() not in EXT_EDITOR:
+        return str(p.with_name(p.name + ext))
+    return str(p)
+
+
+def escribir_editor(ruta, texto) -> dict:
+    """Escribe el guion de una vez (archivo temporal y reemplazo): si algo
+    falla, el archivo de antes queda entero. {path, name, bytes} o {error}."""
+    import os
+    import tempfile
+    p = Path(ruta)
+    if p.suffix.lower() not in EXT_EDITOR:
+        return {"error": f"{p.name}: el guion se guarda como .fountain, .fdx o .txt"}
+    if not isinstance(texto, str):
+        return {"error": "no llegó el texto del guion"}
+    datos = texto.encode("utf-8")
+    if len(datos) > TOPE_EDITOR:
+        return {"error": "el guion pasa de 5 MB: no se guardó"}
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="." + p.stem[:20] + ".", suffix=".tmp", dir=str(p.parent))
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(datos)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, p)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    except OSError as e:
+        return {"error": f"No pude guardar {p.name}: {e}"}
+    return {"path": str(p), "name": p.name, "bytes": len(datos)}

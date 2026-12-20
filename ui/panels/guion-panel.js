@@ -330,6 +330,19 @@
     });
   }
 
+  /** Un guion que llega de otra ventana (el editor de guiones de LOW,
+   *  guion/editor-guion.js): se carga sin pasar por un archivo y, con
+   *  `armar`, se arma el guion técnico enseguida. */
+  async function cargar(texto, nombre, opciones) {
+    const t = String(texto || "");
+    if (!t.trim()) { abrir(); return avisar("El guion está vacío: escribí algo en el editor primero."); }
+    E.texto = t; E.nombre = nombre || ""; E.guion = null; E.vista = "texto";
+    abrir();
+    avisar("«" + (E.nombre || "guion") + "» llegó del editor: " + t.trim().split(/\s+/).length + " palabras.");
+    if (opciones && opciones.armar) await armar();
+    return E.guion;
+  }
+
   /* ── la entrada de menú, sin tocar app.js (como la planilla de producción) ── */
   for (const tipo of ["mousedown", "click"]) document.addEventListener(tipo, (ev) => {
     const item = ev.target.closest && ev.target.closest('[data-act="guion-tecnico"]');
@@ -337,5 +350,5 @@
   }, true);
 
   global.LOW = global.LOW || {};
-  global.LOW.guionPanel = { abrir, cerrar, armar, crearStoryboard, exportarPaginas, textoDePdf, librerias, estado: E };
+  global.LOW.guionPanel = { abrir, cerrar, armar, cargar, crearStoryboard, exportarPaginas, textoDePdf, librerias, estado: E };
 })(typeof window !== "undefined" ? window : globalThis);
