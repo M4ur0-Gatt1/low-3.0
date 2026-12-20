@@ -339,6 +339,7 @@ jobs:
           node tools/check_export_premiere_ui.js
           node tools/check_escala_contorno_ui.js
           node tools/check_herramientas_vector_ui.js
+          node tools/check_operaciones_formas_ui.js
           node tools/check_inspector_corners_ui.js
           node tools/check_tradigital_ui.js
           node tools/check_rhythm_ui.js

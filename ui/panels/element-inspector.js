@@ -28,6 +28,12 @@ function dzBuildInspector(el) {
       `<span class="dz-al" data-dist="h" title="Distribuir horizontal (3+)">⇹</span>` +
       `<span class="dz-al" data-dist="v" title="Distribuir vertical (3+)">⇳</span>` +
       `</div></div>`;
+    html += `<div class="dz-field"><label>Formas</label><div class="dz-alignrow dz-formas">` +
+      `<span class="dz-al" data-forma-op="unir" title="Unir formas">Unir</span>` +
+      `<span class="dz-al" data-forma-op="restar" title="Restar la de adelante a la de atrás">Restar</span>` +
+      `<span class="dz-al" data-forma-op="intersecar" title="Dejar sólo lo que se superpone">Intersecar</span>` +
+      `<span class="dz-al" data-forma-op="excluir" title="Sacar lo que se superpone">Excluir</span>` +
+      `</div></div>`;
   }
   // color de relleno y trazo (picker + texto para aceptar none/hex/nombre)
   html += `<div class="dz-field"><label>Relleno (fill)</label><div class="dz-row">` +
@@ -131,6 +137,7 @@ function dzWire(el, isText) {
     else if (b.dataset.flip) dzFlip(b.dataset.flip);
     else if (b.dataset.alsel) dzAlignSel(b.dataset.alsel);
     else if (b.dataset.dist) dzDistribute(b.dataset.dist);
+    else if (b.dataset.formaOp) dzOperacionFormas(b.dataset.formaOp);
     else if (b.dataset.anchor) { const before=dzDrawingEditBegin(); dzSet(el, "text-anchor", b.dataset.anchor);
       dzDrawingEditRecord(before,'Alinear texto'); dzBuildInspector(el); dzPositionHandle(); }
     else if (b.dataset.italic) { const before=dzDrawingEditBegin();

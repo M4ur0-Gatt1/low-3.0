@@ -30,3 +30,11 @@
 #designView .dz-sel-menu .sel-check { width: 18px; text-align: center; font-weight: 700; }
 #designView .dz-sel-menu hr { border: 0; border-top: 1px solid var(--line, #2c2e33); margin: 5px 4px; }
 .sel-opciones select.sel-alcance-activo { border-color: #F0450E; color: #F0450E; font-weight: 600; box-shadow: 0 0 0 1px #F0450E; }
+/* operaciones de formas en la barra de la Flecha (vector/operaciones-formas.js) */
+.sel-formas { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line, #333); }
+.sel-formas-tit { font-size: 11px; opacity: .7; margin-right: 3px; }
+.sel-formas button { padding: 3px 5px; line-height: 0; }
+.sel-formas button:disabled { opacity: .35; cursor: default; }
+/* A menos de 1240 px de ancho no entran al lado de «Mismo color» y se cortaban
+   a la mitad: se esconden, y quedan Edición → Unir formas… y el inspector. */
+@media (max-width: 1239px) { .sel-formas { display: none; } }

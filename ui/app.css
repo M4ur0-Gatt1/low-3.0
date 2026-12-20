@@ -1746,6 +1746,7 @@ body:not(.light) .dz3d-coords { color: #F4F4F2; }
 }
 .dz-al:hover { color: var(--txt); border-color: var(--mut); background: var(--panel2); }
 .dz-al.on { color: #F26522; border-color: #F26522; background: rgba(242,101,34,.12); }
+.dz-formas .dz-al { font-size: 11px; padding: 5px 2px; white-space: nowrap; }   /* unir, restar, intersecar y excluir: palabras, no íconos */
 /* [Variacion] grilla de variaciones */
 .var-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 12px; }
 .var-cell {
