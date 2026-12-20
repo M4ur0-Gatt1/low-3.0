@@ -72,7 +72,9 @@ def main():
         ok(G.leer_editor(base / "cine.fdx").get("formato") == "fdx", "un .fdx se reconoce como FDX")
         (base / "guion.docx").write_bytes(b"PK")
         r = G.leer_editor(base / "guion.docx")
-        ok("Del guion al storyboard" in r.get("error", ""), "un Word manda a «Del guion al storyboard»: " + repr(r))
+        ok("error" in r and "Del guion al storyboard" not in r["error"], "un Word roto da error (los sanos los prueba check_oficina_archivo): " + repr(r))
+        (base / "guion.pdf").write_bytes(b"%PDF-1.4")
+        ok("Del guion al storyboard" in G.leer_editor(base / "guion.pdf").get("error", ""), "un PDF manda a «Del guion al storyboard»")
         ok("error" in G.leer_editor(base / "nada.exe"), "otra extensión da error")
         grande = base / "enorme.fountain"
         with open(grande, "wb") as f:

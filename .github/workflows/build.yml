@@ -93,6 +93,7 @@ jobs:
           python tools/check_storyboarder_import_backend.py
           python tools/check_guion_tecnico_backend.py
           python tools/check_editor_guion_backend.py
+          python tools/check_oficina_archivo.py
           python tools/check_relay_server.py
           python tools/check_app_js_budget.py
           python tools/check_safe_mode_backend.py

@@ -577,11 +577,21 @@
     try { r = await api.editor_guion_abrir(); } catch (e) { return avisar("No pude abrir el archivo: " + (e.message || e)); }
     if (!r || r.cancel) return;
     if (r.error) return avisar(r.error);
-    let g;
-    try { g = F().deArchivo(r.name, r.texto || ""); } catch (e) { return avisar("«" + r.name + "» no se pudo leer: " + (e.message || e)); }
-    cargarGuion(g, { ruta: r.path || "", nombre: r.name || "", formato: r.formato === "fdx" || /\.fdx$/i.test(r.name || "") ? "fdx" : "fountain", sucio: false });
+    let g, hoja = null;
+    const oficina = r.formato === "documento" || r.formato === "planilla";
+    try {
+      if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = F().dePlanilla(hoja.filas); }
+      else if (r.formato === "documento") g = F().deParrafos(r.parrafos);
+      else g = F().deArchivo(r.name, r.texto || "");
+    } catch (e) { return avisar("«" + r.name + "» no se pudo leer: " + (e.message || e)); }
+    // un Word o un Excel no se pisa: el guion se guarda aparte («Guardar» pide dónde, en Fountain o FDX)
+    const base = String(r.name || "guion").replace(/\.[^.]+$/, "");
+    cargarGuion(g, oficina ? { ruta: "", nombre: base + (E.formato === "fdx" ? ".fdx" : ".fountain"), formato: E.formato, sucio: true }
+      : { ruta: r.path || "", nombre: r.name || "", formato: r.formato === "fdx" || /\.fdx$/i.test(r.name || "") ? "fdx" : "fountain", sucio: false });
     const P = E.pag || F().paginar(E.g, E.opciones);
-    avisar("«" + r.name + "»: " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s). Ctrl+Z vuelve a lo que había.");
+    const deHoja = hoja && r.hojas && r.hojas.length > 1 ? " (hoja «" + hoja.nombre + "»)" : "";
+    avisar("«" + r.name + "»" + deHoja + ": " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s)." +
+      (oficina ? " Revisá los elementos; «Guardar» lo guarda como guion aparte." : "") + " Ctrl+Z vuelve a lo que había.");
   }
   function nuevoGuion() {
     cargarGuion(F().nuevo(), { ruta: "", nombre: "", formato: E.formato, sucio: false });

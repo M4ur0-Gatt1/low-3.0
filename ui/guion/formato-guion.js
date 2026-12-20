@@ -681,6 +681,228 @@
     return deFountain(texto);
   }
 
+  /* ── Word y Excel (lo que lee oficina_archivo.py, sin Office) ────────── */
+
+  /** El nombre de un estilo de Word («Scene Heading», «Personaje»…) → tipo. */
+  const ESTILOS = [
+    [/scene ?heading|slug ?line|encabezado|^escena/, "escena"],
+    [/parenthetical|parentesis|acotacion/, "parentesis"],
+    [/character|personaje/, "personaje"],
+    [/dialog|parlamento/, "dialogo"],
+    [/transition|transicion/, "transicion"],
+    [/^(shot|toma|plano)$/, "toma"],
+    [/^(action|accion|descripcion)/, "accion"],
+    [/^general$/, "general"],
+  ];
+  function tipoDeEstilo(nombre) {
+    const n = sinAcentos(str(nombre)).toLowerCase().replace(/[_-]+/g, " ").trim();
+    if (!n) return null;
+    for (const [re, t] of ESTILOS) if (re.test(n)) return t;
+    return null;
+  }
+  const RE_ENC_NUMERADO = /^(\d+[A-Z]?)[.)]?\s+((?:INT|EXT|I\/E)\b.*)$/i;
+  const esEncabezado = (t) => RE_ENC_FOUNTAIN.test(t) || RE_ENC_NUMERADO.test(t) || /^(escena|esc\.)\s*\d+\b/i.test(t);
+  function esTransicion(t) {
+    const T = t.trim();
+    if (!todoMayus(T)) return false;
+    return RE_TRANS_FOUNTAIN.test(T) || TRANSICIONES.includes(T) || /^(FUNDIDO|FADE|CORTE|DISUELVE|ENCADENA|CUT|DISSOLVE|SMASH)\b.*[:.]$/.test(T);
+  }
+  /** «ROSA (en off): Treinta años…» (el guion escrito como obra de teatro). */
+  const RE_TEATRO = /^([A-ZÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ0-9 .'’-]{0,30}?)\s*(\([^)]{1,40}\))?\s*:\s+(\S[\s\S]*)$/;
+  function teatro(t) {
+    const m = RE_TEATRO.exec(t);
+    if (!m || !todoMayus(m[1]) || esEncabezado(t) || /^(NOTA|NOTE|OJO|FIN|TITLE|TITULO|TÍTULO)$/.test(m[1].trim())) return null;
+    return { personaje: m[1].trim(), parentesis: m[2] ? sinParentesis(m[2]) : "", dialogo: m[3].trim() };
+  }
+  function elementoEncabezado(t) {
+    const m = RE_ENC_NUMERADO.exec(t);
+    return m ? { tipo: "escena", texto: m[2].trim(), numero: m[1] } : { tipo: "escena", texto: t };
+  }
+  /** Por la sangría (en pulgadas desde el margen del texto): diálogo a 1",
+   *  paréntesis a 1,5", personaje a 2", transición a 4" o contra la derecha. */
+  function porSangria(rel, t, alineado) {
+    if (rel < 0.55) return null;
+    const paren = /^\(.*\)$/.test(t);
+    if (rel >= 3.4) return esTransicion(t) || todoMayus(t) ? "transicion" : "accion";
+    if (rel >= 1.75) return paren ? "parentesis" : esNombre(t) ? "personaje" : "dialogo";
+    if (rel >= 1.25) return paren ? "parentesis" : "dialogo";
+    return paren ? "parentesis" : "dialogo";
+  }
+
+  /** Párrafos de un documento ({texto, estilo, sangria, alineado}) → guion.
+   *  Manda el estilo si dice qué es; si no, la sangría (cuando el documento
+   *  usa varias); si no, el contenido: INT./EXT., MAYÚSCULAS antes de un
+   *  diálogo, (acotaciones), «PERSONAJE: texto», transiciones. */
+  function deParrafos(lista) {
+    const ps = (lista || []).map((p) => (typeof p === "string" ? { texto: p } : p || {})).map((p) => ({
+      texto: limpio(p.texto).replace(/[ \t]+\n/g, "\n").trim(), estilo: p.estilo || "",
+      sangria: typeof p.sangria === "number" && isFinite(p.sangria) ? p.sangria : null, alineado: p.alineado || null }));
+    const sangrias = ps.filter((p) => p.texto && p.sangria != null).map((p) => p.sangria);
+    const base = sangrias.length ? Math.min(...sangrias) : 0;
+    const usarSangria = new Set(sangrias.map((v) => Math.round((v - base) * 4))).size >= 3;
+    // la portada: unos pocos renglones centrados (o con un «escrito por») antes de la primera escena
+    const g = nuevo();
+    g.credito = "";
+    let desde = 0;
+    const primera = ps.findIndex((p) => p.texto && (esEncabezado(p.texto) || tipoDeEstilo(p.estilo) === "escena"));
+    const antes = primera > 0 ? ps.slice(0, primera).filter((p) => p.texto) : [];
+    const credito = antes.findIndex((p) => /^(escrito por|written by|guion de|guión de|guion|guión|por|de|by)$/i.test(p.texto));
+    if (antes.length && antes.length <= 8 && !antes.some((p) => tipoDeEstilo(p.estilo) && tipoDeEstilo(p.estilo) !== "general") &&
+        (antes.every((p) => p.alineado === "centro") || credito > 0)) {
+      g.titulo = antes[0].texto;
+      if (credito > 0) { g.credito = antes[credito].texto; g.autor = antes.slice(credito + 1).map((p) => p.texto).join("\n"); }
+      else g.autor = antes.slice(1).map((p) => p.texto).join("\n");
+      desde = primera;
+    }
+    const out = [];
+    let previo = null;
+    const poner = (e) => { out.push(e); previo = e.tipo; };
+    for (let k = desde; k < ps.length; k++) {
+      const p = ps[k], t = p.texto;
+      if (!t) { previo = null; continue; }
+      const sig = ps[k + 1] && ps[k + 1].texto ? ps[k + 1] : null;
+      let tipo = tipoDeEstilo(p.estilo);
+      if (!tipo && usarSangria && p.sangria != null && !esEncabezado(t)) tipo = porSangria(p.sangria - base, t, p.alineado);
+      if (!tipo && p.alineado === "der" && todoMayus(t)) tipo = "transicion";
+      if (!tipo) {
+        const enBloque = previo === "personaje" || previo === "parentesis" || previo === "dialogo";
+        const tt = teatro(t);
+        if (esEncabezado(t)) tipo = "escena";
+        else if (esTransicion(t)) tipo = "transicion";
+        else if (/^\(.*\)$/s.test(t) && enBloque) tipo = "parentesis";
+        else if (tt) {
+          poner({ tipo: "personaje", texto: mayus(tt.personaje) });
+          if (tt.parentesis) poner({ tipo: "parentesis", texto: tt.parentesis });
+          poner({ tipo: "dialogo", texto: tt.dialogo });
+          continue;
+        } else if (esNombre(t) && t.length <= 40 && sig && !esEncabezado(sig.texto) && !esTransicion(sig.texto) && (!todoMayus(sig.texto) || /^\(/.test(sig.texto))) tipo = "personaje";
+        else if (previo === "personaje" || previo === "parentesis") tipo = "dialogo";
+        else tipo = "accion";
+      }
+      if (tipo === "escena") { poner(elementoEncabezado(t)); continue; }
+      if (tipo === "dialogo" && previo === "dialogo" && out.length) { out[out.length - 1].texto += "\n" + t; continue; }   // un diálogo en varios párrafos
+      if (tipo === "parentesis") { poner({ tipo, texto: sinParentesis(t) }); continue; }
+      poner({ tipo, texto: tipo === "personaje" ? mayus(t.replace(/:\s*$/, "")) : t });
+    }
+    g.elementos = out.length ? out : [{ tipo: "escena", texto: "" }];
+    return normalizar(g);
+  }
+
+  /* las columnas de una planilla de guion, por su título */
+  const COLUMNAS = [
+    ["intext", /^(int ?\/ ?ext\.?|i\/e|interior ?\/ ?exterior|int\.? ?- ?ext\.?)$/],
+    ["momento", /^(momento|hora|dia ?\/ ?noche|d ?\/ ?n|tiempo|time|day ?\/ ?night|luz)$/],
+    ["parentesis", /(acotacion|parentesis|parenthetical|indicacion|tono|intencion)/],
+    ["transicion", /(transicion|transition)/],
+    ["toma", /^(plano|toma|shot|encuadre|tipo de plano|camara)$/],
+    ["numero", /^(n|no|nro|num|numero|n°|nº|#|n de escena|numero de escena|scene number|scene #|sc|esc)$/],
+    ["encabezado", /(encabezado|lugar|locacion|location|decorado|slug|ambiente|scene heading|set)/],
+    ["personaje", /(personaje|quien|character|habla|locutor|^voz$|actor)/],
+    ["accion", /(accion|descripcion|action|description|^video$|imagen|visual|que pasa|situacion)/],
+    ["dialogo", /(dialogo|parlamento|texto|dialogue|linea|^lines?$|^audio$|bocadillo|frase)/],
+    ["escena", /^(escena|scene|esc\.)$/],
+  ];
+  const normal = (s) => sinAcentos(str(s)).toLowerCase().replace(/[:.]+$/, "").replace(/\s+/g, " ").trim();
+  function rolDe(titulo) {
+    const n = normal(titulo);
+    if (!n) return null;
+    for (const [rol, re] of COLUMNAS) if (re.test(n)) return rol;
+    return null;
+  }
+  function cabecera(filas) {
+    let mejor = null;
+    for (let r = 0; r < Math.min(6, filas.length); r++) {
+      const idx = {};
+      filas[r].forEach((c, k) => { const rol = rolDe(c); if (rol && idx[rol] == null) idx[rol] = k; });
+      const n = Object.keys(idx).length;
+      if (n >= 2 && (!mejor || n > mejor.n)) mejor = { fila: r, idx, n };
+    }
+    return mejor;
+  }
+  function prefijo(ie) {
+    const n = normal(ie).replace(/\s/g, "");
+    if (/^(int\/?ext|i\/e|interior\/exterior|int-ext)/.test(n)) return "INT./EXT.";
+    if (/^(ext\/?int)/.test(n)) return "EXT./INT.";
+    if (/^int/.test(n)) return "INT.";
+    if (/^ext/.test(n)) return "EXT.";
+    return mayus(ie.trim());
+  }
+  /** Elige la hoja que parece un guion: la primera con títulos de columna
+   *  conocidos o, si ninguna, la primera con algo escrito. */
+  function elegirHoja(hojas) {
+    const lista = (hojas || []).filter((h) => h && h.filas && h.filas.some((f) => f.some((c) => str(c).trim())));
+    return lista.find((h) => cabecera(h.filas)) || lista[0] || { nombre: "", filas: [] };
+  }
+
+  /** Una planilla (filas de celdas) → guion. Con títulos de columna
+   *  conocidos (Escena, Lugar, Int/Ext, Momento, Acción, Personaje,
+   *  Diálogo, Acotación, Plano, Transición) cada fila da sus elementos; sin
+   *  títulos, dos columnas son PERSONAJE | diálogo y una sola, párrafos. */
+  function dePlanilla(filas) {
+    const F = (filas || []).map((f) => (f || []).map((c) => limpio(c).trim()));
+    const cab = cabecera(F);
+    if (!cab) {
+      const usadas = new Set();
+      F.forEach((f) => f.forEach((c, k) => { if (c) usadas.add(k); }));
+      const cols = [...usadas].sort((a, b) => a - b);
+      if (cols.length === 2) {
+        const [a, b] = cols;
+        const nombres = F.filter((f) => f[a] && f[b]).filter((f) => esNombre(f[a]) && !esEncabezado(f[a])).length;
+        if (nombres >= Math.max(1, F.filter((f) => f[a] && f[b]).length / 2)) {
+          const ps = [];
+          for (const f of F) {
+            if (f[a] && esEncabezado(f[a])) ps.push({ texto: f[a] }, { texto: f[b] });
+            else if (f[a] && f[b]) ps.push({ texto: "" }, { texto: f[a], estilo: "Character" }, { texto: f[b], estilo: "Dialogue" }, { texto: "" });
+            else ps.push({ texto: "" }, { texto: f[a] || f[b] }, { texto: "" });
+          }
+          return deParrafos(ps);
+        }
+      }
+      return deParrafos(F.map((f) => f.filter(Boolean).join(" ")));
+    }
+    const idx = cab.idx;
+    const v = (f, rol) => (idx[rol] != null ? str(f[idx[rol]]).trim() : "");
+    const cuerpo = F.slice(cab.fila + 1);
+    const escenaNumerica = idx.escena != null && cuerpo.filter((f) => v(f, "escena")).every((f) => /^\d+[A-Z]?$/i.test(v(f, "escena")));
+    const out = [];
+    let clave = null;
+    for (const f of cuerpo) {
+      if (!f.some(Boolean)) continue;
+      let enc = v(f, "encabezado"), numero = v(f, "numero");
+      if (idx.escena != null) { if (escenaNumerica) numero = numero || v(f, "escena"); else enc = enc || v(f, "escena"); }
+      const ie = v(f, "intext"), mom = v(f, "momento");
+      let h = enc;
+      if (h || ie) {
+        if (ie && !RE_PREFIJO.test(h)) h = prefijo(ie) + " " + h;
+        if (mom && !/\s[-–—]\s/.test(h)) h = h + " - " + mayus(mom);
+      } else if (numero) h = "ESCENA " + numero;
+      const k = h ? mayus(h.trim()) + "|" + numero : null;
+      if (k && k !== clave) {
+        const e = { tipo: "escena", texto: mayus(h.trim()) };
+        if (numero && !/^ESCENA /.test(h)) e.numero = numero;
+        out.push(e);
+        clave = k;
+      }
+      if (v(f, "toma")) out.push({ tipo: "toma", texto: v(f, "toma") });
+      if (v(f, "accion")) out.push({ tipo: "accion", texto: v(f, "accion") });
+      const quien = v(f, "personaje"), dice = v(f, "dialogo"), par = v(f, "parentesis");
+      if (quien && (dice || par)) {
+        out.push({ tipo: "personaje", texto: quien });
+        if (par) out.push({ tipo: "parentesis", texto: par });
+        if (dice) out.push({ tipo: "dialogo", texto: dice });
+      } else if (dice) {
+        const tt = teatro(dice);
+        if (tt) { out.push({ tipo: "personaje", texto: tt.personaje }); if (tt.parentesis) out.push({ tipo: "parentesis", texto: tt.parentesis }); out.push({ tipo: "dialogo", texto: tt.dialogo }); }
+        else out.push({ tipo: "accion", texto: dice });
+      }
+      if (v(f, "transicion")) out.push({ tipo: "transicion", texto: v(f, "transicion") });
+    }
+    const g = nuevo();
+    g.credito = "";
+    g.elementos = out.length ? out : [{ tipo: "escena", texto: "" }];
+    return normalizar(g);
+  }
+
   /* ── el PDF ──────────────────────────────────────────────────────────── */
 
   /** Courier estándar sólo sabe WinAnsi: lo que no entra se cambia por algo
@@ -755,5 +977,6 @@
     nuevo, normalizar, elemento, textoVisible, envolver, paginar, octavosTexto, duracion, moverEscena,
     partesEncabezado, nombreBase, personajes, lugares, tiempos, sugerir,
     deFountain, aFountain, deFdx, aFdx, deArchivo, aPdf, paraStoryboard,
+    deParrafos, dePlanilla, elegirHoja, tipoDeEstilo,
   };
 })(typeof window !== "undefined" ? window : globalThis);

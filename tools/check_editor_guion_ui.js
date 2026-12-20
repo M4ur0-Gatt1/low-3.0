@@ -240,6 +240,28 @@ async function main() {
     g = await ev(`window.__guionGuardados[2]`);
     if (g.ruta !== "C:\\mock\\cine.fdx" || !/¿Quién está ahí\? ¿Tomás\?/.test(g.texto)) mal("Ctrl+S no guardó en la ruta abierta lo que se escribió", { ruta: g.ruta });
 
+    // 6b. Word y Excel (los lee oficina_archivo.py sin Office; acá llega lo leído)
+    await ev(`window.__guionEditorArchivo = { name: "desglose.xlsx", path: "C:\\\\mock\\\\desglose.xlsx", formato: "planilla", hojas: [
+      { nombre: "Notas", filas: [["para el equipo"]] },
+      { nombre: "Guion", filas: [["Esc.", "Int/Ext", "Lugar", "Momento", "Acción", "Personaje", "Diálogo"], ["1", "Ext", "Plaza", "Noche", "Llueve.", "ROSA", "Vamos."]] }] }; true`);
+    await apretar("Abrir…");
+    await w(300);
+    m = await modelo();
+    if (JSON.stringify(m) !== JSON.stringify([["escena", "EXT. PLAZA - NOCHE"], ["accion", "Llueve."], ["personaje", "ROSA"], ["dialogo", "Vamos."]]))
+      mal("abrir un Excel no armó el guion desde sus columnas", m);
+    if (!/hoja «Guion»/.test(await ev(`document.querySelector("#dzEditorGuion .eg-aviso").textContent`))) mal("el aviso no dice de qué hoja salió el guion", {});
+    await tecla("s", CTRL);
+    await esperar(`(window.__guionGuardados||[]).length === 4`, "Ctrl+S tras abrir un Excel");
+    g = await ev(`window.__guionGuardados[3]`);
+    if (g.ruta !== "" || g.nombre !== "desglose.fdx") mal("guardar lo abierto de un Excel tiene que pedir dónde (nunca pisar el .xlsx)", { ruta: g.ruta, nombre: g.nombre });
+    await ev(`window.__guionEditorArchivo = { name: "viejo.doc", path: "C:\\\\mock\\\\viejo.doc", formato: "documento", parrafos: [
+      { texto: "INT. BAR - NOCHE" }, { texto: "" }, { texto: "Humo." }, { texto: "" }, { texto: "MOZO" }, { texto: "Cerramos." }] }; true`);
+    await apretar("Abrir…");
+    await w(300);
+    m = await modelo();
+    if (JSON.stringify(m) !== JSON.stringify([["escena", "INT. BAR - NOCHE"], ["accion", "Humo."], ["personaje", "MOZO"], ["dialogo", "Cerramos."]]))
+      mal("abrir un Word no armó el guion desde sus párrafos", m);
+
     // 7. PDF
     await ev(`LOW.editorGuion.cargarTexto(${JSON.stringify(guionLargo())}, "larga.fountain"); window.__binarios = []; true`);
     await apretar("Exportar PDF");

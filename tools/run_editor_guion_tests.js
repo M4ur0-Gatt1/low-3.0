@@ -17,6 +17,8 @@
  *  7. El PDF: una página por página del editor más la portada, Courier,
  *     caracteres que Courier no tiene.
  *  8. El texto para «Del guion al storyboard» se desglosa en las mismas escenas.
+ *  9. Word y Excel (lo que lee oficina_archivo.py sin Office): párrafos por
+ *     estilo, por sangría o por contenido; planillas por títulos de columna.
  *
  *  Uso: node tools/run_editor_guion_tests.js */
 const path = require("path");
@@ -208,6 +210,48 @@ check("un .fountain escrito a mano: elementos",
     ["transicion", "CUT TO:", ""], ["escena", "SNIPER SCOPE POV", ""], ["general", "THE END", ""], ["escena", "int. casa - noche", "3A"], ["accion", "Ella mira.\nY espera.", ""]]), sinGeneral(deM));
 check("deArchivo elige por la extensión o por el contenido", F.deArchivo("x.fdx", fdx).elementos.length === COMPLETO.elementos.length && F.deArchivo("x.txt", fdx).titulo === "LA ÚLTIMA FUNCIÓN" && F.deArchivo("x.fountain", fountain).titulo === "La última función");
 check("Fountain en español: «CORTE A:» es transición sin forzar", /\nCORTE A:\n/.test(fountain));
+
+/* 9. Word y Excel → guion */
+const tipos = (g) => g.elementos.map((e) => e.tipo + ":" + e.texto);
+// un Word escrito sin estilos (lo más común): manda el contenido
+let w = F.deParrafos(["LA ÚLTIMA FUNCIÓN", "Escrito por", "Ana Pérez", "", "1. INT. CINE - NOCHE", "",
+  "Rosa enciende el proyector.", "", "ROSA", "(bajito)", "¿Quién está ahí?", "", "JUAN: Soy yo.", "", "CORTE A:", "", "EXT. CALLE - DÍA"]);
+check("Word sin estilos: portada (título, crédito, autor)", w.titulo === "LA ÚLTIMA FUNCIÓN" && w.credito === "Escrito por" && w.autor === "Ana Pérez", [w.titulo, w.credito, w.autor]);
+check("Word sin estilos: escena numerada, acción, personaje, paréntesis, diálogo, «JUAN: …», transición",
+  tipos(w).join("|") === "escena:INT. CINE - NOCHE|accion:Rosa enciende el proyector.|personaje:ROSA|parentesis:bajito|dialogo:¿Quién está ahí?|personaje:JUAN|dialogo:Soy yo.|transicion:CORTE A:|escena:EXT. CALLE - DÍA", tipos(w));
+check("Word sin estilos: el número de escena se conserva", w.elementos[0].numero === "1", w.elementos[0]);
+// con estilos de guion (un .docx exportado de un programa de guiones)
+w = F.deParrafos([{ texto: "INT. CASA - DÍA", estilo: "Scene Heading" }, { texto: "Pasa algo.", estilo: "Action" },
+  { texto: "Rosa", estilo: "Character" }, { texto: "Primera línea.", estilo: "Dialogue" }, { texto: "Segunda línea.", estilo: "Dialogue" },
+  { texto: "en voz baja", estilo: "Parenthetical" }, { texto: "FUNDIDO A:", estilo: "Transition" }]);
+check("Word con estilos: manda el nombre del estilo; un diálogo en dos párrafos queda junto",
+  tipos(w).join("|") === "escena:INT. CASA - DÍA|accion:Pasa algo.|personaje:ROSA|dialogo:Primera línea.\nSegunda línea.|parentesis:en voz baja|transicion:FUNDIDO A:", tipos(w));
+check("estilos en castellano", F.tipoDeEstilo("Encabezado de escena") === "escena" && F.tipoDeEstilo("Personaje") === "personaje" && F.tipoDeEstilo("Diálogo") === "dialogo" && F.tipoDeEstilo("Acotación") === "parentesis" && F.tipoDeEstilo("Normal") === null);
+// formateado a mano con sangrías (sin estilos): manda la sangría
+w = F.deParrafos([{ texto: "INT. BAR - NOCHE", sangria: 0 }, { texto: "Humo.", sangria: 0 }, { texto: "MOZO", sangria: 2.2 },
+  { texto: "(seco)", sangria: 1.5 }, { texto: "Cerramos.", sangria: 1 }, { texto: "Sale.", sangria: 0 }, { texto: "CORTE A:", sangria: 4.5 }]);
+check("Word con sangrías: personaje a 2,2\", paréntesis a 1,5\", diálogo a 1\", transición a 4,5\"",
+  tipos(w).join("|") === "escena:INT. BAR - NOCHE|accion:Humo.|personaje:MOZO|parentesis:seco|dialogo:Cerramos.|accion:Sale.|transicion:CORTE A:", tipos(w));
+check("Word: un texto en mayúsculas sin diálogo después no es personaje", tipos(F.deParrafos(["INT. A - DÍA", "SE APAGA TODO.", "", "Silencio."])).join("|") === "escena:INT. A - DÍA|accion:SE APAGA TODO.|accion:Silencio.");
+check("Word vacío: un guion con una escena en blanco", F.deParrafos([]).elementos.length === 1);
+
+// una planilla de guion con títulos de columna
+let x = F.dePlanilla([["Guion de La función"], ["Esc.", "Int/Ext", "Lugar", "Momento", "Acción", "Personaje", "Diálogo", "Acotación"],
+  ["1", "Int", "Cine", "Noche", "Rosa entra.", "", "", ""], ["1", "Int", "Cine", "Noche", "", "ROSA", "¿Hay alguien?", "bajito"],
+  ["", "", "", "", "", "", "", ""], ["2", "Ext", "Calle", "Día", "Llueve.", "JUAN", "Vamos.", ""]]);
+check("Excel con títulos: escenas armadas con Int/Ext + Lugar + Momento, una sola vez por escena",
+  tipos(x).join("|") === "escena:INT. CINE - NOCHE|accion:Rosa entra.|personaje:ROSA|parentesis:bajito|dialogo:¿Hay alguien?|escena:EXT. CALLE - DÍA|accion:Llueve.|personaje:JUAN|dialogo:Vamos.", tipos(x));
+check("Excel con títulos: el número de escena", x.elementos[0].numero === "1" && x.elementos[5].numero === "2", x.elementos.map((e) => e.numero));
+x = F.dePlanilla([["Escena", "Descripción", "Diálogo"], ["INT. AUTO - NOCHE", "Maneja.", "ROSA: Llegamos tarde."], ["", "", "Frena de golpe."]]);
+check("Excel: «Escena» con texto es el encabezado; «PERSONAJE: texto» en la columna de diálogo",
+  tipos(x).join("|") === "escena:INT. AUTO - NOCHE|accion:Maneja.|personaje:ROSA|dialogo:Llegamos tarde.|accion:Frena de golpe.", tipos(x));
+x = F.dePlanilla([["ROSA", "Hola."], ["JUAN", "Chau."], ["INT. PASILLO - DÍA", ""]]);
+check("Excel sin títulos, dos columnas: PERSONAJE | diálogo", tipos(x).join("|") === "personaje:ROSA|dialogo:Hola.|personaje:JUAN|dialogo:Chau.|escena:INT. PASILLO - DÍA", tipos(x));
+x = F.dePlanilla([["INT. CASA - DÍA"], ["Entra Rosa."]]);
+check("Excel de una columna: renglones como párrafos", tipos(x).join("|") === "escena:INT. CASA - DÍA|accion:Entra Rosa.", tipos(x));
+const hoja = F.elegirHoja([{ nombre: "Vacía", filas: [] }, { nombre: "Notas", filas: [["hola"]] }, { nombre: "Guion", filas: [["Personaje", "Diálogo"], ["A", "b"]] }]);
+check("Excel con varias hojas: elige la que tiene títulos de guion", hoja.nombre === "Guion", hoja.nombre);
+check("lo leído de Word/Excel pagina y se guarda en Fountain", F.paginar(w).paginas.length === 1 && /MOZO\n\(seco\)\nCerramos\./.test(F.aFountain(w)), F.aFountain(w));
 
 /* 7 y 8: PDF (asíncrono) y storyboard */
 (async () => {
