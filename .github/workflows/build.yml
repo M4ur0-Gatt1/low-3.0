@@ -2,9 +2,13 @@ name: build
 
 # Al pushear un tag vX.Y.Z compila LOW para Windows, macOS y Linux
 # y sube los artefactos al release de GitHub.
+# En un pull request a main corren sólo las pruebas (quality): no se crea
+# release ni se compila nada.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
@@ -24,7 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          # En un pull request, el código del PR (vacío = el ref del evento).
+          ref: ${{ github.event_name != 'pull_request' && env.RELEASE_TAG || '' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -350,6 +355,8 @@ jobs:
 
   release:
     needs: quality
+    # windows, macos y linux dependen de release: en un PR se saltean también.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
