@@ -66,6 +66,15 @@ async function main() {
     for (let i = 0; i < 40 && !(await ev(`(()=>{ const e = document.getElementById("recMovPend"); return !!(e && e.getBoundingClientRect().width); })()`)); i++) await wait(250);
     assert.ok(await ev(`(()=>{ const e = document.getElementById("recMovPend"); return !!(e && e.getBoundingClientRect().width); })()`), "la ventana no ofrece «ida y vuelta (péndulo)»");
   };
+  /* «Generar» trabaja de a 8 cuadros y deja pintar la pantalla: se espera
+     su aviso final, no un tiempo fijo (con la máquina cargada no alcanzaba) */
+  const esperarGenerado = async () => {
+    for (let i = 0; i < 120; i++) {
+      if (await ev(`["#dzStatus", "#sbHint"].some((q) => /Ctrl\\+Z lo saca/.test((document.querySelector(q) || {}).textContent || ""))`)) return;
+      await wait(250);
+    }
+    throw Error("«Generar» no terminó en 30 s");
+  };
   const deshacer = async () => {
     await ev('(()=>{ const a = document.activeElement; if (a && a.blur) a.blur(); return 1; })()');
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
@@ -127,7 +136,7 @@ async function main() {
     await ev(`(()=>{ const v = document.getElementById("recVaiv"); v.value = "2"; v.dispatchEvent(new Event("change")); return 1; })()`); await wait(200);
     const desc = await ev(`document.getElementById("recDesc").textContent`);
     assert.ok(/ida y vuelta: 24 cuadros/.test(desc), "la ventana no dice cuántos cuadros da el vaivén: " + JSON.stringify(desc));
-    await clicEn(await centro(`document.getElementById("recGo")`)); await wait(1200);
+    await ev(`(dzSetStatus(""), 1)`); await clicEn(await centro(`document.getElementById("recGo")`)); await esperarGenerado();
     const lejos = [], numeros = [];
     for (let f = 1; f <= 24; f++) {
       const p = await pelotaEn(f), m = marcas[VAIVEN[(f - 1) % 12]].p;
@@ -147,7 +156,7 @@ async function main() {
     await abrirVentana();
     await clicEn(await centro(`document.getElementById("recMovPend")`));
     await clicEn(await centro(`document.getElementById("recGirar")`));
-    await clicEn(await centro(`document.getElementById("recGo")`)); await wait(1200);
+    await ev(`(dzSetStatus(""), 1)`); await clicEn(await centro(`document.getElementById("recGo")`)); await esperarGenerado();
     const g = [];
     for (const f of [1, 4, 7, 10]) g.push((await pelotaEn(f)).giro);
     // de 130° a 50°: abajo (90°) giró −40°, en la otra punta −80°, y a la vuelta igual que a la ida

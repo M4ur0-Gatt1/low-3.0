@@ -63,6 +63,17 @@
    arco y el último termina quieto en el medio. Con «que gire», gira con la
    tangente: un péndulo colgado de un clavo se inclina solo.
 
+   v3.70 — rebote con aplastar y estirar (pedido de Mauro, 19-dic-2026,
+   después del péndulo: «rebote con squash»). La carta del rebote clásico:
+   se dibuja el recorrido del CENTRO de la pelota con sus botes, y LOW busca
+   los CONTACTOS (los puntos más bajos del trazo, donde baja y vuelve a
+   subir). En el cuadro de cada contacto la pelota se APLASTA contra el piso
+   (apoyada en su parte de abajo, conservando el volumen); en el cuadro de
+   antes y el de después se ESTIRA en el sentido en que viaja. Con marcas,
+   cada marca es un cuadro y el contacto es la marca más cercana a cada bote.
+   Sin marcas, el espaciado es el de un tiro: avance horizontal parejo (lento
+   arriba, rápido abajo) y cada contacto cae justo en un cuadro.
+
    CÓMO SE LEE LA REFERENCIA. El dibujo se arma en una hoja oculta del mismo
    tamaño y se mide con la geometría de SVG, con sus transformaciones. El
    trazo más largo es el recorrido; los cortos que lo cruzan, las marcas.
@@ -249,6 +260,87 @@
     return out;
   }
 
+  /* ── rebote ────────────────────────────────────────────────────────────── */
+  /** Los contactos con el piso: distancias sobre el recorrido de sus puntos
+   *  MÁS BAJOS (y grande hacia abajo en la hoja) donde el trazo baja y vuelve
+   *  a subir al menos un poco (lo que tiembla la mano no cuenta). */
+  function contactos(ref) {
+    const P = ref.P, n = P.length;
+    if (n < 3) return [];
+    const ys = P.map((q) => q[1]), rango = Math.max(...ys) - Math.min(...ys);
+    const umbral = Math.max(12, rango * 0.04);
+    const cand = [];
+    for (let i = 1; i < n - 1; i++) {
+      if (!(ys[i] >= ys[i - 1] && ys[i] > ys[i + 1])) continue;
+      let j = i; while (j > 0 && ys[j - 1] === ys[i]) j--;     // un piso plano: su medio
+      cand.push(Math.round((i + j) / 2));
+    }
+    const out = [];
+    cand.forEach((i, k) => {
+      const a = k ? cand[k - 1] : 0, b = k < cand.length - 1 ? cand[k + 1] : n - 1;
+      let minI = Infinity, minD = Infinity;
+      for (let q = a; q <= i; q++) minI = Math.min(minI, ys[q]);
+      for (let q = i; q <= b; q++) minD = Math.min(minD, ys[q]);
+      if (ys[i] - minI >= umbral && ys[i] - minD >= umbral) out.push(ref.s[i]);
+    });
+    return out;
+  }
+  /** Sin marcas: avance horizontal parejo entre bote y bote (el espaciado de
+   *  un tiro), `cuadros` en total, y cada contacto justo en un cuadro. */
+  function tiro(ref, inicio, opciones) {
+    const sentido = opciones.invertir ? -1 : 1, fin = sentido > 0 ? ref.total : 0;
+    const cs = contactos(ref).filter((c) => (c - inicio) * sentido > 1 && (fin - c) * sentido > 1);
+    if (sentido < 0) cs.reverse();
+    const bordes = [inicio, ...cs, fin];
+    const xDe = (d) => enElCamino(ref, d).x;
+    const anchos = bordes.slice(1).map((b, j) => Math.abs(xDe(b) - xDe(bordes[j])) || Math.abs(b - bordes[j]) * 1e-3);
+    const W = anchos.reduce((a, b) => a + b, 0) || 1;
+    const intervalos = Math.max(bordes.length - 1, Math.round(opciones.cuadros || 24) - 1);
+    const out = [];
+    for (let j = 0; j < bordes.length - 1; j++) {
+      const a = bordes[j], b = bordes[j + 1], xa = xDe(a), xb = xDe(b);
+      const m = Math.max(1, Math.round(intervalos * anchos[j] / W));
+      for (let k = 0; k < m; k++) out.push(dDeX(ref, a, b, xa + (xb - xa) * k / m));
+    }
+    out.push(fin);
+    return out;
+  }
+  /** La distancia entre `a` y `b` donde el recorrido pasa por la x pedida
+   *  (si el tramo no avanza parejo en x, repartida por largo). */
+  function dDeX(ref, a, b, x) {
+    const pasos = 60, xa = enElCamino(ref, a).x, xb = enElCamino(ref, b).x;
+    if (Math.abs(xb - xa) < 1e-6) return a;
+    const f = (x - xa) / (xb - xa);
+    let prev = a, fPrev = 0;
+    for (let k = 1; k <= pasos; k++) {
+      const d = a + (b - a) * k / pasos, fk = (enElCamino(ref, d).x - xa) / (xb - xa);
+      if (fk >= f) return fk === fPrev ? d : prev + (d - prev) * (f - fPrev) / (fk - fPrev);
+      prev = d; fPrev = fk;
+    }
+    return a + (b - a) * f;
+  }
+  /** Qué le pasa a cada cuadro en un rebote: {tipo: "aplastar"|"estirar", ang}
+   *  o null. El contacto es el cuadro más cercano a cada bote (si está cerca);
+   *  el de antes y el de después se estiran en el sentido del viaje. */
+  function deformaciones(ref, lista) {
+    const out = lista.map(() => null), cs = contactos(ref);
+    const pos = lista.map((d) => enElCamino(ref, d));
+    for (const c of cs) {
+      let k = -1, mejor = Infinity;
+      lista.forEach((d, i) => { const dd = Math.abs(d - c); if (dd < mejor) { mejor = dd; k = i; } });
+      if (k < 0) continue;
+      const vecino = Math.min(k > 0 ? Math.abs(lista[k] - lista[k - 1]) : Infinity, k < lista.length - 1 ? Math.abs(lista[k + 1] - lista[k]) : Infinity);
+      if (mejor > Math.max(6, (Number.isFinite(vecino) ? vecino : ref.total) * 0.5)) continue;
+      out[k] = { tipo: "aplastar", ang: 0 };
+      for (const j of [k - 1, k + 1]) {
+        if (j < 0 || j >= lista.length || out[j]) continue;
+        const a = pos[Math.max(0, j - 1)], b = pos[Math.min(lista.length - 1, j + 1)];
+        out[j] = { tipo: "estirar", ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI };
+      }
+    }
+    return out;
+  }
+
   /** Las distancias, en orden, donde va lo elegido en cada cuadro. */
   function paradas(ref, inicio, opciones) {
     const { total, cerrado } = ref;
@@ -261,6 +353,7 @@
       for (let k = 0; k < n; k++) ms.push(total * (1 - Math.cos(Math.PI * k / (n - 1))) / 2);
       return vaiven(ms, inicio, opciones);
     }
+    if (opciones.movimiento === "rebote" && ref.marcas.length < 2) return tiro(ref, inicio, opciones);
     const rel = (d) => { const r = (d - inicio) * sentido; return cerrado ? ((r % total) + total) % total : r; };
     if (ref.marcas.length >= 2) {
       // se arranca en la marca MÁS CERCANA (adelante o atrás: un objeto al
@@ -385,6 +478,8 @@
     const tam = escalasDe(ref, lista, opciones, doc.scene);
     if (tam.error) return { error: tam.error };
     const escalas = tam.escalas;
+    const rebote = opciones.movimiento === "rebote" ? deformaciones(ref, lista) : lista.map(() => null);
+    const fuerza = Math.max(0.05, Math.min(0.7, (Number(opciones.aplastar) || 30) / 100));
     /* EL RECORRIDO LLEVA AL OBJETO, como un peg de Toon Boom: en cada cuadro
        se corre lo mismo que se corre el recorrido desde la primera parada, y
        conserva su distancia al trazo. Antes se ponía el CENTRO del objeto
@@ -394,6 +489,13 @@
     const q0 = enElCamino(ref, lista[0]), a0 = q0.a;
     // con «que gire», todo gira alrededor del punto del recorrido (la distancia al trazo gira con la curva)
     const locales = els.map((el) => aLocal(el, q0.x, q0.y));
+    // el rebote se aplasta contra el piso: alrededor de la parte de ABAJO de lo
+    // elegido (todo junto); se estira alrededor de su centro
+    const abajo = (() => { let x0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const el of els) { const r = el.getBoundingClientRect(); x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+      const p = global.dzToUser((x0 + x1) / 2, y1); return [p.x, p.y]; })();
+    const piso = els.map((el) => aLocal(el, abajo[0], abajo[1]));
+    const medio = els.map((el) => aLocal(el, ox, oy));
     const ids = els.map(marcarIdentidad);
     const huellas = els.map(huella);
     // dónde vive cada uno: su plano de arte (Línea / Color), para ponerlo en el mismo lugar en otro cuadro
@@ -446,6 +548,16 @@
           e2.setAttribute("transform", (tr ? tr + " " : "") + "translate(" + lx.toFixed(2) + " " + ly.toFixed(2) + ") scale(" + esc.toFixed(4) +
             ") translate(" + (-lx).toFixed(2) + " " + (-ly).toFixed(2) + ")");
         }
+        // el rebote: aplastar en el contacto, estirar antes y después (volumen parejo)
+        const def = rebote[k];
+        if (def) {
+          const largo = def.tipo === "aplastar" ? 1 - fuerza : 1 + fuerza * 0.6;
+          const [px, py] = def.tipo === "aplastar" ? piso[i] : medio[i];
+          const sx = def.tipo === "aplastar" ? 1 / largo : largo, sy = def.tipo === "aplastar" ? largo : 1 / largo;
+          const tr = e2.getAttribute("transform") || "";
+          e2.setAttribute("transform", (tr ? tr + " " : "") + "translate(" + px.toFixed(2) + " " + py.toFixed(2) + ") rotate(" + def.ang.toFixed(2) +
+            ") scale(" + sx.toFixed(4) + " " + sy.toFixed(4) + ") rotate(" + (-def.ang).toFixed(2) + ") translate(" + (-px).toFixed(2) + " " + (-py).toFixed(2) + ")");
+        }
       }
       contenidos.push(tmp.innerHTML);
     }
@@ -471,6 +583,7 @@
     if (typeof global.dzCanvasSet === "function") global.dzCanvasSet(dw ? dw.content : "");
     doc.emit("cells"); doc.emit("frame");
     return { cuadros: contenidos.length, desde: F, hasta: F + contenidos.length - 1, juntos: els.length, sumado: sumar,
+      contactos: rebote.filter((r) => r && r.tipo === "aplastar").length,
       tamFinal: escalas[escalas.length - 1], tamModo: opciones.tam || "no" };
   }
 
@@ -529,6 +642,8 @@
           <span class="dz-hint">Recorrido</span><select id="recCamino" class="langsel"></select></div>
         <div class="dz-style-row" style="flex-wrap:wrap"><span class="dz-hint">Movimiento</span>
           <label class="dz-hint"><input type="radio" name="recMov" id="recMovUna" checked> una vez</label>
+          <label class="dz-hint" title="Dibujá el recorrido del CENTRO de la pelota con sus botes: en cada punto más bajo se aplasta contra el piso, y el cuadro de antes y el de después se estira hacia donde viaja"><input type="radio" name="recMov" id="recMovRebote"> rebote (aplasta al tocar el piso)</label>
+          <span id="recReboteOpc" hidden><span class="dz-hint">aplastar</span> <input type="number" id="recAplastar" class="dz-win" value="30" min="5" max="70" style="width:56px"> <span class="dz-hint">%</span></span>
           <label class="dz-hint" title="Va y viene entre las dos puntas del recorrido, por las mismas marcas, sin repetir el cuadro de cada punta. Cada vaivén es ida y vuelta: se puede repetir en loop"><input type="radio" name="recMov" id="recMovPend"> ida y vuelta (péndulo)</label>
           <span id="recPendOpc" hidden><span class="dz-hint">vaivenes</span> <input type="number" id="recVaiv" class="dz-win" value="1" min="1" max="50" style="width:56px">
           <label class="dz-hint" title="Cada vaivén llega menos lejos del centro del arco, y al final queda quieto abajo"><input type="checkbox" id="recApagar"> que se vaya apagando</label></span></div>
@@ -571,9 +686,16 @@
         $q("#recSinMarcas").hidden = n >= 2;
         const pend = $q("#recMovPend").checked;
         $q("#recPendOpc").hidden = !pend;
-        $q("#recNLbl").textContent = pend ? "Cuadros por ida" : "Cuadros";
-        $q("#recCurvaLbl").hidden = $q("#recEase").hidden = pend;
-        $q("#recEaseLbl").hidden = !pend;
+        const rebota = $q("#recMovRebote").checked;
+        $q("#recReboteOpc").hidden = !rebota;
+        $q("#recNLbl").textContent = pend ? "Cuadros por ida" : rebota ? "Cuadros en total" : "Cuadros";
+        $q("#recCurvaLbl").hidden = $q("#recEase").hidden = pend || rebota;
+        $q("#recEaseLbl").hidden = !(pend || rebota);
+        $q("#recEaseLbl").textContent = rebota ? "espaciado de un tiro: lento arriba, rápido abajo, y cada bote en un cuadro" : "espaciado de péndulo: lento en las puntas, rápido en el medio";
+        if (rebota) {
+          const nc = contactos(r).length;
+          $q("#recDesc").textContent += " · rebote: " + (nc ? nc + (nc === 1 ? " bote" : " botes") + " contra el piso" : "no encontré botes (el trazo no baja y vuelve a subir)");
+        }
         if (pend) {
           const lista = paradas(r, proyectar(r, cx0, cy0).d, leerOpciones());
           $q("#recDesc").textContent += " · ida y vuelta: " + lista.length + " cuadros desde el " + F + (leerOpciones().apagar ? ", apagándose hasta quedar quieto" : ", listos para repetir en loop");
@@ -583,7 +705,7 @@
         modo: $q("#recInsertar").checked ? "insertar" : $q("#recReemplazar").checked ? "reemplazar" : "sumar",
         cuadros: +$q("#recN").value || 12, curva: $q("#recEase").value,
         tam: $q("#recTamPersp").checked ? "perspectiva" : $q("#recTamFinal").checked ? "final" : "no", tamFinal: +$q("#recTamPct").value || 100,
-        movimiento: $q("#recMovPend").checked ? "pendulo" : "una", vaivenes: +$q("#recVaiv").value || 1, apagar: $q("#recApagar").checked ? 35 : 0 });
+        movimiento: $q("#recMovPend").checked ? "pendulo" : $q("#recMovRebote").checked ? "rebote" : "una", aplastar: +$q("#recAplastar").value || 30, vaivenes: +$q("#recVaiv").value || 1, apagar: $q("#recApagar").checked ? 35 : 0 });
       // tamaño: con perspectiva en la escena arranca «según la perspectiva»; sin ella, «igual» (y la opción apagada)
       const hayPerspectiva = !!horizonteDe(doc.scene);
       $q(hayPerspectiva ? "#recTamPersp" : "#recTamNo").checked = true;
@@ -599,7 +721,7 @@
           : "· de 100 % a " + Math.round(t.escalas[t.escalas.length - 1] * 100) + " % en " + t.escalas.length + " cuadros";
       };
       ["#recTamPersp", "#recTamFinal", "#recTamNo", "#recInv", "#recN", "#recEase"].forEach((s) => $q(s).addEventListener("change", infoTam));
-      ["#recMovUna", "#recMovPend", "#recVaiv", "#recApagar", "#recInv", "#recN"].forEach((s) => $q(s).addEventListener("change", () => { pintar(); infoTam(); }));
+      ["#recMovUna", "#recMovPend", "#recMovRebote", "#recAplastar", "#recVaiv", "#recApagar", "#recInv", "#recN"].forEach((s) => $q(s).addEventListener("change", () => { pintar(); infoTam(); }));
       $q("#recTamPct").addEventListener("input", () => { $q("#recTamFinal").checked = true; infoTam(); });
       $q("#recCapa").onchange = () => { llenarCaminos(); pintar(); infoTam(); };
       $q("#recCamino").onchange = () => { pintar(); infoTam(); };
@@ -615,7 +737,7 @@
         try { r = await generar(ref, els, op); } catch (e) { r = { error: String(e && e.message || e) }; }
         if (r.error) return explicar("No se pudo seguir el recorrido", r.error);
         avisar("🛤 " + r.cuadros + " cuadros por el recorrido (" + r.desde + "–" + r.hasta + ")" + (r.juntos > 1 ? " · " + r.juntos + " elementos juntos" : "") +
-          (op.movimiento === "pendulo" ? " · ida y vuelta" : "") + (r.sumado ? " · sumado a lo que ya había" : "") +
+          (op.movimiento === "pendulo" ? " · ida y vuelta" : "") + (op.movimiento === "rebote" ? " · " + r.contactos + " botes aplastados" : "") + (r.sumado ? " · sumado a lo que ya había" : "") +
           (r.tamModo !== "no" ? " · tamaño " + (r.tamModo === "perspectiva" ? "por la perspectiva" : "a mano") + ": de 100 % a " + Math.round(r.tamFinal * 100) + " %" : "") +
           " · Ctrl+Z lo saca");
       };
@@ -635,6 +757,6 @@
   global.dzRecorrido = abrir;
   global.LOW = global.LOW || {};
   global.LOW.animation = global.LOW.animation || {};
-  global.LOW.animation.recorrido = { leerReferencia, leerContenido, medirCapa, paradas, vaiven, enElCamino, proyectar, generar, abrir,
+  global.LOW.animation.recorrido = { leerReferencia, leerContenido, medirCapa, paradas, vaiven, contactos, deformaciones, tiro, enElCamino, proyectar, generar, abrir,
     horizonteDe, escalasPorHorizonte, escalasHastaFinal, escalasDe };
 })(window);
