@@ -9,7 +9,24 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+# Los pedazos que salieron de app.js (CAMINO_ESTABILIDAD §3.2) siguen contando
+# como app.js: los contratos miran lo que hace el programa, no en qué archivo
+# está. Cada pedazo dejó en app.js una línea «// TÍTULO: ui/app/x.js» donde
+# estaba; acá se vuelve a poner en ese lugar, así el orden es el de siempre y
+# `function_body(a, b)` sigue encontrando la función que venía después.
+_MARCA = re.compile(r"^// .*: (ui/app/[a-z0-9-]+\.js)$")
+_usados, _lineas = set(), []
+for _linea in (ROOT / "ui" / "app.js").read_text(encoding="utf-8").split("\n"):
+    _m = _MARCA.match(_linea)
+    if _m and (ROOT / _m.group(1)).is_file():
+        _usados.add(_m.group(1))
+        _lineas.append((ROOT / _m.group(1)).read_text(encoding="utf-8"))
+    else:
+        _lineas.append(_linea)
+APP = "\n".join(_lineas)
+for _pedazo in sorted((ROOT / "ui" / "app").glob("*.js")):   # uno sin marca, al final
+    if "ui/app/" + _pedazo.name not in _usados:
+        APP += "\n" + _pedazo.read_text(encoding="utf-8")
 # Extraidos de app.js en v4.16.0 (§12 AHORA·7). Los contratos apuntan a donde
 # vive el codigo, no a donde vivia: cuando el panel de equipo y los arcos se
 # movieron, esta prueba lo noto — que es exactamente para lo que esta.
@@ -67,7 +84,8 @@ rig_pivot = function_body("dzRigBuildPivotDrag", "dzRigCommitPreview")
 rig_ik = function_body("dzRigIKDrag", "dzRigOverlayRender")
 rig_deformer = function_body("dzRigDeformadorDrag", "dzDeformadorCurvaDe")
 rig_readiness = function_body("dzRigReadinessStatus", "dzRigPanelSync")
-mocap_open = function_body("dzMocapOpen", "dzDocumentMayDiscard")
+_VIDEO = (ROOT / "ui" / "app" / "video-referencia.js").read_text(encoding="utf-8")
+mocap_open = _VIDEO[_VIDEO.index("function dzMocapOpen("):]   # la última del archivo (antes la seguía dzDocumentMayDiscard en app.js)
 mocap_reset = function_body("dzMocapResetSession", "dzMocapSync")
 vector_tx = APP[APP.index("const DZ_VECTOR_ATTRS"):APP.index("function dzVectorElementAt")]
 inflator = function_body("dzInflatorDown", "dzInflatorMove") + function_body("dzInflatorMove", "dzInflatorUp") + function_body("dzInflatorUp", "dzVectorPrefs")
@@ -171,7 +189,8 @@ require('decision === "discard"' in APP and 'dzQuiereRecuperar' not in APP,
 require("dzModalDismiss" in function_body("dzConfirmModal", "dzNotice"),
         "cerrar un modal con Escape vuelve a dejar su promesa colgada para siempre")
 
-fin_trazo = function_body("_drawFinish", "_drawCommit") if "function _drawCommit(" in APP else APP[APP.index("function _drawFinish("):APP.index("function _drawFinish(") + 2500]
+# desde §3.1 (circuito del trazo) la tinta final vive en _drawCommit, que sigue a _drawFinish
+fin_trazo = function_body("_drawCommit", "dzDrawRaw") if "function _drawCommit(" in APP else APP[APP.index("function _drawFinish("):APP.index("function _drawFinish(") + 2500]
 require("dzStyleTagInkAsFill(ribbon)" in fin_trazo and 'dzStyleTag(ribbon, "paint")' not in APP,
         "el pincel volvio a etiquetarse como Relleno: dibuja blanco sobre blanco")
 require("ATTR.paint" in function_body("dzStyleTagInkAsFill", "dzStyleTag"),

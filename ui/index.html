@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="design/studio-polish.css?v=3.70.0">
 <link rel="stylesheet" href="design/session-recorder.css?v=3.70.0">
 <link rel="stylesheet" href="design/produccion.css?v=3.70.0">
+<link rel="stylesheet" href="design/guion-tecnico.css?v=3.70.0">
+<link rel="stylesheet" href="design/editor-guion.css?v=3.70.0">
 <link rel="stylesheet" href="design/mcp.css?v=3.70.0">
 <link rel="stylesheet" href="design/editor-ia.css?v=3.70.0">
   <link rel="stylesheet" href="design/grupos-capas.css?v=3.70.0">
@@ -442,6 +444,8 @@
       <hr>
       <span data-act="produccion" title="La guía de trabajo de la obra: etapas y pasos para ir tildando, guardada en el documento">Planilla de producción…</span>
       <span data-act="storyboard">Storyboard y generador de tomas</span>
+      <span data-act="editor-guion" title="Escribir el guion con el formato de cine: encabezados, acción, personajes y diálogos; abre y guarda Fountain y FDX, exporta PDF y lo pasa al storyboard">Editor de guion…</span>
+      <span data-act="guion-tecnico" title="Subís el guion (texto, Word o PDF) y arma el guion técnico y un panel de storyboard por plano, con las páginas en PDF">Del guion al storyboard…</span>
       <span data-act="colab">Equipo — trabajar con otros en vivo</span>
       <hr>
       <span data-act="win-viewer">Mesa de dibujo en otra pantalla</span>
@@ -1337,6 +1341,8 @@
 <script src="storyboard/storyboarder-import.js?v=3.70.0"></script>
 <script src="storyboard/stage-view.js?v=3.70.0"></script>
 <script src="storyboard/board-view.js?v=3.70.0"></script>
+<script src="storyboard/guion-tecnico.js?v=3.70.0"></script>
+<script src="guion/formato-guion.js?v=3.70.0"></script>
 <script src="animation/model-tests.js?v=3.70.0"></script>
 <script src="animation/xsheet.js?v=3.70.0"></script>
 <script src="animation/playback.js?v=3.70.0"></script>
@@ -1379,7 +1385,39 @@
 <script src="ai/chat-flow.js?v=3.70.0"></script>
 <!-- dzCanvasInner ANTES de app.js: el arranque (dzWsInit → dzDocInit) la usa y, cargada después, a veces todavía no existía («dzCanvasInner is not defined», puerta 3.11.1) -->
 <script src="animation/canvas-content.js?v=3.70.0"></script>
+<script src="drawing/circuito-trazo.js?v=3.70.0"></script>
+<script src="drawing/guia-shift.js?v=3.70.0"></script>
 <script src="app.js?v=3.70.0"></script>
+<script src="app/panel-ia.js?v=3.70.0"></script>
+<script src="app/herramientas-edicion.js?v=3.70.0"></script>
+<script src="app/herramientas-esculpir.js?v=3.70.0"></script>
+<script src="app/intercalado.js?v=3.70.0"></script>
+<script src="app/exportar-animacion.js?v=3.70.0"></script>
+<script src="app/camara.js?v=3.70.0"></script>
+<script src="app/exportar-premiere.js?v=3.70.0"></script>
+<script src="app/principios-animacion.js?v=3.70.0"></script>
+<script src="app/rig-alambre.js?v=3.70.0"></script>
+<script src="app/arcos.js?v=3.70.0"></script>
+<script src="app/tramo-y-portapapeles.js?v=3.70.0"></script>
+<script src="app/deformador.js?v=3.70.0"></script>
+<script src="app/sustitucion-dibujos.js?v=3.70.0"></script>
+<script src="app/editor-curvas.js?v=3.70.0"></script>
+<script src="app/diorama.js?v=3.70.0"></script>
+<script src="app/menus-y-ventana.js?v=3.70.0"></script>
+<script src="app/barra-estado-y-opciones.js?v=3.70.0"></script>
+<script src="app/xsheet.js?v=3.70.0"></script>
+<script src="app/lipsync-y-diales.js?v=3.70.0"></script>
+<script src="app/rig-vista.js?v=3.70.0"></script>
+<script src="app/personaje-ejemplo.js?v=3.70.0"></script>
+<script src="app/actuacion.js?v=3.70.0"></script>
+<script src="app/paneles-separados.js?v=3.70.0"></script>
+<script src="app/espacio-3d.js?v=3.70.0"></script>
+<script src="app/capas.js?v=3.70.0"></script>
+<script src="app/paneles-acoplados.js?v=3.70.0"></script>
+<script src="app/video-referencia.js?v=3.70.0"></script>
+<script src="app/papel-cebolla.js?v=3.70.0"></script>
+<script src="app/workspaces.js?v=3.70.0"></script>
+<script src="app/guias-alineacion.js?v=3.70.0"></script>
 <script src="drawing/perspectiva.js?v=3.70.0"></script>
 <script src="drawing/seleccion-opciones.js?v=3.70.0"></script>
 <script src="drawing/seleccion-grupo.js?v=3.70.0"></script>
@@ -1468,6 +1506,8 @@
 <script src="workspace/mesa-sola.js?v=3.70.0"></script>
 <script src="animation/capa-menu.js?v=3.70.0"></script>
 <script src="panels/produccion.js?v=3.70.0"></script>
+<script src="panels/guion-panel.js?v=3.70.0"></script>
+<script src="guion/editor-guion.js?v=3.70.0"></script>
 <script src="core/mcp-herramientas.js?v=3.70.0"></script>
 <script src="core/editor-ia.js?v=3.70.0"></script>
 <script src="core/abrir-pendientes.js?v=3.70.0"></script>

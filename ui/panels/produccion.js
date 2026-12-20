@@ -32,6 +32,8 @@
   const DESTINOS = {
     "3d": { titulo: "Abrir el estudio 3D", abrir: () => global.openL3d && global.openL3d() },
     "menu:storyboard": { titulo: "Abrir el storyboard" },
+    "menu:editor-guion": { titulo: "Abrir el editor de guion", abrir: () => global.LOW && global.LOW.editorGuion && global.LOW.editorGuion.abrir() },
+    "menu:guion-tecnico": { titulo: "Del guion al guion técnico y al storyboard", abrir: () => global.LOW && global.LOW.guionPanel && global.LOW.guionPanel.abrir() },
     "menu:esqueleto": { titulo: "Abrir el esqueleto / cut-out" },
     "menu:camara": { titulo: "Abrir la cámara" },
     "menu:xsheet": { titulo: "Abrir la X-sheet" },
@@ -48,7 +50,8 @@
   const GUIA_CORTO = [
     { id: "pre", nombre: "Preproducción", pasos: [
       ["idea", "Idea y sinopsis"],
-      ["guion", "Guion"],
+      ["guion", "Guion", "menu:editor-guion"],
+      ["guion-tecnico", "Guion técnico", "menu:guion-tecnico"],
       ["personajes", "Diseño de personajes", "3d"],
       ["hojas", "Hoja de modelo y giro de cada personaje", "3d"],
       ["storyboard", "Storyboard", "menu:storyboard"],

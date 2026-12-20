@@ -45,7 +45,7 @@ def data_url(raw):
 
 
 def nombre_como_el_frontend(name):
-    """La regla del frontend, copiada de `dzExportPremiere` en ui/app.js.
+    """La regla del frontend, copiada de `dzExportPremiere` en ui/app/exportar-premiere.js.
 
     Si alguien cambia una de las dos y no la otra, esta prueba se cae: ese es
     justamente su trabajo.

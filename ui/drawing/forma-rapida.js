@@ -18,8 +18,9 @@
    empezó el trazo y en el mismo sentido, así el pincel afina donde uno
    esperaba. Ctrl+Z la saca entera (es el mismo paso que el trazo).
 
-   Se engancha en `_drawFinish` (app.js), por nombre: corre justo antes de
-   que el trazo se suavice y se convierta en tinta, y cambia sus puntos.
+   Se anota en la etapa «antes» del circuito del trazo (circuito-trazo.js):
+   corre justo antes de que el trazo se suavice y se convierta en tinta, y
+   cambia sus puntos.
 
    @module drawing/forma-rapida
    ══════════════════════════════════════════════════════════════════════════ */
@@ -153,43 +154,29 @@
      con Ramer-Douglas-Peucker) dejaba 18 de los 89 puntos de la elipse, y la
      curva rehecha con tan pocos quedaba con bultos — se veía «a mano» otra
      vez. Se lo saltea sólo mientras se termina una forma rápida. */
-  let sinRefinar = false;
-  function envolverRefinado() {
-    const orig = global.dzRefineStroke;
-    if (typeof orig !== "function" || orig.__formaRapida) return;
-    const f = function (pts) { return sinRefinar ? pts : orig.apply(this, arguments); };
-    Object.assign(f, orig);
-    f.__formaRapida = true;
-    global.dzRefineStroke = f;
-  }
-
-  function envolver() {
-    const orig = global._drawFinish;
-    if (typeof orig !== "function" || orig.__formaRapida) return false;
-    envolverRefinado();
-    const f = function () {
-      let hecho = null;
-      try { hecho = ajustarTrazo(typeof DRAW_TRACK !== "undefined" ? DRAW_TRACK : null, teclas()); }
-      catch (e) { console.warn("[forma rápida]", e); }
-      sinRefinar = !!hecho;
-      let r;
-      try { r = orig.apply(this, arguments); } finally { sinRefinar = false; }
+  function anotarEnElCircuito() {
+    const ct = global.LOW?.drawing?.circuitoTrazo;
+    if (!ct) return false;
+    // en el circuito del trazo (ui/drawing/circuito-trazo.js), sin envolver
+    // nada: primero de todos al soltar, así el enganche y la perspectiva
+    // trabajan sobre la forma ya ajustada (como antes)
+    ct.registrar("antes", "forma-rapida", (t) => {
+      if (ajustarTrazo(t, teclas())) t._sinRefinar = true;   // circuitoTrazo.refinar la deja como está
+    }, { prioridad: 0 });
+    ct.registrar("final", "forma-rapida", (t) => {
+      const hecho = t && t._sinRefinar && t.formaRapida;
       if (hecho && typeof global.dzSetStatus === "function") {
         global.dzSetStatus(hecho === "círculo" ? "◯ Círculo perfecto (Shift al soltar) · Alt al soltar deja la elipse · Ctrl+Z lo deshace"
           : hecho === "elipse" ? "⬭ Elipse ajustada (Alt al soltar) · Shift al soltar deja un círculo · Ctrl+Z lo deshace"
           : "╱ Recta (Shift al soltar un trazo abierto) · Ctrl+Z la deshace");
       }
-      return r;
-    };
-    Object.assign(f, orig);
-    f.__formaRapida = true;
-    global._drawFinish = f;
+    }, { prioridad: 20 });
     return true;
   }
 
   global.LOW = global.LOW || {};
   global.LOW.drawing = global.LOW.drawing || {};
   global.LOW.drawing.formaRapida = { ajustarTrazo, esLazo, ajuste, parejo };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", envolver, { once: true });
-  else envolver();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", anotarEnElCircuito, { once: true });
+  else anotarEnElCircuito();
 })(window);

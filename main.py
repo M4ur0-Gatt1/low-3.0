@@ -31,6 +31,7 @@ import webview
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Config, data_dir
 import fondos_archivo
+import guion_archivo
 from providers import get_provider, PROVIDERS, is_custom_provider
 from providers.media_gateway import generate as generate_media
 from code_runner.agent_plan import TOOL as PLAN_TOOL, validate as validate_plan
@@ -1871,6 +1872,81 @@ class Api:
         if not r:
             return {"cancel": True}
         return s._read_storyboarder(r[0] if isinstance(r, (list, tuple)) else r)
+
+    # ── del guion al guion técnico y al storyboard (guion_archivo.py) ────
+    def abrir_guion(s):
+        """Elegir el guion: texto, Fountain, Word, OpenDocument o PDF."""
+        if not s._window:
+            return {"error": "sin ventana"}
+        try:
+            r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                             directory=s.ws or "", file_types=guion_archivo.TIPOS)
+        except Exception as e:
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        return guion_archivo.leer(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def guion_tecnico(s, texto, opciones=None):
+        """El guion técnico armado por el proveedor de IA activo."""
+        if not s.prov:
+            return {"error": "No hay proveedor de IA activo: configurá una API key"}
+        return guion_archivo.pedir_guion_tecnico(s.prov, texto, opciones or {})
+
+    # ── el editor de guiones (ui/guion; guion_archivo.py) ────────────────
+    # Sólo se escribe en un guion que se abrió o se eligió en el diálogo de
+    # Guardar: la interfaz no puede pisar cualquier ruta del disco.
+    def _rutas_guion(s):
+        if not hasattr(s, "_guiones_permitidos"):
+            s._guiones_permitidos = set()
+        return s._guiones_permitidos
+
+    def editor_guion_abrir(s):
+        """Elegir un guion para el editor: Fountain, FDX o texto."""
+        if not s._window:
+            return {"error": "sin ventana"}
+        try:
+            r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                             directory=s.ws or "", file_types=guion_archivo.TIPOS_EDITOR)
+        except Exception as e:
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        ruta = r[0] if isinstance(r, (list, tuple)) else r
+        out = guion_archivo.leer_editor(ruta)
+        if "texto" in out:
+            s._rutas_guion().add(str(Path(ruta).resolve()))
+        return out
+
+    def editor_guion_guardar(s, ruta, texto, nombre="guion.fountain"):
+        """Guardar el guion: en la ruta que se abrió (Ctrl+S) o, si no, donde
+        se elija. `nombre` trae la extensión del formato (.fountain o .fdx)."""
+        destino = None
+        if ruta:
+            try:
+                r = str(Path(ruta).resolve())
+            except OSError:
+                r = ""
+            if r in s._rutas_guion() and Path(r).suffix.lower() == Path(nombre or "").suffix.lower():
+                destino = r
+        if not destino:
+            if not s._window:
+                return {"error": "sin ventana"}
+            ext = Path(nombre or "").suffix.lower()
+            tipo = guion_archivo.TIPO_GUARDAR.get(ext)
+            try:
+                r = s._window.create_file_dialog(webview.SAVE_DIALOG, directory=s.ws or "",
+                                                 save_filename=Path(nombre or "guion.fountain").name,
+                                                 file_types=(tipo,) if tipo else ())
+            except Exception as e:
+                return {"error": str(e)}
+            if not r:
+                return {"cancel": True}
+            destino = guion_archivo.con_extension(r[0] if isinstance(r, (list, tuple)) else str(r), nombre)
+        out = guion_archivo.escribir_editor(destino, texto)
+        if "path" in out:
+            s._rutas_guion().add(str(Path(out["path"]).resolve()))
+        return out
 
     # ── editor PDF (ui/pdf): el puente sólo lee y escribe bytes ──────────
     # Todo lo del PDF (dibujar, editar, anotar) pasa en la interfaz con pdf.js

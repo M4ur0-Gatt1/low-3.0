@@ -41,10 +41,19 @@ async function main() {
   };
   // Cuenta los cuadros que de verdad llegaron a pantalla: el frame del
   // documento leído en cada repintado del navegador, no los eventos «frame».
+  // Y cuenta también los REPINTADOS (`ticks`): con la máquina cargada el
+  // navegador mismo pinta menos de 24 veces por segundo y ningún reproductor
+  // puede mostrar más cuadros que repintados hubo. Por eso el piso es
+  // «casi todos los cuadros, o casi un cuadro nuevo por repintado si la
+  // máquina no da para más» (fase 2: fallaba con carga y pasaba sola). El
+  // defecto que se cuida sigue saltando: con el reloj viejo, cada vuelta era
+  // trabajo + 41,7 ms y entre cuadro y cuadro había dos o tres repintados
+  // repitiendo el mismo, o sea muchos menos cuadros que repintados.
+  const piso = (ideal, r) => Math.min(ideal, Math.floor(r.ticks * 0.85));
   const reproducir = async (ms) => {
-    await ev(`(()=>{DZ.playback.stop();DZ.doc.goTo(1);window.__vistos=new Set();window.__imagenes=[];window.__corre=true;
+    await ev(`(()=>{DZ.playback.stop();DZ.doc.goTo(1);window.__vistos=new Set();window.__imagenes=[];window.__ticks=0;window.__corre=true;
       const R=LOW.animation.reproduccionFluida;
-      const loop=()=>{if(!window.__corre)return;window.__vistos.add(DZ.doc.frame);
+      const loop=()=>{if(!window.__corre)return;if(DZ.playback.playing){window.__ticks++;window.__vistos.add(DZ.doc.frame);}
         if(R.estado.mostrado!=null)window.__imagenes.push([R.estado.mostrado,DZ.doc.frame]);requestAnimationFrame(loop);};
       requestAnimationFrame(loop);})()`);
     await wait(300);
@@ -52,7 +61,7 @@ async function main() {
     await wait(ms);
     await clic(`document.querySelector('#tlPlay')`, "botón de pausa");
     await wait(250);
-    return ev(`(()=>{window.__corre=false;return {pintados:window.__vistos.size,imagenes:window.__imagenes.length,
+    return ev(`(()=>{window.__corre=false;return {pintados:window.__vistos.size,ticks:window.__ticks,imagenes:window.__imagenes.length,
       malas:window.__imagenes.filter(([a,b])=>a!==b).length,playing:DZ.playback.playing};})()`);
   };
   try {
@@ -86,14 +95,14 @@ async function main() {
     await ev("LOW.animation.reproduccionFluida.activa=false");
     const sin = await reproducir(2000);
     assert.equal(sin.playing, false, "la pausa no paró");
-    assert.ok(sin.pintados >= 42, "la reproducción se corta: se pintaron " + sin.pintados + " de 48 cuadros en 2 s");
+    assert.ok(sin.pintados >= piso(42, sin), "la reproducción se corta: se pintaron " + sin.pintados + " de 48 cuadros en 2 s: " + JSON.stringify(sin));
 
     // 2. con los cuadros pre-renderizados
     await ev(`(async()=>{const R=LOW.animation.reproduccionFluida;R.activa=true;await R.preparar();while(R.estado.preparando)await new Promise(r=>setTimeout(r,100));})()`);
     assert.equal(await ev("LOW.animation.reproduccionFluida.estado.cache.size"), 48, "no se prepararon los 48 cuadros");
     const con = await reproducir(2000);
-    assert.ok(con.pintados >= 44, "con los cuadros listos igual se corta: " + con.pintados + " de 48");
-    assert.ok(con.imagenes > 20, "reproduciendo no se mostró la imagen pre-renderizada: " + JSON.stringify(con));
+    assert.ok(con.pintados >= piso(44, con), "con los cuadros listos igual se corta: " + con.pintados + " de 48: " + JSON.stringify(con));
+    assert.ok(con.imagenes > Math.min(20, con.ticks / 2), "reproduciendo no se mostró la imagen pre-renderizada: " + JSON.stringify(con));
     assert.equal(con.malas, 0, "la imagen mostrada no era la del cuadro que tocaba: " + JSON.stringify(con));
     // la imagen es la del cuadro: el círculo rojo está donde va en ese cuadro.
     // Se muestra ANTES el cuadro 30: en v3.29.1 cada imagen se pintaba encima de la

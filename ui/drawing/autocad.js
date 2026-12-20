@@ -292,25 +292,19 @@
         marca(ultimo);
       });
     }, true);
-    // el arranque del trazo a mano: el primer punto, exacto en el enganche
-    const empezar = global._drawBeginTrack;
-    if (typeof empezar === "function" && !empezar.__autocad) {
-      const f = function (e) {
-        const t = empezar.apply(this, arguments);
-        if (t && gesto && gesto.r && Math.abs(e.clientX - gesto.x) < 0.5) {
+    // en el circuito del trazo (ui/drawing/circuito-trazo.js), sin envolver nada
+    const ct = global.LOW?.drawing?.circuitoTrazo;
+    if (ct) {
+      // el arranque del trazo a mano: el primer punto, exacto en el enganche
+      ct.registrar("inicio", "autocad", (t, e) => {
+        if (t && e && gesto && gesto.r && Math.abs(e.clientX - gesto.x) < 0.5) {
           const r = gesto.r, p0 = t.pts[0];
           p0[0] = r.x; p0[1] = r.y; t.startX = r.x; t.startY = r.y;
           t.stabilizer?.reset?.(); t._refentInicio = r;
         }
-        return t;
-      };
-      f.__autocad = true; global._drawBeginTrack = f;
-    }
-    // el final del trazo a mano: el último punto, exacto en el enganche
-    const terminar = global._drawFinish;
-    if (typeof terminar === "function" && !terminar.__autocad) {
-      const f = function () {
-        const t = trazoActual();
+      }, { prioridad: 10 });
+      // el final del trazo a mano: el último punto, exacto en el enganche
+      ct.registrar("antes", "autocad", (t) => {
         if (t && refentActivo() && t.pts?.length >= 2 && ultimaPos) {
           const r = buscar(ultimaPos.x, ultimaPos.y, { excluir: excluirDelTrazo(), desde: [t.startX, t.startY] });
           if (r) {
@@ -321,9 +315,7 @@
           }
         }
         marca(null);
-        return terminar.apply(this, arguments);
-      };
-      f.__autocad = true; global._drawFinish = f;
+      }, { prioridad: 20 });
     }
     // (las formas: el punto de arranque cuenta para la perpendicular del final)
     const fd = global.dzFormaDown;

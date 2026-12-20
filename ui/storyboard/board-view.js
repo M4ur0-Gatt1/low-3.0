@@ -208,6 +208,14 @@
         web.dataset.sb = "storyboarder-web";
         web.classList.add("sb2-aliado");
       }
+      const guion = global.LOW && global.LOW.guionPanel, gt = storyboard.guionTecnico;
+      if (guion && gt) {
+        // del guion a los paneles (panels/guion-panel.js) y los paneles a páginas
+        boton("Desde un guion…", "Subís el guion (texto, Word o PDF): arma el guion técnico y un panel por plano", () => guion.abrir()).dataset.sb = "guion";
+        const paginas = boton("Páginas PDF", "Las páginas del storyboard: seis planos por hoja con su descripción, y el dibujo si ya lo tiene", () =>
+          guion.exportarPaginas(gt.panelesDelDocumento(this.doc.scene), this.doc.scene.name || "storyboard"));
+        paginas.disabled = !boards.length; paginas.dataset.sb = "paginas";
+      }
       boton("+ Antes", "Insertar un panel antes del elegido", () => {
         const at = boards.findIndex((b) => b.id === this.selectedId);
         nuevoPanel(at < 0 ? 0 : at);

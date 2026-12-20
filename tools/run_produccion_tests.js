@@ -82,8 +82,9 @@ const paso = (sc, id) => sc.produccion && sc.produccion.etapas.flatMap((e) => e.
   check("en curso, nota y quién sobreviven", paso(sc2, "storyboard").estado === "en-curso" && paso(sc2, "storyboard").nota === "Faltan las escenas 3 y 4" && paso(sc2, "storyboard").quien === "Mauro");
   const propio = sc2.produccion.etapas.find((e) => e.id === "prod").pasos.at(-1);
   check("un paso propio sobrevive", propio && propio.texto === "Revisar con el equipo" && /^propio-\d+$/.test(propio.id));
+  // 24 de la guía (con el paso «Guion técnico» del editor de guiones) + el propio
   const a = P.avance(doc.scene.produccion.etapas);
-  check("el avance cuenta hechos y en curso", a.hechos === 1 && a.enCurso === 1 && a.total === 24 && a.porciento === 4, JSON.stringify(a));
+  check("el avance cuenta hechos y en curso", a.hechos === 1 && a.enCurso === 1 && a.total === 25 && a.porciento === 4, JSON.stringify(a));
   doc.history.undo(); doc.history.undo(); doc.history.undo(); doc.history.undo();
   check("Ctrl+Z deshace paso por paso (el storyboard vuelve a pendiente)", paso(doc.scene, "storyboard").estado === "pendiente" && !paso(doc.scene, "storyboard").nota);
   check("y lo de antes sigue (el guion hecho)", paso(doc.scene, "guion").estado === "hecho");

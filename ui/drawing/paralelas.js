@@ -22,8 +22,8 @@
    - En el lado de adentro de una curva cerrada, la línea desplazada haría un
      rulo (retrocede): esos puntos se sacan.
 
-   Se engancha a los pasos del trazo de app.js (_drawBeginTrack, _drawAddPoint,
-   _drawFinish, _drawCancel): app.js está en el techo de su presupuesto.
+   Se anota en el circuito del trazo (ui/drawing/circuito-trazo.js): inicio,
+   punto, vivo, soltar y cancelar. No envuelve ninguna función de app.js.
 
    @module drawing/paralelas
    ══════════════════════════════════════════════════════════════════════════ */
@@ -175,7 +175,7 @@
     p.lados.forEach((t, k) => {
       t.pts = L[k];
       if (t.mode === "pencil") { if (t.pts.length >= 2) t.el.setAttribute("d", global.dzSmoothPath(t.pts)); return; }
-      const vivo = global.dzPincelVivo && t.pts.length >= 2 && vivoOriginal && vivoOriginal(t);
+      const vivo = typeof global.dzPincelVivo === "function" && t.pts.length >= 2 && global.dzPincelVivo(t);
       if (!vivo && t.pts.length >= 2) {
         if (t.el.tagName.toLowerCase() !== "path") {
           const pth = doc.createElementNS(NS, "path");
@@ -188,59 +188,31 @@
     });
   }
 
-  let vivoOriginal = null;
   function enganchar() {
     const d = D();
     if (d) { try { const v = Number(almacen()?.getItem(CLAVE_MM)); if (v > 0) d.paralelasMm = v; } catch (_) { /* sin almacenamiento */ } }
-    // la vista en vivo del pincel: el eje no se pinta (sus lados sí)
-    const vo = global.dzPincelVivo;
-    if (typeof vo === "function" && !vo.__paralelas) {
-      vivoOriginal = vo;
-      const f = function (track) { if (track && track._paralelas) return true; return vo.apply(this, arguments); };
-      f.__paralelas = true; global.dzPincelVivo = f;
-    }
-    const empezar = global._drawBeginTrack;
-    if (typeof empezar === "function" && !empezar.__paralelas) {
-      const f = function (e, svg) {
-        const track = empezar.apply(this, arguments);
-        try {
-          if (track && activo() && (track.mode === "pencil" || track.mode === "brush") && track.el?.parentNode) {
-            track.el.setAttribute("visibility", "hidden");
-            track._paralelas = { lados: [lado(track), lado(track)], cuadro: 0 };
-          }
-        } catch (err) { console.warn("[paralelas]", err); }
-        return track;
-      };
-      f.__paralelas = true; global._drawBeginTrack = f;
-    }
-    const agregar = global._drawAddPoint;
-    if (typeof agregar === "function" && !agregar.__paralelas) {
-      const f = function (track) {
-        const r = agregar.apply(this, arguments);
+    // en el circuito del trazo (ui/drawing/circuito-trazo.js), sin envolver nada
+    const ct = global.LOW?.drawing?.circuitoTrazo;
+    if (ct) {
+      ct.registrar("inicio", "paralelas", (track) => {
+        if (track && activo() && (track.mode === "pencil" || track.mode === "brush") && track.el?.parentNode) {
+          track.el.setAttribute("visibility", "hidden");
+          track._paralelas = { lados: [lado(track), lado(track)], cuadro: 0 };
+        }
+      }, { prioridad: 20 });
+      // un repintado por cuadro de pantalla, no uno por muestra
+      ct.registrar("punto", "paralelas", (track) => {
         const p = track && track._paralelas;
-        // un repintado por cuadro de pantalla, no uno por muestra
         if (p && !p.cuadro) p.cuadro = requestAnimationFrame(() => pintarLados(track));
-        return r;
-      };
-      f.__paralelas = true; global._drawAddPoint = f;
-    }
-    const cancelar = global._drawCancel;
-    if (typeof cancelar === "function" && !cancelar.__paralelas) {
-      const f = function () {
-        const t = typeof DRAW_TRACK !== "undefined" ? DRAW_TRACK : null;
-        if (t && t._paralelas) quitarLados(t);
-        return cancelar.apply(this, arguments);
-      };
-      f.__paralelas = true; global._drawCancel = f;
-    }
-    const terminar = global._drawFinish;
-    if (typeof terminar === "function" && !terminar.__paralelas) {
-      const f = function () {
-        const t = typeof DRAW_TRACK !== "undefined" ? DRAW_TRACK : null;
-        if (!t || !t._paralelas) return terminar.apply(this, arguments);
+      }, { prioridad: 20 });
+      // la vista en vivo del pincel: el eje no se pinta (sus lados sí)
+      ct.registrar("vivo", "paralelas", (track) => !!(track && track._paralelas), { prioridad: 10 });
+      ct.registrar("soltar", "paralelas", (t) => {
+        if (!t || !t._paralelas) return false;
         try { terminarParalelas(t); } catch (err) { console.warn("[paralelas]", err); quitarLados(t); t.el?.remove(); }
-      };
-      f.__paralelas = true; global._drawFinish = f;
+        return true;
+      }, { prioridad: 10 });
+      ct.registrar("cancelar", "paralelas", (t) => { if (t && t._paralelas) quitarLados(t); }, { prioridad: 20 });
     }
     // el botón junto al espejo
     const b = doc.querySelector("#dzParalelas");
@@ -263,13 +235,9 @@
 
   /** Al soltar: las dos líneas finales, como las haría el trazo de siempre. */
   function terminarParalelas(t) {
-    DRAW_TRACK = null;   // eslint-disable-line no-global-assign -- el track de app.js
-    global.dzPincelVivoFin?.(t);
-    if (typeof DZPointerController !== "undefined" && DZPointerController && t.gestureToken != null && !DZPointerController.finish(t.gestureToken, t.pid)) {
-      quitarLados(t); t.el?.remove(); global._hideGuideLine?.(); return;
-    }
+    // app.js ya sacó el trazo (DRAW_TRACK), cerró la vista en vivo y el gesto
     if (t.pts.length < 2) { quitarLados(t); t.el?.remove(); return; }
-    const L = desplazar(global.dzRefineStroke(t.pts), sepEnDibujo());
+    const L = desplazar(global.LOW.drawing.circuitoTrazo.refinar(t), sepEnDibujo());
     quitarLados(t);
     if (!L) { t.el?.remove(); return; }
     const d = D(), color = d.drawColor || "#F0450E", hechos = [];

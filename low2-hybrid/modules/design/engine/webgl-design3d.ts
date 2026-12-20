@@ -42,6 +42,11 @@ import { lowStore, type LowStore } from '../../../store/low-store';
 import { LOW_CYAN } from '../theme';
 import { Academia3D, ponerPoseClasica, CUERPOS_CLASICOS } from './academia3d';
 import type { BrushSettings, GizmoMode, Layer, SurfaceType, ToolType } from '../../../types/design-types';
+import { metodosTomas, type MetodosTomas } from './motor-tomas';
+import { metodosTerreno, type MetodosTerreno } from './motor-terreno';
+import { metodosTaller, type MetodosTaller } from './motor-taller';
+import { posando, itemPersonaje, nombreVista, type PincelTaller } from './motor-taller';
+export type { PincelTaller };
 
 export type Theme = 'light' | 'dark';
 export type ViewName = 'persp' | 'front' | 'back' | 'top' | 'bottom' | 'left' | 'right';
@@ -52,7 +57,7 @@ interface SurfaceObj {
   mesh: THREE.Mesh;
 }
 
-interface StrokeRecord {
+export interface StrokeRecord {
   id: string;
   object: THREE.Object3D; // grupo (trazo) o malla (guía)
   points: THREE.Vector3[];
@@ -116,48 +121,14 @@ interface StrokeRecord {
 }
 
 /** Dónde estaba cada hueso con trazos pegados (y cada trazo) antes de un cambio. */
-type FotoHuesos = Map<StrokeRecord, { hueso: THREE.Bone; b0: THREE.Matrix4; m0: THREE.Matrix4 }>;
-/** POSAR y ANIMAR agarran el cuerpo igual (en Animar, cada pose queda como clave). */
-const posando = (m: ModoTaller | undefined): boolean => m === 'posar' || m === 'animar';
-/** El pincel de escultura del taller. */
-export interface PincelTaller {
-  tipo: PincelEscultura; radio: number; fuerza: number; simetria: boolean; dureza: number;
-  /** la curva de caída (las de Blender) */
-  caida: CaidaPincel;
-  /** sólo las caras que miran a la cámara (no atraviesa lo fino) */
-  soloFrente: boolean;
-  /** la cuerda del estabilizador, en píxeles (0: sin estabilizar) */
-  estabilizador: number;
-  /** cada cuánto un toque, en fracciones del radio */
-  espaciado: number;
-  /** la presión de la lapicera cambia el tamaño (además de la fuerza) */
-  presionTamano: boolean;
-}
-const PINCEL_TALLER: PincelTaller = { tipo: 'dibujar', radio: 0.05, fuerza: 0.5, simetria: true, dureza: 0, caida: 'suave', soloFrente: true, estabilizador: 0, espaciado: 0.15, presionTamano: false };
-const TIPOS_PINCEL: PincelEscultura[] = ['dibujar', 'arcilla', 'capa', 'inflar', 'desinflar', 'surco', 'pellizcar', 'suavizar', 'aplanar', 'raspar', 'tirar', 'gancho', 'empujar', 'mascara'];
-function pincelValido(x: Partial<PincelTaller>, d: PincelTaller = PINCEL_TALLER): PincelTaller {
-  const num = (v: unknown, def: number, a: number, b: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : def);
-  return {
-    tipo: TIPOS_PINCEL.includes(x.tipo as PincelEscultura) ? x.tipo as PincelEscultura : d.tipo,
-    radio: num(x.radio, d.radio, 0.002, 0.6), fuerza: num(x.fuerza, d.fuerza, 0.02, 1), dureza: num(x.dureza, d.dureza, 0, 0.95),
-    simetria: typeof x.simetria === 'boolean' ? x.simetria : d.simetria,
-    caida: CAIDAS.some((c) => c.id === x.caida) ? x.caida as CaidaPincel : d.caida,
-    soloFrente: typeof x.soloFrente === 'boolean' ? x.soloFrente : d.soloFrente,
-    estabilizador: num(x.estabilizador, d.estabilizador, 0, 150), espaciado: num(x.espaciado, d.espaciado, 0.05, 0.6),
-    presionTamano: typeof x.presionTamano === 'boolean' ? x.presionTamano : d.presionTamano,
-  };
-}
-function pincelGuardado(): PincelTaller {
-  try { const s = localStorage.getItem('low3d:pincel-escultura'); if (s) return pincelValido(JSON.parse(s)); } catch { /* sin almacenamiento */ }
-  return { ...PINCEL_TALLER };
-}
+export type FotoHuesos = Map<StrokeRecord, { hueso: THREE.Bone; b0: THREE.Matrix4; m0: THREE.Matrix4 }>;
 
 interface Command {
   undo: () => void;
   redo: () => void;
 }
 
-interface HitInfo {
+export interface HitInfo {
   point: THREE.Vector3;
   normal: THREE.Vector3;
   noSupport?: boolean;
@@ -257,20 +228,20 @@ const ORTHO_SIZE = 4;
 const NS = 'http://www.w3.org/2000/svg';
 
 export class WebGLDesign3D {
-  private renderer!: THREE.WebGLRenderer;
-  private scene!: THREE.Scene;
-  private perspCamera!: THREE.PerspectiveCamera;
-  private camera!: THREE.Camera & { position: THREE.Vector3 }; // cámara activa
-  private controls!: OrbitControls;
-  private raycaster = new THREE.Raycaster();
-  private pointer = new THREE.Vector2();
+  renderer!: THREE.WebGLRenderer;
+  scene!: THREE.Scene;
+  perspCamera!: THREE.PerspectiveCamera;
+  camera!: THREE.Camera & { position: THREE.Vector3 }; // cámara activa
+  controls!: OrbitControls;
+  raycaster = new THREE.Raycaster();
+  pointer = new THREE.Vector2();
 
   private surfacesGroup!: THREE.Group;
   private guidesGroup!: THREE.Group;
   /** CAJAS (v3.29.3): andamio para armar edificios y habitaciones. Van en su
    *  propio grupo, no en strokesGroup: así «Mandar al 2D» y la Toma —que sólo
    *  dejan visible strokesGroup— no las sacan al layout. */
-  private boxesGroup!: THREE.Group;
+  boxesGroup!: THREE.Group;
   /** El gesto de la herramienta Caja: primero la base (arrastre), después la
    *  altura (mover el mouse) y un clic la confirma. Esc la cancela. */
   /** EL PAVIMENTADOR (R): los vértices ya marcados (x, z) y a qué calle se
@@ -285,11 +256,11 @@ export class WebGLDesign3D {
   })();
   private cajaGesto: { fase: 'base' | 'altura'; obj: THREE.Group; origen: THREE.Vector3; u: THREE.Vector3; v: THREE.Vector3;
     arriba: THREE.Vector3; q: THREE.Quaternion; plano: THREE.Plane; du: number; dv: number; alto: number ; enTerreno?: boolean } | null = null;
-  private strokesGroup!: THREE.Group;
+  strokesGroup!: THREE.Group;
   private grid!: PisoInfinito;
 
   private surfaces: SurfaceObj[] = [];
-  private strokes: StrokeRecord[] = [];
+  strokes: StrokeRecord[] = [];
   // varias guías pueden coexistir (crear una nueva ya NO borra las
   // anteriores) — `activeGuide` es la más reciente, usada como fallback de
   // plano infinito en resolveHit; cualquiera se borra individualmente con la
@@ -301,7 +272,7 @@ export class WebGLDesign3D {
   // se puede mover y deformar sin código nuevo de arrastre. Mutuamente
   // excluyente con `selected` (elegir una cosa deselecciona la otra).
   private selectedGuide: { id: string; mesh: THREE.Mesh } | null = null;
-  private selected = new Set<StrokeRecord>();
+  selected = new Set<StrokeRecord>();
   // ── rig temporal para transformar VARIOS objetos con un solo gizmo ──
   // Three no sabe transformar una selección: el gizmo se adjunta a UN objeto.
   // El truco es un Group vacío en el centro de la selección al que se le
@@ -316,7 +287,7 @@ export class WebGLDesign3D {
 
   private fallbackPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 
-  private view: ViewName = 'persp';
+  view: ViewName = 'persp';
   private orthoSize = ORTHO_SIZE;
 
   // dibujo libre ("en el aire"): en vez de proyectar sobre una guía/
@@ -342,7 +313,7 @@ export class WebGLDesign3D {
   private static readonly LIQUIFY_STRENGTH = 0.18;
 
   // interacción
-  private mode: 'idle' | 'draw' | 'move' | 'lasso' | 'point-drag' | 'pivot-drag' | 'liquify-drag' | 'joystick' | 'taller' = 'idle';
+  mode: 'idle' | 'draw' | 'move' | 'lasso' | 'point-drag' | 'pivot-drag' | 'liquify-drag' | 'joystick' | 'taller' = 'idle';
   private current: {
     points: THREE.Vector3[];
     pressures: number[];
@@ -413,11 +384,11 @@ export class WebGLDesign3D {
   private showAxes = false;
   private vpEl!: SVGSVGElement;
   // perspectiva para layouts de fondo (engine/perspectiva3d.ts)
-  private persp3d = new Perspectiva3D();
-  private perspAjustes: Perspectiva3DAjustes = { ...AJUSTES_INICIALES };
-  private toma: Toma3D = tomaValida(TOMA_INICIAL);
+  persp3d = new Perspectiva3D();
+  perspAjustes: Perspectiva3DAjustes = { ...AJUSTES_INICIALES };
+  toma: Toma3D = tomaValida(TOMA_INICIAL);
   private aspecto2D = 16 / 9;
-  private perspFirma = '';
+  perspFirma = '';
 
   // edición de nodos (herramienta 'select'): un trazo a la vez, sus puntos de
   // control se muestran como esferitas arrastrables en 3D.
@@ -476,25 +447,25 @@ export class WebGLDesign3D {
   private smoothed: THREE.Vector3 | null = null;
   /** Puntero dueño del trazo; filtra mouse sintético, borrador y contactos
    *  auxiliares que algunas tabletas emiten durante el mismo gesto. */
-  private activePointerId: number | null = null;
+  activePointerId: number | null = null;
 
   // historia
-  private undoStack: Command[] = [];
-  private redoStack: Command[] = [];
+  undoStack: Command[] = [];
+  redoStack: Command[] = [];
 
-  private canvas!: HTMLCanvasElement;
+  canvas!: HTMLCanvasElement;
   private container!: HTMLElement;
   private cursorEl!: HTMLDivElement;
   private colorCursor = '#333';
   private ro?: ResizeObserver;
   private raf = 0;
   private unsub?: () => void;
-  private seq = 0;
+  seq = 0;
   private disposed = false;
 
-  private tool: ToolType = 'pencil';
+  tool: ToolType = 'pencil';
   private brush: BrushSettings = { color: '#22252e', size: 12, opacity: 1, hardness: 0.8, pressureSensitivity: 0.6, stabilization: 0.35 };
-  private mirror = { x: false, y: false, z: false };
+  mirror = { x: false, y: false, z: false };
   private theme: Theme = 'light';
   private lastSurfaceKey = '';
   private selectedSurface: SurfaceObj | null = null; // superficie agarrada con el gizmo
@@ -1000,7 +971,7 @@ export class WebGLDesign3D {
    *  (un relleno que escribe profundidad pero no color, si el fondo es
    *  transparente). Los trazos quedan como son: ya son línea. Los personajes
    *  articulados se dibujan como siempre (sus bordes no seguirían la piel). */
-  private conLineArt<T>(transparente: boolean, fn: () => T): T {
+  conLineArt<T>(transparente: boolean, fn: () => T): T {
     const mallas: THREE.Mesh[] = [];
     for (const r of this.strokes) {
       if (!r.object.visible || r.personajeDatos) continue;
@@ -1026,7 +997,7 @@ export class WebGLDesign3D {
     }
   }
 
-  private conCajasLisas<T>(fn: () => T): T {
+  conCajasLisas<T>(fn: () => T): T {
     const antes: [THREE.Mesh | THREE.LineSegments, THREE.Material][] = [];
     this.boxesGroup.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -1153,181 +1124,7 @@ export class WebGLDesign3D {
     }
     return planos.length ? { planos, width: W, height: H, accion: +accion.toFixed(2) } : null;
   }
-
-  // ---------------------------------------------------------------- tomas (cámara animada)
-  getToma(): Toma3D { return tomaValida(this.toma); }
-  setToma(c: Partial<Pick<Toma3D, 'nombre' | 'cuadros'>>): Toma3D {
-    this.toma = tomaValida({ ...this.toma, ...c });
-    return this.getToma();
-  }
-  /** El lente de la cámara de perspectiva (el del layout si está prendido). */
-  private lenteActual(): number {
-    if (this.perspAjustes.activa) return this.perspAjustes.lente;
-    const fovV = THREE.MathUtils.degToRad(this.perspCamera.fov);
-    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * (this.perspCamera.aspect || 16 / 9));
-    return Math.round(36 / (2 * Math.tan(fovH / 2)));
-  }
-  /** Clave en ese cuadro con la cámara como se ve ahora. Sólo en perspectiva. */
-  tomaPonerClave(cuadro: number): Toma3D | null {
-    if (this.view !== 'persp') return null;
-    const pos = this.perspCamera.position.toArray() as V3, mira = this.controls.target.toArray() as V3;
-    const antes = this.toma;
-    this.toma = ponerClave(this.toma, { cuadro, pos, mira, lente: this.lenteActual() });
-    const despues = this.toma;
-    this.pushCmd({ undo: () => { this.toma = antes; this.avisarToma(); }, redo: () => { this.toma = despues; this.avisarToma(); } });
-    this.avisarToma();
-    return this.getToma();
-  }
-  tomaQuitarClave(cuadro: number): Toma3D {
-    const antes = this.toma;
-    this.toma = quitarClave(this.toma, cuadro);
-    const despues = this.toma;
-    if (antes.claves.length !== despues.claves.length)
-      this.pushCmd({ undo: () => { this.toma = antes; this.avisarToma(); }, redo: () => { this.toma = despues; this.avisarToma(); } });
-    this.avisarToma();
-    return this.getToma();
-  }
-  private avisarToma(): void { window.dispatchEvent(new Event('low3d:toma')); }
-  /** Lleva la cámara de perspectiva a ese cuadro de la toma. false si no hay claves. */
-  tomaIr(cuadro: number): boolean {
-    this.personajesEnCuadro(cuadro);
-    const c = camaraEn(this.toma, cuadro);
-    if (!c) return false;
-    if (this.view !== 'persp') this.setView('persp');
-    this.perspCamera.position.fromArray(c.pos);
-    this.controls.target.fromArray(c.mira);
-    this.perspCamera.lookAt(this.controls.target);
-    this.controls.update();
-    if (this.perspAjustes.activa && Math.abs(this.perspAjustes.lente - c.lente) > 0.01) {
-      this.perspAjustes = { ...this.perspAjustes, lente: c.lente };
-      this.perspFirma = '';
-      this.scheduleAutosave();
-      window.dispatchEvent(new Event('low3d:persp'));   // el panel Cámara muestra el lente de la clave
-    }
-    return true;
-  }
-  /** Los fondos de la toma: cada cuadro pedido renderizado del tamaño del
-   *  cuadro del 2D. JPG con papel blanco (lo más liviano) o PNG transparente.
-   *  Van lo dibujado y lo modelado; la cuadrícula, los ejes, las guías y el
-   *  control de transformar no. Las líneas del esquema de perspectiva, sólo si
-   *  se piden. Un solo renderizador para todos los cuadros. */
-  async tomaRender(cuadros: number[], W: number, H: number,
-    op: { formato: 'jpg' | 'png'; calidad?: number; lineas?: boolean; cajas?: boolean; lineArt?: boolean },
-    progreso?: (hechos: number, total: number) => void): Promise<{ cuadro: number; data: string }[]> {
-    if (!this.toma.claves.length || !(W > 0) || !(H > 0) || !cuadros.length) return [];
-    this.detachRig();
-    const tipo = op.formato === 'png' ? 'image/png' : 'image/jpeg';
-    const calidad = Math.max(0.5, Math.min(1, op.calidad ?? 0.9));
-    const cam = new THREE.PerspectiveCamera(45, W / H, this.perspCamera.near, this.perspCamera.far);
-    const r = new THREE.WebGLRenderer({ antialias: true, alpha: op.formato === 'png', preserveDrawingBuffer: true });
-    const antes = new Map<THREE.Object3D, boolean>();
-    for (const o of this.scene.children) {
-      antes.set(o, o.visible);
-      o.visible = o === this.strokesGroup || o === this.terrenoGroup || (o as THREE.Light).isLight === true || (!!op.lineas && o === this.persp3d.group)
-        || (!!op.cajas && o === this.boxesGroup);
-    }
-    const fondo = this.scene.background, niebla = this.scene.fog;
-    this.scene.background = null;
-    this.scene.fog = null;
-    const out: { cuadro: number; data: string }[] = [];
-    try {
-      r.setPixelRatio(1);
-      r.setSize(W, H, false);
-      r.outputColorSpace = this.renderer.outputColorSpace;
-      r.toneMapping = this.renderer.toneMapping;
-      r.toneMappingExposure = this.renderer.toneMappingExposure;
-      if (op.formato === 'png') r.setClearColor(0x000000, 0); else r.setClearColor(0xffffff, 1);
-      for (let i = 0; i < cuadros.length; i++) {
-        const c = camaraEn(this.toma, cuadros[i])!;
-        this.personajesEnCuadro(cuadros[i]);
-        cam.fov = fovRender(c.lente, W / H);
-        cam.position.fromArray(c.pos);
-        cam.up.set(0, 1, 0);
-        cam.lookAt(new THREE.Vector3().fromArray(c.mira));
-        cam.updateProjectionMatrix();
-        cam.updateMatrixWorld(true);
-        const pintar = () => (op.cajas ? this.conCajasLisas(() => r.render(this.scene, cam)) : r.render(this.scene, cam));
-        if (op.lineArt) this.conLineArt(op.formato === 'png', pintar); else pintar();
-        out.push({ cuadro: cuadros[i], data: r.domElement.toDataURL(tipo, calidad) });
-        progreso?.(i + 1, cuadros.length);
-        // que la interfaz respire entre cuadro y cuadro (y se vea el progreso)
-        if (i % 2 === 1) await new Promise((ok) => setTimeout(ok, 0));
-      }
-    } finally {
-      r.dispose();
-      r.forceContextLoss();
-      for (const [o, v] of antes) o.visible = v;
-      this.scene.background = fondo;
-      this.scene.fog = niebla;
-    }
-    return out;
-  }
-
-  /** El eje horizontal que más va «hacia atrás» desde la cámara (hacia su
-   *  punto de fuga): la dirección natural para repetir una calle de edificios. */
-  ejeHaciaAtras(): Eje {
-    const f = new THREE.Vector3(); (this.camera as THREE.Camera).getWorldDirection(f);
-    return Math.abs(f.x) > Math.abs(f.z) ? 'x' : 'z';
-  }
-
-  /** Cuánto mide lo elegido a lo largo de un eje (para sugerir la separación). */
-  largoSeleccion(eje: Eje): number {
-    this.detachRig();
-    const box = new THREE.Box3();
-    for (const r of this.selected) if (r.kind === 'stroke') box.expandByObject(r.object);
-    if (box.isEmpty()) return 0;
-    const s = box.getSize(new THREE.Vector3());
-    return eje === 'x' ? s.x : eje === 'y' ? s.y : s.z;
-  }
-
-  /** REPETIR HACIA LA FUGA: copias de lo elegido, corridas a lo largo de un eje
-   *  hacia donde mira la cámara (hacia su punto de fuga). Como son copias en el
-   *  espacio, cada una fuga exacto, y al «Mandar al 2D» llegan al layout.
-   *  Cada copia es un objeto entero (contorno, cara, volumen) con su geometría
-   *  propia; si lo elegido era un grupo, cada copia es su propio grupo. UN
-   *  paso de Ctrl+Z. Devuelve cuántos objetos creó. */
-  repetirHaciaLaFuga(eje: Eje, copias: number, separacion: number): number {
-    this.detachRig();
-    const recs = [...this.selected].filter((r) => r.kind === 'stroke');
-    copias = Math.max(0, Math.min(200, Math.round(copias)));
-    if (!recs.length || !copias || !(Math.abs(separacion) > 1e-6)) return 0;
-    const dir = new THREE.Vector3(eje === 'x' ? 1 : 0, eje === 'y' ? 1 : 0, eje === 'z' ? 1 : 0);
-    const f = new THREE.Vector3(); (this.camera as THREE.Camera).getWorldDirection(f);
-    if (f.dot(dir) < 0) dir.negate();                     // hacia atrás: hacia el punto de fuga que se ve
-    // sin resaltado de selección: si no, las copias nacen con el color de «elegido»
-    const elegidos = [...this.selected];
-    this.setSelection([]);
-    const creados: StrokeRecord[] = [];
-    const grupos = new Map<string, string>();
-    for (let k = 1; k <= copias; k++) {
-      for (const r of recs) {
-        const obj = r.object.clone(true);
-        obj.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (m.geometry) m.geometry = m.geometry.clone();
-          if (m.material) m.material = Array.isArray(m.material) ? m.material.map((x) => x.clone()) : (m.material as THREE.Material).clone();
-        });
-        obj.position.add(dir.clone().multiplyScalar(separacion * k));
-        let groupId: string | undefined;
-        if (r.groupId) {
-          const clave = r.groupId + '#' + k;
-          if (!grupos.has(clave)) grupos.set(clave, `grupo-${this.seq++}`);
-          groupId = grupos.get(clave);
-        }
-        const rec: StrokeRecord = { ...r, id: `stroke-${this.seq++}`, object: obj, points: r.points.map((p) => p.clone()),
-          pressures: [...r.pressures], brush: { ...r.brush }, groupId };
-        obj.userData = { ...obj.userData, strokeId: rec.id };
-        creados.push(rec);
-      }
-    }
-    for (const rec of creados) this.addStrokeRecord(rec);
-    this.setSelection(elegidos.filter((r) => this.strokes.includes(r)));
-    this.pushCmd({
-      undo: () => creados.forEach((r) => this.removeStrokeRecord(r)),
-      redo: () => creados.forEach((r) => this.addStrokeRecord(r)),
-    });
-    return creados.length;
-  }
+  // TOMAS (cámara animada): motor-tomas.ts
 
   // ---------------------------------------------------------------- vistas orto / persp
 
@@ -4024,264 +3821,18 @@ export class WebGLDesign3D {
   // Ver terreno3d.ts. Pinceles de relieve con el mouse; ríos y lagos con clics
   // (como las calles). Cada gesto es un paso de Ctrl+Z que guarda sólo el
   // rectángulo de la grilla que tocó, más la lista de aguas.
-  private terreno = new Terreno();
-  private aguas: Agua[] = [];
+  terreno = new Terreno();
+  aguas: Agua[] = [];
   /** el relieve y el agua: un grupo propio (no es dibujo: no se borra con la goma) */
-  private terrenoGroup = (() => { const g = new THREE.Group(); g.name = 'terreno'; return g; })();
-  private terrenoMalla: THREE.Mesh | null = null;
-  private pincelTerreno: PincelTerreno = { ...PINCEL_INICIAL };
-  private terrenoGesto: { antes: Float32Array; tocado: [number, number, number, number] | null; nivel: number; ultimo: THREE.Vector3; invertir: boolean } | null = null;
-  private anillo: THREE.Line | null = null;
-  private aguaGesto: { tipo: 'rio' | 'lago'; pts: THREE.Vector2[]; linea: THREE.Line } | null = null;
-  private aguaUltimoClic = { t: 0, x: 0, y: 0 };
-  private anchoRio = 6;
-
-  getPincelTerreno(): PincelTerreno { return { ...this.pincelTerreno }; }
-  setPincelTerreno(c: Partial<PincelTerreno>): void {
-    this.pincelTerreno = { ...this.pincelTerreno, ...c,
-      radio: Math.max(1, Math.min(60, Number(c.radio ?? this.pincelTerreno.radio))), fuerza: Math.max(0.05, Math.min(1, Number(c.fuerza ?? this.pincelTerreno.fuerza))) };
-    window.dispatchEvent(new Event('low3d:terreno'));
-  }
-  getAnchoRio(): number { return this.anchoRio; }
-  setAnchoRio(v: number): void { if (Number.isFinite(v)) this.anchoRio = Math.max(1, Math.min(40, v)); }
-  /** El relieve y el agua, para pruebas y paneles. */
-  terrenoInfo(): { plano: boolean; aguas: { tipo: string; puntos: number; nivel: number[] }[] } {
-    return { plano: this.terreno.plano(), aguas: this.aguas.map((a) => ({ tipo: a.tipo, puntos: a.pts.length, nivel: a.nivel.map((n) => Math.round(n * 100) / 100) })) };
-  }
-  alturaTerreno(x: number, z: number): number { return this.terreno.alturaEn(x, z); }
-
-  /** El punto del terreno bajo el cursor (sólo si hay relieve). */
-  private terrenoBajoRayo(): { point: THREE.Vector3; normal: THREE.Vector3; plane: THREE.Plane; kind: 'surface'; terreno: true } | null {
-    if (this.terreno.plano()) return null;
-    const r = this.raycaster.ray;
-    const p = this.terreno.rayo(r.origin.toArray() as [number, number, number], r.direction.toArray() as [number, number, number]);
-    // el AGUA: si el rayo toca un espejo de agua antes que el fondo, apoya ahí
-    // (un muelle, un bote, un reflejo dibujado sobre el lago)
-    const aguas = this.terrenoGroup.children.filter((o) => o.userData.agua);
-    if (aguas.length) {
-      const h = this.raycaster.intersectObjects(aguas, false)[0];
-      if (h && (!p || h.distance < r.origin.distanceTo(new THREE.Vector3(...p)))) {
-        const n = new THREE.Vector3(0, 1, 0);
-        return { point: h.point.clone(), normal: n, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.point), kind: 'surface', terreno: true };
-      }
-    }
-    if (!p) return null;
-    const point = new THREE.Vector3(...p), normal = new THREE.Vector3(...this.terreno.normalEn(p[0], p[2]));
-    return { point, normal, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point), kind: 'surface', terreno: true };
-  }
-  /** El punto del suelo (terreno o piso) bajo el cursor, para los pinceles. */
-  private sueloBajoCursor(): THREE.Vector3 | null {
-    this.raycaster.setFromCamera(this.pointer, this.camera as THREE.Camera);
-    const t = this.terrenoBajoRayo();
-    if (t) return t.point;
-    const ray = this.raycaster.ray;
-    if (ray.direction.y > -1e-4 || ray.origin.y <= 1e-4) return null;
-    const p = new THREE.Vector3();
-    if (!ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null;
-    return Math.abs(p.x) <= LADO_TERRENO / 2 && Math.abs(p.z) <= LADO_TERRENO / 2 ? p : null;
-  }
-
-  /** Los colores del paisaje (del kit): pasto, tierra, roca, nieve y agua. */
-  private paletaTerreno(): { pasto: number[]; tierra: number[]; roca: number[]; nieve: number[] } {
-    const c = (h: string) => { const k = new THREE.Color(h); return [k.r, k.g, k.b]; };
-    const e = this.estiloCalles;
-    return { pasto: c(e.pasto || '#7fa860'), tierra: c(e.tierra || '#9c8466'), roca: c(e.roca || '#8b8a86'), nieve: c(e.nieve || '#f4f6f8') };
-  }
-  /** Rearma la malla del relieve y el agua (entera: con sombreado plano no hay normales que recalcular). */
-  private rearmarTerreno(): void {
-    for (const o of [...this.terrenoGroup.children]) {
-      this.terrenoGroup.remove(o);
-      (o as THREE.Mesh).geometry?.dispose();
-      ((o as THREE.Mesh).material as THREE.Material)?.dispose();
-    }
-    this.terrenoMalla = null;
-    if (!this.terreno.plano()) {
-      const g = this.terreno.geometria(this.paletaTerreno());
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(g.pos, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(g.col, 3));
-      geo.setIndex(new THREE.BufferAttribute(g.idx, 1));
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0,
-        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-      m.frustumCulled = false;
-      m.raycast = () => undefined;                 // el terreno se toca con su propio rayo (terreno3d.rayo)
-      m.userData.terreno = true;
-      this.terrenoGroup.add(m);
-      this.terrenoMalla = m;
-    }
-    for (const a of this.aguas) { const w = this.mallaAgua(a); if (w) this.terrenoGroup.add(w); }
-  }
-  /** La superficie de agua: una cinta a lo largo del río o el espejo del lago. */
-  private mallaAgua(a: Agua): THREE.Mesh | null {
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(this.estiloCalles.agua || '#4f8fc0'), roughness: 0.25, metalness: 0.05,
-      transparent: true, opacity: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    let geo: THREE.BufferGeometry;
-    if (a.tipo === 'lago') {
-      if (a.pts.length < 3) return null;
-      geo = new THREE.ShapeGeometry(new THREE.Shape(a.pts.map(([x, z]) => new THREE.Vector2(x, -z))));
-      geo.rotateX(-Math.PI / 2);
-      geo.translate(0, a.nivel[0] ?? 0, 0);
-    } else {
-      const pts = a.pts.map(([x, z]) => new THREE.Vector2(x, z));
-      // la cinta: los dos bordes del eje corridos (los mismos de las calles)
-      const bordeI = correr(pts, a.ancho * 0.45), bordeD = correr(pts, -a.ancho * 0.45);
-      if (bordeI.length < 2 || bordeD.length < 2) return null;
-      const pos: number[] = [], idx: number[] = [];
-      for (let i = 0; i < pts.length; i++) {
-        const y = a.nivel[i] ?? a.nivel[a.nivel.length - 1] ?? 0;
-        pos.push(bordeI[i].x, y, bordeI[i].y, bordeD[i].x, y, bordeD[i].y);
-        if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
-      }
-      geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-    }
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat);
-    m.userData.agua = a.tipo;            // se toca (es superficie): ver terrenoBajoRayo
-    return m;
-  }
-
-  /** El anillo del pincel de terreno bajo el cursor. */
-  private anilloTerreno(): void {
-    const p = this.sueloBajoCursor();
-    if (!p) { this.quitarAnillo(); return; }
-    const r = this.pincelTerreno.radio, pts: THREE.Vector3[] = [];
-    for (let k = 0; k <= 48; k++) {
-      const a = (k / 48) * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
-      pts.push(new THREE.Vector3(x, this.terreno.alturaEn(x, z) + 0.08, z));
-    }
-    if (!this.anillo) {
-      this.anillo = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe0218a, depthTest: false, transparent: true }));
-      this.anillo.renderOrder = 10;
-      this.scene.add(this.anillo);
-    }
-    this.anillo.geometry.dispose();
-    this.anillo.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-  }
-  private quitarAnillo(): void {
-    if (!this.anillo) return;
-    this.scene.remove(this.anillo); this.anillo.geometry.dispose(); (this.anillo.material as THREE.Material).dispose();
-    this.anillo = null;
-  }
-
-  private terrenoEmpezar(e: PointerEvent): void {
-    const p = this.sueloBajoCursor();
-    if (!p) {
-      this.avisar(this.view === 'persp' || this.view === 'top' ? 'El terreno se modela sobre el piso (dentro de los 240 × 240 m del centro)'
-        : 'El terreno se modela en Perspectiva o desde Arriba');
-      return;
-    }
-    // Shift: al revés (levantar ⇄ hundir), como en los programas de paisaje
-    this.terrenoGesto = { antes: this.terreno.h.slice(), tocado: null, nivel: this.terreno.alturaEn(p.x, p.z), ultimo: p.clone(), invertir: e.shiftKey };
-    this.terrenoToque(p, 0.35);
-  }
-  private terrenoToque(p: THREE.Vector3, dt: number): void {
-    const g = this.terrenoGesto; if (!g) return;
-    const inv = g.invertir;
-    const modo = inv ? (this.pincelTerreno.modo === 'levantar' ? 'hundir' : this.pincelTerreno.modo === 'hundir' ? 'levantar' : this.pincelTerreno.modo) : this.pincelTerreno.modo;
-    const r = this.terreno.pincelar(p.x, p.z, { ...this.pincelTerreno, modo }, dt, g.nivel);
-    if (!r) return;
-    g.tocado = g.tocado ? [Math.min(g.tocado[0], r[0]), Math.min(g.tocado[1], r[1]), Math.max(g.tocado[2], r[2]), Math.max(g.tocado[3], r[3])] : r;
-    this.rearmarTerreno();
-  }
-  private terrenoMover(): void {
-    const g = this.terrenoGesto; if (!g) return;
-    const p = this.sueloBajoCursor();
-    if (!p) return;
-    const paso = Math.max(0.5, this.pincelTerreno.radio * 0.25);
-    const d = Math.hypot(p.x - g.ultimo.x, p.z - g.ultimo.z);
-    if (d < paso) return;
-    g.ultimo.copy(p);
-    this.terrenoToque(p, 0.25);
-    this.anilloTerreno();
-  }
-  private terrenoTerminar(): void {
-    const g = this.terrenoGesto; this.terrenoGesto = null;
-    if (!g || !g.tocado) return;
-    const [i0, j0, i1, j1] = g.tocado;
-    const despues = this.terreno.copiar(i0, j0, i1, j1);
-    const actual = this.terreno.h; this.terreno.h = g.antes;
-    const antes = this.terreno.copiar(i0, j0, i1, j1);
-    this.terreno.h = actual;
-    this.comandoTerreno(antes, despues, this.aguas, this.aguas);
-  }
-  /** Un paso de Ctrl+Z del paisaje: el rectángulo del relieve y la lista de aguas. */
-  private comandoTerreno(antes: Parche, despues: Parche, aguasAntes: Agua[], aguasDespues: Agua[]): void {
-    this.pushCmd({
-      undo: () => { this.terreno.pegar(antes); this.aguas = aguasAntes; this.rearmarTerreno(); },
-      redo: () => { this.terreno.pegar(despues); this.aguas = aguasDespues; this.rearmarTerreno(); },
-    });
-  }
-
-  /* ── ríos y lagos: clic a clic, como las calles ── */
-  private aguaClic(e: PointerEvent): void {
-    const ahora = performance.now(), u = this.aguaUltimoClic;
-    const doble = ahora - u.t < 400 && Math.hypot(e.clientX - u.x, e.clientY - u.y) < 6;
-    this.aguaUltimoClic = { t: doble ? 0 : ahora, x: e.clientX, y: e.clientY };
-    if (this.aguaGesto && doble) { this.aguaTerminar(); return; }
-    const p = this.sueloBajoCursor();
-    if (!p) { this.avisar('Los ríos y los lagos se marcan sobre el suelo (dentro de los 240 × 240 m del centro)'); return; }
-    const tipo = this.tool === 'lago' ? 'lago' : 'rio';
-    if (!this.aguaGesto || this.aguaGesto.tipo !== tipo) {
-      this.aguaCancelar();
-      const linea = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x2f7fd0, depthTest: false, transparent: true }));
-      linea.renderOrder = 10;
-      this.scene.add(linea);
-      this.aguaGesto = { tipo, pts: [], linea };
-      this.avisar(tipo === 'rio' ? 'Marcá el recorrido del río, de la naciente a la desembocadura · doble clic o Enter termina'
-        : 'Marcá el contorno del lago con clics · doble clic o Enter lo cierra');
-    }
-    const g = this.aguaGesto;
-    const q = new THREE.Vector2(p.x, p.z);
-    if (g.pts.length && q.distanceTo(g.pts[g.pts.length - 1]) < 0.5) return;
-    g.pts.push(q);
-    this.aguaVista();
-  }
-  private aguaVista(): void {
-    const g = this.aguaGesto; if (!g) return;
-    const pts = g.pts.slice();
-    const c = this.sueloBajoCursor();
-    if (c) pts.push(new THREE.Vector2(c.x, c.z));
-    if (g.tipo === 'lago' && pts.length > 2) pts.push(pts[0]);
-    g.linea.geometry.dispose();
-    g.linea.geometry = new THREE.BufferGeometry().setFromPoints(pts.map((q) => new THREE.Vector3(q.x, this.terreno.alturaEn(q.x, q.y) + 0.1, q.y)));
-  }
-  private aguaCancelar(): void {
-    const g = this.aguaGesto; if (!g) return;
-    this.aguaGesto = null;
-    this.scene.remove(g.linea); g.linea.geometry.dispose(); (g.linea.material as THREE.Material).dispose();
-  }
-  private aguaTerminar(): void {
-    const g = this.aguaGesto; if (!g) return;
-    const pts = g.pts.filter((q, i) => i === 0 || q.distanceTo(g.pts[i - 1]) > 0.5);
-    const tipo = g.tipo;
-    this.aguaCancelar();
-    if (pts.length < (tipo === 'lago' ? 3 : 2)) { this.avisar(tipo === 'lago' ? 'Un lago necesita al menos tres puntos de contorno' : 'Un río necesita al menos dos puntos'); return; }
-    const antesH = this.terreno.h.slice(), aguasAntes = this.aguas;
-    // un río se densifica (un punto cada ~2 m): el cauce y el agua siguen el terreno
-    const eje: [number, number][] = [];
-    if (tipo === 'rio') {
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i], b = pts[i + 1], n = Math.max(1, Math.ceil(a.distanceTo(b) / 2));
-        for (let k = 0; k < n; k++) eje.push([a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n]);
-      }
-      eje.push([pts[pts.length - 1].x, pts[pts.length - 1].y]);
-    } else for (const q of pts) eje.push([q.x, q.y]);
-    const nivel = tipo === 'rio' ? this.terreno.cavarRio(eje, this.anchoRio, Math.max(0.8, this.anchoRio * 0.25)) : [this.terreno.cavarLago(eje, 3)];
-    const agua: Agua = { tipo, pts: eje, ancho: this.anchoRio, nivel };
-    this.aguas = [...this.aguas, agua];
-    // el rectángulo que cambió
-    const xs = eje.map((q) => q[0]), zs = eje.map((q) => q[1]), m = this.anchoRio / 2 + 4;
-    const [i0, j0] = Terreno.aGrilla(Math.min(...xs) - m, Math.min(...zs) - m), [i1, j1] = Terreno.aGrilla(Math.max(...xs) + m, Math.max(...zs) + m);
-    const despues = this.terreno.copiar(Math.floor(i0), Math.floor(j0), Math.ceil(i1), Math.ceil(j1));
-    const actual = this.terreno.h; this.terreno.h = antesH;
-    const antes = this.terreno.copiar(Math.floor(i0), Math.floor(j0), Math.ceil(i1), Math.ceil(j1));
-    this.terreno.h = actual;
-    this.rearmarTerreno();
-    this.comandoTerreno(antes, despues, aguasAntes, this.aguas);
-    this.avisar((tipo === 'rio' ? 'Río listo' : 'Lago listo') + ' · Ctrl+Z lo saca');
-  }
+  terrenoGroup = (() => { const g = new THREE.Group(); g.name = 'terreno'; return g; })();
+  terrenoMalla: THREE.Mesh | null = null;
+  pincelTerreno: PincelTerreno = { ...PINCEL_INICIAL };
+  terrenoGesto: { antes: Float32Array; tocado: [number, number, number, number] | null; nivel: number; ultimo: THREE.Vector3; invertir: boolean } | null = null;
+  anillo: THREE.Line | null = null;
+  aguaGesto: { tipo: 'rio' | 'lago'; pts: THREE.Vector2[]; linea: THREE.Line } | null = null;
+  aguaUltimoClic = { t: 0, x: 0, y: 0 };
+  anchoRio = 6;
+  // TERRENO, RÍOS Y LAGOS (sus métodos): motor-terreno.ts
 
   // ══ EL EDITOR DE ELEMENTOS (el «generador» de la escenografía) ═══════════════
   // Mauro: «tengo que poder generar cada elemento 3D y guardarlo en su
@@ -4417,7 +3968,7 @@ export class WebGLDesign3D {
   //   ESCULPIR la piel con pinceles (tirar, inflar, desinflar, suavizar, aplanar).
   // Las proporciones van por el esqueleto. Lo que se guarda es un elemento de la
   // categoría Personajes: se reabre en el taller o se coloca en un fondo.
-  private taller: {
+  taller: {
     rec: StrokeRecord | null; lineas: boolean; vista: number; modo: ModoTaller;
     control: string | null; encima: string | null; fantasma: boolean;
     pincel: PincelTaller;
@@ -4429,11 +3980,11 @@ export class WebGLDesign3D {
     nuevaPieza: { grosor: number; suave: number; color: string };
   } | null = null;
   /** F / Shift+F (como Blender): el tamaño o la fuerza del pincel moviendo el mouse */
-  private ajustePincel: { tipo: 'radio' | 'fuerza'; x0: number; v0: number } | null = null;
-  private ultimoPuntero = { x: 0, y: 0 };
-  private lineasEl: HTMLCanvasElement | null = null;
-  private anilloPincel: THREE.Mesh | null = null;
-  private gestoTaller: { tipo: 'posar'; control: string; plano: THREE.Plane; base: FotoHuesos; antes: PersonajeDatos;
+  ajustePincel: { tipo: 'radio' | 'fuerza'; x0: number; v0: number } | null = null;
+  ultimoPuntero = { x: 0, y: 0 };
+  lineasEl: HTMLCanvasElement | null = null;
+  anilloPincel: THREE.Mesh | null = null;
+  gestoTaller: { tipo: 'posar'; control: string; plano: THREE.Plane; base: FotoHuesos; antes: PersonajeDatos;
         sx: number; sy: number; pose: Record<string, number[]>; raiz?: number[] }
     | { tipo: 'extremo'; control: string; plano: THREE.Plane; base: FotoHuesos; antes: PersonajeDatos; pose: Record<string, number[]>; raiz?: number[] }
     | { tipo: 'cadera'; plano: THREE.Plane; base: FotoHuesos; antes: PersonajeDatos; pose: Record<string, number[]>; raiz?: number[];
@@ -4441,910 +3992,21 @@ export class WebGLDesign3D {
     | { tipo: 'esculpir'; antes: PersonajeDatos; ultimo: THREE.Vector3 | null; plano: THREE.Plane;
         /** la punta del pincel (con estabilizador va detrás del cursor) y lo que sobró del espaciado */
         pluma: { x: number; y: number }; resto: number; mascaraAntes: Float32Array | null; gancho: THREE.Vector3 | null; piezasHace: number } | null = null;
-  private cambioVivo: { antes: PersonajeDatos; base: FotoHuesos } | null = null;
-  private cargasPersonajes = new Set<Promise<unknown>>();
-
-  /** El estado para el panel (liviano: se pide en cada cambio). */
-  enTaller(): {
-    lineas: boolean; vista: number; modo: ModoTaller; control: string | null; nombreControl: string; fantasma: boolean;
-    pincel: PincelTaller;
-    listo: boolean; base: BaseCuerpo; prop: Proporciones; pies: boolean; color: string; alto: number;
-    cuadro: number; cuadros: number; claves: number[]; reproduciendo: boolean; definicion: number; triangulos: number;
-    diales: { eje: string; nombre: string; min: number; max: number; valor: number }[];
-    tieneCara: boolean; cara: Cara; forma: Forma; hombrosAuto: boolean; aceptaContextura: boolean;
-    manos: Record<'l' | 'r', { cerrar: number; indice: number; pulgar: number }>;
-    mascara: number; capas: { id: string; nombre: string; fuerza: number }[]; capaActiva: string | null;
-    piezas: PiezaPersonaje[]; nuevaPieza: { grosor: number; suave: number; color: string };
-  } | null {
-    const t = this.taller; if (!t) return null;
-    const inst = this.personajeDelTaller(), d = inst?.datos ?? t.rec?.personajeDatos ?? personajeNuevo();
-    return { lineas: t.lineas, vista: t.vista, modo: t.modo, control: t.control, nombreControl: t.control ? nombreControl(t.control) : '',
-      fantasma: t.fantasma, pincel: { ...t.pincel }, listo: !!inst, base: d.base, prop: { ...d.prop }, pies: d.pies, color: d.color, alto: inst ? inst.alto() : 0,
-      cuadro: t.cuadro, cuadros: d.actuacion?.cuadros ?? 24, claves: (d.actuacion?.claves ?? []).map((c) => c.f), reproduciendo: t.reproduciendo,
-      definicion: d.definicion ?? 0, triangulos: inst ? inst.triangulos() : 0,
-      diales: inst && t.control ? (() => { const v = inst.dialesValores(t.control); return dialesDe(t.control).map((x) => ({ ...x, valor: v[x.eje] ?? 0 })); })() : [],
-      tieneCara: !!inst?.tieneCara(), cara: { ...CARA_NEUTRA, ...d.cara }, forma: { peso: d.forma?.peso ?? 0, musculo: d.forma?.musculo ?? 0, grosor: { ...d.forma?.grosor } },
-      hombrosAuto: inst ? inst.hombrosAuto : true, aceptaContextura: inst ? inst.aceptaContextura() : true,
-      manos: { l: inst ? inst.mano('l') : { cerrar: 0, indice: 0, pulgar: 0 }, r: inst ? inst.mano('r') : { cerrar: 0, indice: 0, pulgar: 0 } },
-      mascara: inst?.hayMascara ? Math.max(0.001, inst.cuantaMascara()) : 0,
-      capas: (d.capas ?? []).map((c) => ({ id: c.id, nombre: c.nombre, fuerza: c.fuerza })), capaActiva: t.capaActiva,
-      piezas: (d.piezas ?? []).map((p) => ({ ...p })), nuevaPieza: { ...t.nuevaPieza } };
-  }
-  /** El personaje del taller (null mientras se carga su cuerpo). */
-  personajeDelTaller(): Personaje3D | null { return this.taller?.rec?.personaje ?? null; }
+  cambioVivo: { antes: PersonajeDatos; base: FotoHuesos } | null = null;
+  cargasPersonajes = new Set<Promise<unknown>>();
+  // TALLER DE PERSONAJE (sus métodos): motor-taller.ts
   /** El Estudio de anatomía del taller: yeso, luces, canon, esqueleto, planos, músculos (engine/academia3d.ts). */
-  private academiaInst: Academia3D | null = null;
-  academia(): Academia3D { return (this.academiaInst ??= new Academia3D(this.scene, () => this.personajeDelTaller())); }
-  /** Una pose clásica (contrapposto, torsión…), en un paso de Ctrl+Z. */
-  ponerPoseClasica(id: string): boolean { return this.cambiarPersonaje((x) => { ponerPoseClasica(x, id); }, true); }
-  /** Lleva el cuerpo a un canon (en cabezas): mide con la regla del Estudio de
-   *  anatomía y ajusta el tamaño de la cabeza (el mismo dial «Cabeza»), UN paso de
-   *  Ctrl+Z. Devuelve las cabezas que mide al final. Se mide de pie: con la pose
-   *  actual, si no está parado, la medida es la de esa pose. */
-  ajustarCanon(cabezas: number): number | null {
-    const inst = this.personajeDelTaller(); if (!inst || !(cabezas > 3)) return null;
-    const ac = this.academia(), [mn, mx] = [0.6, 2];
-    for (let k = 0; k < 6; k++) {
-      const md = ac.medir(); if (!md) return null;
-      const ahora = md.alto / md.cabeza;
-      if (Math.abs(ahora - cabezas) < 0.02) break;
-      const c = Math.max(mn, Math.min(mx, inst.datos.prop.cabeza * ahora / cabezas));
-      if (Math.abs(c - inst.datos.prop.cabeza) < 1e-4) break;
-      this.verProporciones({ cabeza: Math.round(c * 1000) / 1000 });
-    }
-    this.confirmarProporciones();
-    const md = ac.medir();
-    return md ? md.alto / md.cabeza : null;
-  }
-  /** Un cuerpo clásico (heroico, académico, Policleto): la contextura y el canon, UN paso de Ctrl+Z. */
-  cuerpoClasico(id: string): number | null {
-    const c = CUERPOS_CLASICOS.find((x) => x.id === id), inst = this.personajeDelTaller();
-    if (!c || !inst) return null;
-    if (inst.aceptaContextura()) this.verFormaTaller({ peso: c.peso, musculo: c.musculo });   // abre el paso de Ctrl+Z…
-    return this.ajustarCanon(c.cabezas);                                                      // …y el canon lo cierra
-  }
-  /** Todos los cuerpos pedidos ya cargados (para las pruebas y el guardado). */
-  personajesListos(): Promise<void> { return Promise.all([...this.cargasPersonajes]).then(() => undefined); }
-
-  /** Abre el taller con un personaje de la biblioteca (o uno nuevo con ese cuerpo). */
-  abrirTaller(p: Pieza | null, nombre: string, base: BaseCuerpo = 'hombre'): boolean {
-    if (!this.editarElemento(p, nombre || p?.nombre || 'Personaje', 'personaje')) return false;
-    // el maniquí de cápsulas de la 3.37 no vuelve: el cuerpo ahora es otro
-    for (const r of this.strokes.filter((s) => s.maniqui)) this.removeStrokeRecord(r);
-    let rec = this.strokes.find((s) => s.personajeDatos) ?? null;
-    if (!rec) {
-      rec = this.registroDeItem({ ...WebGLDesign3D.itemPersonaje({ ...personajeNuevo(base), poseFabrica: 'parado' }), id: '', layerId: this.activeLayerId() });
-      if (rec) this.addStrokeRecord(rec);
-    }
-    this.taller = { rec, lineas: false, vista: 25, modo: 'dibujar', control: null, encima: null, fantasma: false,
-      pincel: pincelGuardado(), cuadro: 1, reproduciendo: false, capaActiva: null, nuevaPieza: { grosor: 0.004, suave: 0.4, color: '#5f6f82' } };
-    this.undoStack = []; this.redoStack = [];
-    this.vistaPersonaje(25);
-    this.publishObjects();
-    window.dispatchEvent(new Event('low3d:taller'));
-    window.dispatchEvent(new Event('low3d:history'));
-    this.avisar('Taller de personaje: «Dibujar» pega los trazos al cuerpo · «Posar» agarra una parte y la mueve · «Esculpir» modela la piel · «Guardar» lo lleva a la biblioteca');
-    return true;
-  }
-  setModoTaller(m: ModoTaller): void {
-    const t = this.taller; if (!t) return;
-    t.modo = m; t.encima = null;
-    if (!posando(m)) t.control = null;
-    if (this.anilloPincel) this.anilloPincel.visible = false;
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  setPincelEscultura(p: Partial<PincelTaller>): void {
-    const t = this.taller; if (!t) return;
-    t.pincel = pincelValido({ ...t.pincel, ...p }, t.pincel);
-    try { localStorage.setItem('low3d:pincel-escultura', JSON.stringify(t.pincel)); } catch { /* sin almacenamiento */ }
-    if (this.anilloPincel?.visible) this.anilloPincel.scale.setScalar(t.pincel.radio);
-    this.colorAnillo();
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** las curvas de caída y las partes para el panel */
-  listasModelado(): { caidas: { id: CaidaPincel; nombre: string; ayuda: string }[]; partes: { id: string; nombre: string }[] } {
-    return { caidas: CAIDAS.map((c) => ({ ...c })), partes: PARTES_MASCARA.map((x) => ({ id: x.id, nombre: x.nombre })) };
-  }
-
-  /* ── LA MÁSCARA, LAS PIEZAS, LAS CAPAS Y LOS FILTROS (v3.41) ── */
-  /** Cada cambio de la máscara es un paso de Ctrl+Z (no está en los datos del personaje). */
-  private conMascara(hacer: (x: Personaje3D) => void): void {
-    const inst = this.personajeDelTaller(); if (!inst) return;
-    const antes = inst.copiaMascara(); hacer(inst); const despues = inst.copiaMascara();
-    if (antes.some((v, i) => v !== despues[i])) this.pushCmd({ undo: () => this.ponerMascaraTaller(antes), redo: () => this.ponerMascaraTaller(despues) });
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  private ponerMascaraTaller(m: Float32Array): void { this.personajeDelTaller()?.ponerMascara(m); window.dispatchEvent(new Event('low3d:taller')); }
-  mascaraTaller(op: 'invertir' | 'limpiar' | 'crecer' | 'achicar' | 'suavizar' | 'afilar'): void {
-    this.conMascara((x) => {
-      if (op === 'invertir') x.invertirMascara(); else if (op === 'limpiar') x.limpiarMascara();
-      else if (op === 'crecer' || op === 'achicar') x.crecerMascara(op === 'crecer' ? 1 : -1); else x.suavizarMascara(op === 'afilar');
-    });
-  }
-  mascaraParteTaller(parte: string, modo: 'poner' | 'sumar' | 'quitar'): void { this.conMascara((x) => { x.mascaraDeParte(parte, modo); }); }
-  setNuevaPieza(c: Partial<{ grosor: number; suave: number; color: string }>): void {
-    const t = this.taller; if (!t) return;
-    t.nuevaPieza = { grosor: Math.max(0.0003, Math.min(0.06, Number(c.grosor ?? t.nuevaPieza.grosor) || 0.004)), suave: Math.max(0, Math.min(1, Number(c.suave ?? t.nuevaPieza.suave))),
-      color: typeof c.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : t.nuevaPieza.color };
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** LEVANTAR UNA PIEZA de lo enmascarado: ropa, pelo, armadura. Un paso de Ctrl+Z (que también devuelve la máscara). */
-  extraerPiezaTaller(nombre?: string): string | null {
-    const t = this.taller, inst = this.personajeDelTaller(); if (!t || !inst) return null;
-    if (!inst.hayMascara) { this.avisar('Primero pintá con la Máscara (M) dónde va la pieza, o elegí una parte del cuerpo'); return null; }
-    const mAntes = inst.copiaMascara(), antes = inst.aDatos(), foto = this.fotoHuesos();
-    const id = inst.extraerPieza({ nombre, ...t.nuevaPieza });
-    this.seguirHuesos(foto);
-    if (!id) { this.avisar('La máscara es muy chica para levantar una pieza: pintá un poco más'); return null; }
-    const despues = inst.aDatos();
-    this.pushCmd({ undo: () => { this.volverPersonaje(antes); this.ponerMascaraTaller(mAntes); }, redo: () => { this.volverPersonaje(despues); this.personajeDelTaller()?.limpiarMascara(); } });
-    window.dispatchEvent(new Event('low3d:taller'));
-    return id;
-  }
-  verPiezaTaller(id: string, c: Partial<Omit<PiezaPersonaje, 'id' | 'mascara'>>): void { this.enVivo((x) => x.cambiarPieza(id, c)); }
-  piezaTaller(id: string, c: Partial<Omit<PiezaPersonaje, 'id' | 'mascara'>>): boolean { return this.cambiarPersonaje((x) => x.cambiarPieza(id, c)); }
-  borrarPiezaTaller(id: string): boolean { return this.cambiarPersonaje((x) => x.borrarPieza(id)); }
-  nuevaCapaTaller(): string | null {
-    const t = this.taller; let id: string | null = null;
-    this.cambiarPersonaje((x) => { id = x.nuevaCapa(); });
-    if (t && id) { t.capaActiva = id; window.dispatchEvent(new Event('low3d:taller')); }
-    return id;
-  }
-  activarCapaTaller(id: string | null): void { const t = this.taller; if (!t) return; t.capaActiva = id; window.dispatchEvent(new Event('low3d:taller')); }
-  verFuerzaCapa(id: string, f: number): void { this.enVivo((x) => x.fuerzaCapa(id, f)); }
-  renombrarCapaTaller(id: string, nombre: string): boolean { return this.cambiarPersonaje((x) => x.renombrarCapa(id, nombre)); }
-  quitarCapaTaller(id: string, fusionar = false): boolean {
-    const t = this.taller; if (t?.capaActiva === id) t.capaActiva = null;
-    return this.cambiarPersonaje((x) => x.quitarCapa(id, fusionar));
-  }
-  filtroTaller(tipo: FiltroEscultura, intensidad: number): boolean { return this.cambiarPersonaje((x) => x.filtro(tipo, intensidad)); }
-  /** F / Shift+F: empezar a cambiar el tamaño o la fuerza con el mouse (clic o Enter: listo; Esc: como estaba). */
-  ajustarPincel(tipo: 'radio' | 'fuerza'): void {
-    const t = this.taller; if (!t) return;
-    this.ajustePincel = { tipo, x0: this.ultimoPuntero.x, v0: tipo === 'radio' ? t.pincel.radio : t.pincel.fuerza };
-    this.avisar((tipo === 'radio' ? 'Tamaño' : 'Fuerza') + ' del pincel: mové el mouse a los costados · clic o Enter: listo · Esc: como estaba');
-  }
-  ajustandoPincel(): boolean { return !!this.ajustePincel; }
-  private moverAjustePincel(x: number): void {
-    const a = this.ajustePincel; if (!a) return;
-    const d = x - a.x0;
-    this.setPincelEscultura(a.tipo === 'radio' ? { radio: a.v0 * Math.exp(d / 160) } : { fuerza: a.v0 + d / 300 });
-  }
-  private terminarAjustePincel(cancelar: boolean): void {
-    const a = this.ajustePincel; if (!a) return;
-    this.ajustePincel = null;
-    if (cancelar) this.setPincelEscultura(a.tipo === 'radio' ? { radio: a.v0 } : { fuerza: a.v0 });
-  }
-  /** Elegir qué articulación se ajusta con los botones (sin arrastrar). */
-  setControlTaller(c: string | null): void { if (this.taller) { this.taller.control = c; window.dispatchEvent(new Event('low3d:taller')); } }
-
-  /* ── los trazos pegados siguen a sus huesos ── */
-  /** Dónde está cada hueso con trazos pegados (y cada uno de esos trazos). */
-  private fotoHuesos(): FotoHuesos {
-    const inst = this.personajeDelTaller(), out: FotoHuesos = new Map();
-    if (!inst) return out;
-    inst.raiz.updateMatrixWorld(true);
-    for (const r of this.strokes) {
-      if (r.personajeDatos || !r.parte) continue;
-      const b = inst.huesos.get(r.parte); if (!b) continue;
-      r.object.updateMatrixWorld(true);
-      out.set(r, { hueso: b, b0: b.matrixWorld.clone(), m0: r.object.matrixWorld.clone() });
-    }
-    return out;
-  }
-  /** Cada trazo pegado va adonde fue su hueso (desde la foto: sin acumular error). */
-  private seguirHuesos(foto: FotoHuesos): void {
-    const M = new THREE.Matrix4(), inv = new THREE.Matrix4();
-    for (const [r, f] of foto) {
-      M.copy(f.hueso.matrixWorld).multiply(inv.copy(f.b0).invert()).multiply(f.m0);
-      if (r.object.parent) { r.object.parent.updateMatrixWorld(true); M.premultiply(inv.copy(r.object.parent.matrixWorld).invert()); }
-      M.decompose(r.object.position, r.object.quaternion, r.object.scale);
-      r.object.updateMatrixWorld(true);
-    }
-  }
-  /** Un cambio del personaje = un paso de Ctrl+Z; los trazos pegados lo siguen. */
-  private cambiarPersonaje(hacer: (p: Personaje3D) => void, esPose = false): boolean {
-    const inst = this.personajeDelTaller(); if (!inst) return false;
-    const antes = inst.aDatos(), foto = this.fotoHuesos();
-    hacer(inst);
-    if (esPose) this.claveAutomatica(inst);
-    this.seguirHuesos(foto);
-    const despues = inst.aDatos();
-    window.dispatchEvent(new Event('low3d:taller'));
-    if (JSON.stringify(antes) === JSON.stringify(despues)) return false;
-    this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-    return true;
-  }
-  private volverPersonaje(d: PersonajeDatos): void {
-    const rec = this.taller?.rec, inst = this.personajeDelTaller();
-    if (!rec || !inst) return;
-    const foto = this.fotoHuesos();
-    if (d.base !== inst.datos.base || (d.definicion ?? 0) !== (inst.datos.definicion ?? 0)) { this.reemplazarCuerpo(rec, d); }
-    else inst.ponerDatos(d);
-    this.seguirHuesos(foto);
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** Otro cuerpo (hombre, mujer, maniquí) con la misma pose y proporciones. */
-  private reemplazarCuerpo(rec: StrokeRecord, d: PersonajeDatos): void {
-    const viejo = rec.personaje;
-    if (viejo) { rec.object.remove(viejo.raiz); viejo.liberar(); }
-    rec.personaje = null; rec.personajeDatos = personajeValido(d);
-    this.ponerCuerpo(rec);
-  }
-  setProporciones(p: Partial<Proporciones>): boolean { return this.cambiarPersonaje((x) => x.ponerProp(p)); }
-  /** Mientras se arrastra un deslizador: se ve al instante, sin pasos de Ctrl+Z. */
-  verProporciones(p: Partial<Proporciones>): void {
-    const inst = this.personajeDelTaller(); if (!inst) return;
-    if (!this.cambioVivo) this.cambioVivo = { antes: inst.aDatos(), base: this.fotoHuesos() };
-    inst.ponerProp(p); this.seguirHuesos(this.cambioVivo.base);
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** Al soltar el deslizador: UN paso de Ctrl+Z desde como estaba. */
-  confirmarProporciones(): void {
-    const v = this.cambioVivo, inst = this.personajeDelTaller(); this.cambioVivo = null;
-    if (!v || !inst) return;
-    const antes = v.antes, despues = inst.aDatos();
-    if (JSON.stringify(antes) !== JSON.stringify(despues)) this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-  }
-  ponerPose(id: string | null): boolean {
-    const p = id ? posesDeFabrica().find((x) => x.id === id) ?? null : null;
-    if (id && !p) return false;
-    return this.cambiarPersonaje((x) => x.ponerPoseDeFabrica(p), true);
-  }
-  posesDelTaller(): { id: string; nombre: string }[] { return posesDeFabrica().map((p) => ({ id: p.id, nombre: p.nombre })); }
-  enderezarControl(): boolean { const c = this.taller?.control; return !!c && this.cambiarPersonaje((x) => x.enderezar(c), true); }
-  copiarControlAlOtroLado(): boolean { const c = this.taller?.control; return !!c && this.cambiarPersonaje((x) => x.copiarAlOtroLado(c), true); }
-  espejarPose(): boolean { return this.cambiarPersonaje((x) => x.espejarPose(), true); }
-
-  /* ── EL AJUSTE FINO, LA CARA, LA CONTEXTURA, LOS HOMBROS ── */
-  /** Mientras se arrastra un deslizador: se ve al instante; al soltar, UN paso de Ctrl+Z. */
-  private enVivo(hacer: (p: Personaje3D) => void): void {
-    const inst = this.personajeDelTaller(); if (!inst) return;
-    if (!this.cambioVivo) this.cambioVivo = { antes: inst.aDatos(), base: this.fotoHuesos() };
-    hacer(inst); this.seguirHuesos(this.cambioVivo.base);
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** Al soltar: con actuación, la pose (o el gesto) queda como clave en este cuadro. */
-  confirmarVivo(esPose = true): void {
-    const v = this.cambioVivo, inst = this.personajeDelTaller(); this.cambioVivo = null;
-    if (!v || !inst) return;
-    if (esPose) this.claveAutomatica(inst);
-    const antes = v.antes, despues = inst.aDatos();
-    if (JSON.stringify(antes) !== JSON.stringify(despues)) this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  verDialTaller(eje: string, grados: number): void { const c = this.taller?.control; if (c) this.enVivo((x) => x.ponerDial(c, eje, grados)); }
-  verCaraTaller(c: Partial<Cara>): void { this.enVivo((x) => x.ponerCara({ ...CARA_NEUTRA, ...x.datos.cara, ...c })); }
-  verFormaTaller(f: Partial<Forma>): void {
-    this.enVivo((x) => { const a = x.datos.forma; x.ponerForma({ peso: a?.peso ?? 0, musculo: a?.musculo ?? 0, ...f, grosor: { ...a?.grosor, ...f.grosor } }); });
-  }
-  expresionTaller(id: string): boolean {
-    const e = [...EXPRESIONES, ...VISEMAS].find((x) => x.id === id); if (!e) return false;
-    // los visemas cambian sólo la boca (los ojos y las cejas quedan como estaban)
-    const esVisema = VISEMAS.some((x) => x.id === id);
-    return this.cambiarPersonaje((x) => x.ponerCara(esVisema ? { ...CARA_NEUTRA, ...x.datos.cara, boca: 0, ancho: 0, ...e.cara } : { ...CARA_NEUTRA, ...e.cara }), true);
-  }
-  expresionesTaller(): { expresiones: { id: string; nombre: string }[]; visemas: { id: string; nombre: string }[]; contexturas: { id: string; nombre: string }[] } {
-    return { expresiones: EXPRESIONES.map((x) => ({ id: x.id, nombre: x.nombre })), visemas: VISEMAS.map((x) => ({ id: x.id, nombre: x.nombre })),
-      contexturas: CONTEXTURAS.map((x) => ({ id: x.id, nombre: x.nombre })) };
-  }
-  contexturaTaller(id: string): boolean {
-    const c = CONTEXTURAS.find((x) => x.id === id); if (!c) return false;
-    return this.cambiarPersonaje((x) => x.ponerForma({ ...c.forma }));
-  }
-  verManoTaller(lado: 'l' | 'r', m: Partial<{ cerrar: number; indice: number; pulgar: number }>): void { this.enVivo((x) => x.ponerMano(lado, m)); }
-  manoTaller(lado: 'l' | 'r', id: string): boolean {
-    const p = Personaje3D.MANOS.find((x) => x.id === id); if (!p) return false;
-    return this.cambiarPersonaje((x) => x.ponerMano(lado, p.m), true);
-  }
-  manosDeFabrica(): { id: string; nombre: string }[] { return Personaje3D.MANOS.map((x) => ({ id: x.id, nombre: x.nombre })); }
-  setHombrosAuto(on: boolean): void { const inst = this.personajeDelTaller(); if (inst) inst.hombrosAuto = on; window.dispatchEvent(new Event('low3d:taller')); }
-
-  /* ── LA ACTUACIÓN (poses clave por cuadro) ── */
-  /** Con la actuación empezada, cada cambio de pose deja clave en el cuadro de ahora. */
-  private claveAutomatica(inst: Personaje3D): void {
-    const t = this.taller;
-    if (t && inst.datos.actuacion?.claves.length) inst.claveAqui(t.cuadro);
-  }
-  /** Ir a un cuadro: el cuerpo toma la pose de ese cuadro (y los trazos lo siguen). */
-  setCuadroTaller(f: number): void {
-    const t = this.taller, inst = this.personajeDelTaller(); if (!t) return;
-    t.cuadro = Math.max(1, Math.min(inst?.datos.actuacion?.cuadros ?? 10000, Math.round(f)));
-    if (inst) { const foto = this.fotoHuesos(); if (inst.irACuadro(t.cuadro)) this.seguirHuesos(foto); }
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  claveTaller(): boolean { const t = this.taller; return !!t && this.cambiarPersonaje((x) => x.claveAqui(t.cuadro)); }
-  quitarClaveTaller(): boolean { const t = this.taller; return !!t && this.cambiarPersonaje((x) => x.quitarClave(t.cuadro)); }
-  setCuadrosActuacion(n: number): boolean { return this.cambiarPersonaje((x) => x.ponerCuadros(n)); }
-  /** Una animación de la biblioteca en la actuación, desde el cuadro de ahora. */
-  async ponerAnimacionTaller(id: string, fps: number, vel = 1): Promise<number> {
-    await cargarAnimaciones();
-    const t = this.taller; if (!t) return 0;
-    let n = 0;
-    this.cambiarPersonaje((x) => { n = x.ponerAnimacion(id, t.cuadro, Math.max(1, fps), vel); });
-    window.dispatchEvent(new Event('low3d:taller'));
-    return n;
-  }
-  animacionesDelTaller(): { id: string; nombre: string; segundos: number; bucle: boolean }[] {
-    return animacionesDeFabrica().map((c) => ({ id: c.id, nombre: c.nombre, segundos: c.segundos, bucle: c.bucle }));
-  }
-  private playTaller = 0;
-  /** Reproducir la actuación en bucle (a los cuadros por segundo de la escena del 2D). */
-  reproducirTaller(on: boolean, fps = 24): void {
-    const t = this.taller; if (!t) return;
-    t.reproduciendo = on;
-    if (this.playTaller) { cancelAnimationFrame(this.playTaller); this.playTaller = 0; }
-    if (on) {
-      let ultimo = performance.now();
-      const paso = (ahora: number) => {
-        const tt = this.taller, inst = this.personajeDelTaller();
-        if (!tt || !tt.reproduciendo || !inst) { this.playTaller = 0; return; }
-        if (ahora - ultimo >= 1000 / Math.max(1, fps)) {
-          ultimo = ahora;
-          const n = inst.datos.actuacion?.cuadros ?? 24;
-          this.setCuadroTaller(tt.cuadro >= n ? 1 : tt.cuadro + 1);
-        }
-        this.playTaller = requestAnimationFrame(paso);
-      };
-      this.playTaller = requestAnimationFrame(paso);
-    }
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** LA ACTUACIÓN PARA ROTOSCOPIAR: cada cuadro, el personaje (y lo dibujado
-   *  encima) desde la cámara de ahora, con fondo transparente, del tamaño pedido. */
-  async actuacionRender(W: number, H: number, progreso?: (hechos: number, total: number) => void): Promise<{ cuadro: number; png: string }[]> {
-    const t = this.taller, inst = this.personajeDelTaller();
-    if (!t || !inst || !(W > 0) || !(H > 0)) return [];
-    this.detachRig();
-    const n = inst.datos.actuacion?.claves.length ? inst.datos.actuacion.cuadros : 1, volver = t.cuadro;
-    const src = this.camera as THREE.PerspectiveCamera & THREE.OrthographicCamera;
-    const cam = src.clone();
-    if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) (cam as THREE.PerspectiveCamera).aspect = W / H;
-    else { const o = cam as THREE.OrthographicCamera, h = (o.top - o.bottom) / 2, c = (o.left + o.right) / 2; o.left = c - h * W / H; o.right = c + h * W / H; }
-    cam.updateProjectionMatrix();
-    const antes = new Map<THREE.Object3D, boolean>();
-    for (const o of this.scene.children) { antes.set(o, o.visible); o.visible = o === this.strokesGroup || (o as THREE.Light).isLight === true; }
-    const fondo = this.scene.background, niebla = this.scene.fog;
-    this.scene.background = null; this.scene.fog = null;
-    const lineas = this.lineasEl?.style.display;
-    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    const out: { cuadro: number; png: string }[] = [];
-    try {
-      r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0x000000, 0);
-      r.outputColorSpace = this.renderer.outputColorSpace; r.toneMapping = this.renderer.toneMapping; r.toneMappingExposure = this.renderer.toneMappingExposure;
-      for (let f = 1; f <= n; f++) {
-        const foto = this.fotoHuesos();
-        if (inst.irACuadro(f)) this.seguirHuesos(foto);
-        r.render(this.scene, cam);
-        out.push({ cuadro: f, png: r.domElement.toDataURL('image/png') });
-        progreso?.(f, n);
-        if (f % 2 === 0) await new Promise((ok) => setTimeout(ok, 0));
-      }
-    } finally {
-      r.dispose(); r.forceContextLoss();
-      for (const [o, v] of antes) o.visible = v;
-      this.scene.background = fondo; this.scene.fog = niebla;
-      if (lineas !== undefined && this.lineasEl) this.lineasEl.style.display = lineas;
-      this.setCuadroTaller(volver);
-    }
-    return out;
-  }
-  /** Los personajes de la ESCENA con actuación, en ese cuadro (la toma los muestra y los manda así). */
-  private personajesEnCuadro(f: number): void {
-    for (const r of this.strokes) if (r.personaje?.datos.actuacion?.claves.length) r.personaje.irACuadro(f);
-  }
-
-  /* ── LA DEFINICIÓN: más malla para esculpir ── */
-  /** Cambiar la definición de la piel (0 la que viene, 1 ×4, 2 ×16). La
-   *  escultura pasa; un paso de Ctrl+Z. La primera vez tarda (se subdivide). */
-  setDefinicionTaller(nivel: number): boolean {
-    const rec = this.taller?.rec, inst = this.personajeDelTaller();
-    if (!rec || !inst || (inst.datos.definicion ?? 0) === nivel) return false;
-    const antes = inst.aDatos(), despues = inst.conDefinicion(nivel), foto = this.fotoHuesos();
-    this.reemplazarCuerpo(rec, despues);
-    this.seguirHuesos(foto);
-    this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-    window.dispatchEvent(new Event('low3d:taller'));
-    return true;
-  }
-  setPiesEnElPiso(on: boolean): boolean { return this.cambiarPersonaje((x) => x.ponerPies(on)); }
-  setColorPersonaje(c: string): boolean { return this.cambiarPersonaje((x) => x.ponerColor(c)); }
-  sinEscultura(): boolean { return this.cambiarPersonaje((x) => x.sinEscultura()); }
-  /** Cambiar de cuerpo: la escultura no pasa (es de otra piel). Un paso de Ctrl+Z. */
-  cambiarCuerpo(base: BaseCuerpo): boolean {
-    const rec = this.taller?.rec, inst = this.personajeDelTaller();
-    if (!rec || !inst || inst.datos.base === base) return false;
-    const antes = inst.aDatos(), despues = { ...antes, base, escultura: undefined };
-    const foto = this.fotoHuesos();
-    const cambiar = () => {
-      this.reemplazarCuerpo(rec, despues);
-      this.seguirHuesos(foto);
-      this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-      window.dispatchEvent(new Event('low3d:taller'));
-    };
-    if (cuerpoListo(base)) cambiar();
-    else { const p = cargarCuerpo(base).then(cambiar, () => this.avisar('No se pudo cargar ese cuerpo')); this.cargasPersonajes.add(p); p.finally(() => this.cargasPersonajes.delete(p)); }
-    return true;
-  }
-  /** El personaje transparente, para ver el dibujo solo (sigue siendo apoyo). */
-  setPersonajeFantasma(on: boolean): void {
-    const t = this.taller, inst = this.personajeDelTaller(); if (!t) return;
-    t.fantasma = on;
-    if (inst) for (const m of inst.mallas) {
-      const mat = m.material as THREE.MeshStandardMaterial;
-      if (on) mat.userData.opBase = 0.22; else delete mat.userData.opBase;
-      mat.depthWrite = !on;
-    }
-    this.applyLayerStyles();
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-
-  /** El cuerpo de un registro de personaje: ya, si está cargado; si no, cuando llegue. */
-  private ponerCuerpo(rec: StrokeRecord): void {
-    const d = rec.personajeDatos; if (!d) return;
-    const armar = () => {
-      if (rec.personaje || rec.personajeDatos !== d) return;
-      const inst = new Personaje3D(d);
-      rec.personaje = inst; rec.personajeDatos = inst.datos;
-      rec.object.add(inst.raiz);
-      if (this.taller?.fantasma && this.taller.rec === rec) this.setPersonajeFantasma(true);
-      this.applyLayerStyles();
-      if (this.taller?.rec === rec) { this.vistaPersonaje(this.taller.vista); window.dispatchEvent(new Event('low3d:taller')); }
-    };
-    if (cuerpoListo(d.base) && (!d.poseFabrica || posesDeFabrica().length)) { armar(); return; }
-    const p = Promise.all([cargarCuerpo(d.base), cargarPoses()]).then(armar, () => this.avisar('No se pudo cargar el cuerpo del personaje'));
-    this.cargasPersonajes.add(p); p.finally(() => this.cargasPersonajes.delete(p));
-  }
+  academiaInst: Academia3D | null = null;
+  playTaller = 0;
   /** Un personaje como objeto de proyecto/pieza (los puntos no se usan). */
-  static itemPersonaje(d: PersonajeDatos): ItemProyecto {
-    return { id: '', layerId: '', points: [[0, 0, 0], [0, 1, 0]], pressures: [1, 1], baseOpacity: 1, position: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: [1, 1, 1], personaje: d };
-  }
-
-  /* ── posar y esculpir con el mouse ── */
-  private tocarPersonaje(): THREE.Intersection | null {
-    const inst = this.personajeDelTaller(); if (!inst) return null;
-    this.raycaster.setFromCamera(this.pointer, this.camera as THREE.Camera);
-    return this.raycaster.intersectObjects(inst.mallas, false)[0] ?? null;
-  }
-  /** Los agarres de la marioneta en pantalla: manos, pies y la cadera. */
-  private agarresMarioneta(inst: Personaje3D): { c: string; x: number; y: number; p: THREE.Vector3 }[] {
-    const out: { c: string; x: number; y: number; p: THREE.Vector3 }[] = [];
-    const W = this.canvas.clientWidth, H = this.canvas.clientHeight, cam = this.camera as THREE.Camera;
-    for (const c of [...Object.keys(Personaje3D.EXTREMOS), 'cadera', 'clavicle_l', 'clavicle_r']) {
-      const p = c === 'cadera' ? inst.cadera() : /^clavicle_/.test(c) ? inst.articulacion('upperarm_' + c.slice(-1)) : inst.articulacion(c);
-      if (!p) continue;
-      const v = p.clone().project(cam);
-      if (v.z > 1) continue;
-      out.push({ c, x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H, p });
-    }
-    return out;
-  }
-  private agarreBajo(e: PointerEvent, inst: Personaje3D): { c: string; p: THREE.Vector3 } | null {
-    const r = this.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    let mejor: { c: string; p: THREE.Vector3 } | null = null, md = 11 * 11;
-    for (const a of this.agarresMarioneta(inst)) { const d = (a.x - x) ** 2 + (a.y - y) ** 2; if (d < md) { md = d; mejor = a; } }
-    return mejor;
-  }
-  private tallerApretar(e: PointerEvent): void {
-    const t = this.taller, inst = this.personajeDelTaller();
-    if (!t || !inst) return;
-    if (t.reproduciendo) this.reproducirTaller(false);
-    // la MARIONETA: los agarres de manos, pies y cadera ganan sobre la piel
-    const ag = posando(t.modo) ? this.agarreBajo(e, inst) : null;
-    if (ag) {
-      const haciaCam0 = (this.camera as THREE.Camera).getWorldDirection(new THREE.Vector3()).negate();
-      const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(haciaCam0, ag.p);
-      const comun = { plano, base: this.fotoHuesos(), antes: inst.aDatos(), pose: JSON.parse(JSON.stringify(inst.datos.pose)), raiz: inst.datos.raiz?.slice() };
-      t.control = ag.c === 'cadera' ? 'pelvis' : ag.c;
-      if (/^clavicle_/.test(ag.c)) this.gestoTaller = { tipo: 'posar', control: ag.c, ...comun, sx: e.clientX, sy: e.clientY };
-      else if (ag.c === 'cadera') {
-        this.raycaster.setFromCamera(this.pointer, this.camera as THREE.Camera);
-        const desde = new THREE.Vector3();
-        if (!this.raycaster.ray.intersectPlane(plano, desde)) return;
-        this.gestoTaller = { tipo: 'cadera', ...comun, desde, cadera: ag.p.clone(), pies: { l: inst.articulacion('foot_l')!, r: inst.articulacion('foot_r')! } };
-      } else this.gestoTaller = { tipo: 'extremo', control: ag.c, ...comun };
-      this.activePointerId = e.pointerId;
-      this.mode = 'taller';
-      this.controls.enabled = false;
-      try { this.canvas.setPointerCapture(e.pointerId); } catch { /* noop */ }
-      window.dispatchEvent(new Event('low3d:taller'));
-      return;
-    }
-    const h = this.tocarPersonaje();
-    if (!h) { if (posando(t.modo) && t.control) { t.control = null; window.dispatchEvent(new Event('low3d:taller')); } return; }
-    const haciaCam = (this.camera as THREE.Camera).getWorldDirection(new THREE.Vector3()).negate();
-    if (posando(t.modo)) {
-      const hueso = inst.huesoDeCara(h.object, h.face), c = hueso ? controlDeHueso(hueso) : null, tip = c ? inst.punta(c) : null;
-      if (!c || !tip) return;
-      t.control = c;
-      this.gestoTaller = { tipo: 'posar', control: c, plano: new THREE.Plane().setFromNormalAndCoplanarPoint(haciaCam, tip), base: this.fotoHuesos(), antes: inst.aDatos(),
-        sx: e.clientX, sy: e.clientY, pose: JSON.parse(JSON.stringify(inst.datos.pose)), raiz: inst.datos.raiz?.slice() };
-    } else {
-      this.leerToque(e);
-      const p = t.pincel, punto = h.object.userData.pieza ? inst.puntoDePiel(h) ?? h.point : h.point, n = this.normalDeToque(h);
-      inst.capaActiva = t.capaActiva && inst.datos.capas?.some((c) => c.id === t.capaActiva) ? t.capaActiva : null;
-      inst.dureza = p.dureza; inst.caida = p.caida; inst.frente = p.soloFrente ? haciaCam.clone() : null; inst.direccion = null;
-      inst.empezarTrazo();
-      const tipo = this.toqueMods.shift ? 'suavizar' : p.tipo;
-      this.gestoTaller = { tipo: 'esculpir', antes: inst.aDatos(), ultimo: punto.clone(), plano: new THREE.Plane().setFromNormalAndCoplanarPoint(haciaCam, punto),
-        pluma: { x: e.clientX, y: e.clientY }, resto: 0, mascaraAntes: p.tipo === 'mascara' ? inst.copiaMascara() : null,
-        gancho: tipo === 'gancho' ? punto.clone() : null, piezasHace: performance.now() };
-      if (tipo === 'tirar') inst.empezarTirar(punto, p.radio);
-      else if (tipo !== 'gancho') this.toquePincel(inst, punto, n);
-      this.moverAnilloEn(punto, n);
-    }
-    this.activePointerId = e.pointerId;
-    this.mode = 'taller';
-    this.controls.enabled = false;
-    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* noop */ }
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
-  /** COMO UN ARMAZÓN DE STOP MOTION: el giro es proporcional a lo arrastrado
-   *  (0,45° por píxel; con Shift, 0,1°: los movimientos sutiles). La punta del
-   *  control va hacia donde se arrastra; si se arrastra a lo largo del hueso, se
-   *  inclina hacia la cámara o lejos de ella. Alt: gira sobre su largo. El codo y
-   *  la rodilla se doblan según hacia dónde se mueve su punta en la pantalla. */
-  private girarArrastrando(inst: Personaje3D, c: string, dx: number, dy: number, fino: boolean, sobreSi: boolean): void {
-    const sens = fino ? 0.1 : 0.45, cam = this.camera as THREE.Camera;
-    const der = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize(), arriba = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1).normalize();
-    const vista = cam.getWorldDirection(new THREE.Vector3());
-    if (sobreSi) { inst.girarSobreSi(c, dx * sens); return; }
-    const piv = inst.articulacion(c), tip = inst.punta(c);
-    if (!piv || !tip) return;
-    const r = tip.sub(piv).normalize();
-    if (inst.esBisagra(c)) {
-      const h = inst.ejeDeBisagra(c)!, tan = h.clone().cross(r);            // hacia dónde va la punta al doblar
-      const t2 = new THREE.Vector2(tan.dot(der), -tan.dot(arriba));
-      const k = t2.length() > 0.2 ? (dx * t2.x + dy * t2.y) / t2.length() : -dy;   // de frente: arrastrar hacia arriba dobla
-      inst.doblarPor(c, k * sens);
-      return;
-    }
-    const d = der.clone().multiplyScalar(dx).addScaledVector(arriba, -dy);
-    const largo = d.length(); if (largo < 0.5) return;
-    d.normalize();
-    const perp = r.clone().cross(d), wPerp = Math.min(1, perp.length());
-    const eje = perp.multiplyScalar(1).add(d.clone().cross(vista).multiplyScalar(1 - wPerp));
-    inst.girarPor(c, eje, largo * sens);
-  }
+  static itemPersonaje(d: PersonajeDatos): ItemProyecto { return itemPersonaje(d); }
   /** Lo que acompaña al gesto del pincel: la presión de la lapicera y las teclas
    *  (Shift suaviza, Ctrl invierte: inflar ↔ desinflar, surco ↔ cresta). */
-  private toqueMods = { presion: 1, shift: false, ctrl: false };
-  private leerToque(e: PointerEvent): void {
-    this.toqueMods = { presion: e.pointerType === 'pen' && e.pressure > 0 ? Math.max(0.05, e.pressure) : 1, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey };
-  }
-  private normalDeToque(h: THREE.Intersection): THREE.Vector3 {
-    return h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize() : new THREE.Vector3(0, 0, 1);
-  }
-  /** UN TOQUE del pincel en un punto de la piel. El espaciado decide cuántos: la
-   *  fuerza se reparte para que el resultado no dependa de él. */
-  private toquePincel(inst: Personaje3D, punto: THREE.Vector3, n: THREE.Vector3): void {
-    const p = this.taller!.pincel, m = this.toqueMods;
-    const radio = p.presionTamano ? p.radio * (0.25 + 0.75 * m.presion) : p.radio;
-    const fuerza = p.fuerza * m.presion * Math.min(2, p.espaciado / 0.2), signo = m.ctrl ? -1 : 1, s = p.simetria;
-    const tipo = m.shift && p.tipo !== 'mascara' ? 'suavizar' : p.tipo;
-    inst.dureza = p.dureza; inst.caida = p.caida;
-    switch (tipo) {
-      case 'dibujar': inst.dibujar(punto, radio, fuerza, signo, s); break;
-      case 'arcilla': inst.arcilla(punto, radio, fuerza, signo, s); break;
-      case 'capa': inst.capa(punto, radio, p.fuerza * m.presion, signo, s); break;
-      case 'inflar': case 'desinflar': inst.inflar(punto, radio, fuerza, (tipo === 'inflar' ? 1 : -1) * signo, s); break;
-      case 'surco': inst.pellizcar(punto, radio, fuerza, s, signo); break;
-      case 'pellizcar': inst.pellizcar(punto, radio, fuerza, s); break;
-      case 'suavizar': inst.suavizar(punto, radio, fuerza, s); break;
-      case 'aplanar': inst.aplanar(punto, n, radio, fuerza, s); break;
-      case 'raspar': inst.raspar(punto, radio, fuerza, signo, s); break;
-      case 'empujar': inst.empujar(punto, radio, fuerza, s); break;
-      case 'mascara': inst.pintarMascara(punto, radio, fuerza, signo, s, m.shift); break;
-      default: break;
-    }
-  }
-  /** El radio del pincel en píxeles, a la profundidad de un punto. */
-  private radioEnPantalla(p: THREE.Vector3, radio: number): number {
-    const cam = this.camera as THREE.Camera, der = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).normalize();
-    const a = p.clone().project(cam), b = p.clone().addScaledVector(der, radio).project(cam);
-    return Math.hypot((b.x - a.x) * this.canvas.clientWidth / 2, (b.y - a.y) * this.canvas.clientHeight / 2);
-  }
-  /** El cuerpo bajo un punto de la pantalla (lo de una pieza, a la piel de abajo). */
-  private tocarEn(cx: number, cy: number): { punto: THREE.Vector3; n: THREE.Vector3 } | null {
-    const inst = this.personajeDelTaller(); if (!inst) return null;
-    const r = this.canvas.getBoundingClientRect();
-    this.raycaster.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera as THREE.Camera);
-    const h = this.raycaster.intersectObjects(inst.mallas, false)[0]; if (!h) return null;
-    return { punto: h.object.userData.pieza ? inst.puntoDePiel(h) ?? h.point : h.point, n: this.normalDeToque(h) };
-  }
-  private tallerMover(e?: PointerEvent): void {
-    const g = this.gestoTaller, inst = this.personajeDelTaller(), t = this.taller;
-    if (!g || !inst || !t) return;
-    if (e) this.leerToque(e);
-    this.raycaster.setFromCamera(this.pointer, this.camera as THREE.Camera);
-    if (g.tipo === 'extremo' || g.tipo === 'cadera') {
-      const p = new THREE.Vector3();
-      if (!this.raycaster.ray.intersectPlane(g.plano, p)) return;
-      // desde la pose del principio del gesto: sin acumular error
-      inst.datos.pose = JSON.parse(JSON.stringify(g.pose)); inst.datos.raiz = g.raiz?.slice();
-      if (g.tipo === 'extremo') { inst.aplicar(); inst.moverExtremo(g.control, p); }
-      else { inst.aplicar(); inst.moverCadera(g.cadera.clone().add(p.sub(g.desde)), g.pies); }
-      this.seguirHuesos(g.base);
-      window.dispatchEvent(new Event('low3d:taller'));
-      return;
-    }
-    if (g.tipo === 'posar') {
-      if (!e) return;
-      inst.datos.pose = JSON.parse(JSON.stringify(g.pose)); inst.datos.raiz = g.raiz?.slice(); inst.aplicar();
-      this.girarArrastrando(inst, g.control, e.clientX - g.sx, e.clientY - g.sy, e.shiftKey, e.altKey);
-      this.seguirHuesos(g.base);
-      window.dispatchEvent(new Event('low3d:taller'));
-      return;
-    }
-    const p = t.pincel, tipo = this.toqueMods.shift && p.tipo !== 'mascara' ? 'suavizar' : p.tipo;
-    if (tipo === 'tirar') {
-      const q = new THREE.Vector3();
-      if (!this.raycaster.ray.intersectPlane(g.plano, q) || !g.ultimo) return;
-      const d = q.clone().sub(g.ultimo);
-      if (d.lengthSq() < 1e-12) return;
-      inst.tirar(d, p.simetria);
-      g.ultimo = q;
-      this.piezasEnVivo(inst, g);
-      return;
-    }
-    if (tipo === 'gancho' && g.gancho) {
-      // GANCHO: lo de bajo el pincel va con el cursor (el pincel lo sigue)
-      const plano = new THREE.Plane().setFromNormalAndCoplanarPoint((this.camera as THREE.Camera).getWorldDirection(new THREE.Vector3()).negate(), g.gancho);
-      const q = new THREE.Vector3();
-      if (!this.raycaster.ray.intersectPlane(plano, q)) return;
-      const d = q.clone().sub(g.gancho);
-      if (d.length() < p.radio * 0.04) return;
-      inst.gancho(g.gancho, p.radio, d, p.fuerza * this.toqueMods.presion, p.simetria);
-      g.gancho.copy(q);
-      if (this.anilloPincel) this.anilloPincel.position.copy(q);
-      this.piezasEnVivo(inst, g);
-      return;
-    }
-    if (!e) return;
-    // EL ESTABILIZADOR (Lazy Mouse de ZBrush, Stabilize Stroke de Blender): la punta
-    // va detrás del cursor, a la distancia de una cuerda; un pulso tembloroso no llega
-    const dx = e.clientX - g.pluma.x, dy = e.clientY - g.pluma.y, dist = Math.hypot(dx, dy), cuerda = p.estabilizador;
-    if (dist <= cuerda || dist < 0.5) return;
-    const k = (dist - cuerda) / dist, nx = g.pluma.x + dx * k, ny = g.pluma.y + dy * k, largo = Math.hypot(nx - g.pluma.x, ny - g.pluma.y);
-    // EL ESPACIADO: un toque cada tanto (una fracción del radio), interpolado por el
-    // camino aunque el mouse salte; antes, con un movimiento rápido quedaban huecos
-    const paso = Math.max(1, this.radioEnPantalla(g.ultimo ?? g.plano.coplanarPoint(new THREE.Vector3()), p.radio) * p.espaciado);
-    let s = paso - g.resto;
-    for (let toques = 0; s <= largo && toques < 400; s += paso, toques++) {
-      const x = g.pluma.x + ((nx - g.pluma.x) * s) / largo, y = g.pluma.y + ((ny - g.pluma.y) * s) / largo;
-      const h = this.tocarEn(x, y); if (!h) continue;
-      inst.direccion = g.ultimo ? h.punto.clone().sub(g.ultimo) : null;
-      if (inst.direccion && inst.direccion.lengthSq() < 1e-14) inst.direccion = null;
-      this.toquePincel(inst, h.punto, h.n);
-      g.ultimo = h.punto;
-      this.moverAnilloEn(h.punto, h.n);
-    }
-    g.resto = largo - (s - paso);
-    g.pluma = { x: nx, y: ny };
-    this.piezasEnVivo(inst, g);
-  }
-  /** Mientras se esculpe, la ropa acompaña (cada tanto: rehacerla es lo que más tarda). */
-  private piezasEnVivo(inst: Personaje3D, g: { piezasHace: number }): void {
-    if (!inst.datos.piezas?.length || performance.now() - g.piezasHace < 140) return;
-    g.piezasHace = performance.now(); inst.rehacerPiezas();
-  }
-  private tallerSoltar(): void {
-    const g = this.gestoTaller, inst = this.personajeDelTaller();
-    this.gestoTaller = null;
-    if (!g || !inst) return;
-    if (g.tipo === 'esculpir') {
-      inst.terminarTirar(); inst.terminarTrazo(); inst.direccion = null;
-      // la máscara no está en los datos: su propio paso de Ctrl+Z
-      if (g.mascaraAntes) {
-        const mA = g.mascaraAntes, mD = inst.copiaMascara();
-        if (mA.some((v, i) => v !== mD[i])) this.pushCmd({ undo: () => this.ponerMascaraTaller(mA), redo: () => this.ponerMascaraTaller(mD) });
-      }
-    } else this.claveAutomatica(inst);
-    const antes = g.antes, despues = inst.aDatos();
-    if (JSON.stringify(antes) !== JSON.stringify(despues)) this.pushCmd({ undo: () => this.volverPersonaje(antes), redo: () => this.volverPersonaje(despues) });
-    window.dispatchEvent(new Event('low3d:taller'));
-  }
+  toqueMods = { presion: 1, shift: false, ctrl: false };
   /** Sin apretar: en Posar se marca la parte que se va a agarrar; en Esculpir,
    *  el anillo del pincel sobre la piel (cada 40 ms: el rayo recorre la piel). */
-  private encimaTimer = 0;
-  private tallerEncima(): void {
-    if (this.encimaTimer) return;
-    this.encimaTimer = window.setTimeout(() => {
-      this.encimaTimer = 0;
-      const t = this.taller, inst = this.personajeDelTaller();
-      if (!t || !inst || this.mode !== 'idle') return;
-      const h = this.tocarPersonaje();
-      if (posando(t.modo)) {
-        const hueso = h ? inst.huesoDeCara(h.object, h.face) : null;
-        t.encima = hueso ? controlDeHueso(hueso) : null;
-        this.canvas.style.cursor = t.encima ? 'grab' : '';
-      } else if (t.modo === 'esculpir') {
-        if (h) this.moverAnilloEn(h.object.userData.pieza ? inst.puntoDePiel(h) ?? h.point : h.point, this.normalDeToque(h));
-        else if (this.anilloPincel) this.anilloPincel.visible = false;
-      }
-    }, 40);
-  }
-  private moverAnilloEn(punto: THREE.Vector3, n: THREE.Vector3): void {
-    const t = this.taller; if (!t) return;
-    if (!this.anilloPincel) {
-      this.anilloPincel = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48),
-        new THREE.MeshBasicMaterial({ color: 0xf0450e, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
-      this.anilloPincel.renderOrder = 20;
-      this.scene.add(this.anilloPincel);
-      this.colorAnillo();
-    }
-    this.anilloPincel.position.copy(punto).addScaledVector(n, 0.002);
-    this.anilloPincel.lookAt(punto.clone().add(n));
-    this.anilloPincel.scale.setScalar(t.pincel.radio);
-    this.anilloPincel.visible = t.modo === 'esculpir';
-  }
-  /** El anillo naranja; azul con la máscara (se ve que se está protegiendo, no modelando). */
-  private colorAnillo(): void {
-    if (!this.anilloPincel || !this.taller) return;
-    (this.anilloPincel.material as THREE.MeshBasicMaterial).color.set(this.taller.pincel.tipo === 'mascara' ? 0x2f7fd8 : 0xf0450e);
-  }
-  /** Con espejo (X) en el taller, un trazo sobre una parte cae espejado sobre
-   *  la parte del otro lado del CUERPO (no del mundo): sigue a la pose. */
-  private espejoEnTaller(parte: string | undefined): THREE.Matrix4 | undefined {
-    if (!this.taller || !parte || !this.mirror.x) return undefined;
-    return this.personajeDelTaller()?.matrizEspejo(parte) ?? undefined;
-  }
-
-  /** La parte del cuerpo bajo el apoyo de un trazo: el hueso de la piel tocada,
-   *  o el de un trazo ya pegado (dibujar el pelo sobre la cabeza). */
-  private parteDelApoyo(hit: HitInfo | null | undefined): string | undefined {
-    if (!this.taller || !hit) return undefined;
-    if (hit.hueso) return hit.hueso;
-    if (!hit.target) return undefined;
-    const rec = this.strokes.find((s) => s.object === hit.target || s.object === hit.target!.parent);
-    return rec && !rec.personajeDatos ? rec.parte : undefined;
-  }
-  /** EL GIRADISCOS: la cámara gira alrededor del personaje (0 = frente, 90 =
-   *  perfil, 180 = espalda), a la altura del medio del cuerpo, encuadrándolo. */
-  vistaPersonaje(grados: number): void {
-    if (!this.taller) return;
-    if (this.view !== 'persp') this.setView('persp');
-    const inst = this.personajeDelTaller();
-    const alto = inst ? inst.alto() : 1.8, mira = new THREE.Vector3(0, alto * 0.5, 0);
-    const fov = ((this.perspCamera.fov || 45) * Math.PI) / 180;
-    const dist = (alto * 0.8) / Math.tan(fov / 2);   // entero, de la cabeza a los pies, con aire
-    const a = (grados * Math.PI) / 180;
-    this.camera.position.set(Math.sin(a) * dist, mira.y, Math.cos(a) * dist);
-    this.controls.target.copy(mira);
-    this.camera.lookAt(mira); this.controls.update();
-    this.taller.vista = ((grados % 360) + 360) % 360;
-    window.dispatchEvent(new Event('low3d:view'));
-  }
-  setLineasModelo(on: boolean): void { if (this.taller) { this.taller.lineas = on; window.dispatchEvent(new Event('low3d:taller')); } }
-  lineasModelo(): { id: string; nombre: string; y: number }[] { return this.personajeDelTaller()?.alturas() ?? []; }
-  /** Encima de la vista: las LÍNEAS DE MODELO (cada altura del cuerpo de lado a
-   *  lado, con su nombre) y, en Posar, el ESQUELETO: un punto en cada
-   *  articulación que se agarra (la elegida en naranja). */
-  private pintarLineasModelo(): void {
-    const t = this.taller, inst = this.personajeDelTaller();
-    const ver = !!(t && inst && (t.lineas || posando(t.modo)));
-    if (!ver) { if (this.lineasEl) this.lineasEl.style.display = 'none'; return; }
-    if (!this.lineasEl) {
-      this.lineasEl = document.createElement('canvas');
-      this.lineasEl.className = 'low3d-lineas-modelo';
-      Object.assign(this.lineasEl.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none', zIndex: '6' } as CSSStyleDeclaration);
-      this.canvas.parentElement?.appendChild(this.lineasEl);
-    }
-    const c = this.lineasEl, W = this.canvas.clientWidth, Hh = this.canvas.clientHeight, dpr = window.devicePixelRatio || 1;
-    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(Hh * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); c.style.width = W + 'px'; c.style.height = Hh + 'px'; }
-    c.style.display = 'block';
-    const g = c.getContext('2d'); if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
-    const cam = this.camera as THREE.Camera;
-    const pr = (v: THREE.Vector3) => { const p = v.clone().project(cam); return { x: ((p.x + 1) / 2) * W, y: ((1 - p.y) / 2) * Hh, z: p.z }; };
-    if (t!.lineas) {
-      // los nombres van a la IZQUIERDA del personaje (contra el borde los tapaba la barra del pincel)
-      const caja = new THREE.Box3().setFromObject(inst!.raiz);
-      let minX = Infinity;
-      for (const x of [caja.min.x, caja.max.x]) for (const y of [caja.min.y, caja.max.y]) for (const z of [caja.min.z, caja.max.z]) minX = Math.min(minX, pr(new THREE.Vector3(x, y, z)).x);
-      const centro = caja.getCenter(new THREE.Vector3());
-      const xEt = Math.max(70, minX - 12);
-      g.font = '600 10px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'right';
-      for (const l of inst!.alturas()) {
-        const p = pr(new THREE.Vector3(centro.x, l.y, centro.z));
-        if (p.z > 1) continue;
-        g.strokeStyle = l.id === 'piso' ? 'rgba(240,69,14,.55)' : 'rgba(51,181,232,.55)';
-        g.setLineDash(l.id === 'piso' ? [] : [6, 5]); g.lineWidth = 1;
-        g.beginPath(); g.moveTo(0, p.y + 0.5); g.lineTo(W, p.y + 0.5); g.stroke();
-        g.fillStyle = 'rgba(51,181,232,.95)'; g.fillText(l.nombre, xEt, p.y - 2);
-      }
-      g.setLineDash([]);
-    }
-    if (posando(t!.modo)) {
-      for (const ctl of CONTROLES) {
-        const a = inst!.articulacion(ctl), b = inst!.punta(ctl);
-        if (!a) continue;
-        const pa = pr(a);
-        if (b) {
-          const pb = pr(b);
-          g.strokeStyle = 'rgba(20,20,22,.55)'; g.lineWidth = 3;
-          g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
-          g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.2;
-          g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke();
-        }
-        const elegido = ctl === t!.control, encima = ctl === t!.encima;
-        g.fillStyle = elegido ? '#f0450e' : encima ? '#ffd166' : '#ffffff';
-        g.strokeStyle = 'rgba(20,20,22,.8)'; g.lineWidth = 1.5;
-        g.beginPath(); g.arc(pa.x, pa.y, elegido ? 6.5 : encima ? 6 : 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      // la MARIONETA: anillos en manos y pies (arrastrar mueve el brazo o la pierna
-      // entera) y el cuadrado de la cadera (mueve el cuerpo con los pies quietos)
-      for (const a of this.agarresMarioneta(inst!)) {
-        const on = (a.c === 'cadera' ? 'pelvis' : a.c) === t!.control;
-        g.lineWidth = 3; g.strokeStyle = on ? '#f0450e' : 'rgba(51,181,232,.95)';
-        g.fillStyle = 'rgba(255,255,255,.18)';
-        g.beginPath();
-        if (a.c === 'cadera') g.rect(a.x - 9, a.y - 9, 18, 18); else g.arc(a.x, a.y, 10, 0, Math.PI * 2);
-        g.fill(); g.stroke();
-      }
-    }
-  }
-  static nombreVista(grados: number): string {
-    const g = ((Math.round(grados) % 360) + 360) % 360;
-    return ({ 0: 'Frente', 45: 'Tres cuartos', 90: 'Perfil', 135: 'Tres cuartos de espalda', 180: 'Espalda', 225: 'Tres cuartos de espalda (otro lado)', 270: 'Perfil (otro lado)', 315: 'Tres cuartos (otro lado)' } as Record<number, string>)[g] || g + '°';
-  }
-  /** LA HOJA DE MODELO: el personaje SIN PERSPECTIVA desde cada ángulo, con el
-   *  MISMO encuadre en todas las vistas (así las líneas de modelo coinciden),
-   *  fondo transparente. Para mandar al 2D. */
-  hojaDeModelo(W: number, H: number, grados: number[] = [0, 45, 90, 135, 180], op: { maniqui?: boolean } = {}):
-    { vistas: { grados: number; nombre: string; png: string }[]; abajo: number; arriba: number; lineas: { id: string; nombre: string; y: number }[] } | null {
-    const inst = this.personajeDelTaller();
-    if (!this.taller || !inst || !(W > 0) || !(H > 0) || !grados.length) return null;
-    this.detachRig();
-    const conCuerpo = op.maniqui !== false;
-    const recs = this.strokes.filter((r) => r.kind !== 'guide' && (conCuerpo || !r.personajeDatos));
-    const box = new THREE.Box3();
-    for (const r of recs) { r.object.updateMatrixWorld(true); box.expandByObject(r.object); }
-    if (box.isEmpty()) return null;
-    const altoP = inst.alto();
-    let arriba = Math.max(box.max.y, altoP) + altoP * 0.06, abajo = Math.min(0, box.min.y) - altoP * 0.04;
-    let alto = arriba - abajo, ancho = alto * (W / H);
-    const medio = (arriba + abajo) / 2;
-    // el personaje GIRA: tiene que entrar de costado en todas las vistas (los
-    // brazos abiertos se cortaban en las vistas angostas de la hoja); medido en
-    // los vértices (las esquinas de la caja lo exageraban y achicaban todo)
-    let radio = 0;
-    if (conCuerpo) { const pos = inst.posicionesMundo(); for (let i = 0; i < pos.length; i += 3) radio = Math.max(radio, Math.hypot(pos[i], pos[i + 2])); }
-    const pv = new THREE.Vector3();
-    for (const r of recs) if (!r.personajeDatos) r.object.traverse((o) => {
-      const pos = (o as THREE.Mesh).geometry?.getAttribute?.('position');
-      if (!pos) return;
-      for (let i = 0; i < pos.count; i++) { pv.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); radio = Math.max(radio, Math.hypot(pv.x, pv.z)); }
-    });
-    if (radio * 2.16 > ancho) { alto *= (radio * 2.16) / ancho; ancho = radio * 2.16; arriba = medio + alto / 2; abajo = medio - alto / 2; }
-    const antes = new Map<THREE.Object3D, boolean>();
-    for (const o of this.scene.children) { antes.set(o, o.visible); o.visible = o === this.strokesGroup || (o as THREE.Light).isLight === true; }
-    const ocultos: THREE.Object3D[] = [];
-    if (!conCuerpo) for (const r of this.strokes) if (r.personajeDatos && r.object.visible) { r.object.visible = false; ocultos.push(r.object); }
-    const fondo = this.scene.background, niebla = this.scene.fog;
-    this.scene.background = null; this.scene.fog = null;
-    const rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    const vistas: { grados: number; nombre: string; png: string }[] = [];
-    try {
-      rr.setPixelRatio(1); rr.setSize(W, H, false);
-      rr.outputColorSpace = this.renderer.outputColorSpace; rr.toneMapping = this.renderer.toneMapping; rr.toneMappingExposure = this.renderer.toneMappingExposure;
-      rr.setClearColor(0x000000, 0);
-      for (const g of grados) {
-        const a = (g * Math.PI) / 180;
-        const cam = new THREE.OrthographicCamera(-ancho / 2, ancho / 2, alto / 2, -alto / 2, 0.01, 2000);
-        cam.position.set(Math.sin(a) * 60, medio, Math.cos(a) * 60);
-        cam.lookAt(0, medio, 0); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
-        rr.render(this.scene, cam);
-        vistas.push({ grados: g, nombre: WebGLDesign3D.nombreVista(g), png: rr.domElement.toDataURL('image/png') });
-      }
-    } finally {
-      rr.dispose(); rr.forceContextLoss();
-      for (const [o, v] of antes) o.visible = v;
-      for (const o of ocultos) o.visible = true;
-      this.scene.background = fondo; this.scene.fog = niebla;
-    }
-    return { vistas, abajo, arriba, lineas: inst.alturas() };
-  }
+  encimaTimer = 0;
+  static nombreVista(grados: number): string { return nombreVista(grados); }
 
   // ══ PIEZAS DE LA BIBLIOTECA (N) ═════════════════════════════════════════════
   // Ver biblioteca3d.ts. Clic sobre el piso (o la tapa de una caja) coloca la
@@ -5513,7 +4175,7 @@ export class WebGLDesign3D {
   // sendas peatonales). Un clic cerca de otra calle se pega: a su punta (la
   // sigue) o a su eje (una T). Shift: tramos a 15°.
   /** Los colores de las calles: los del kit de la biblioteca (biblioteca3d.ts). */
-  private estiloCalles: EstiloKit = { ...ESTILO_BASE };
+  estiloCalles: EstiloKit = { ...ESTILO_BASE };
   getEstiloCalles(): EstiloKit { return { ...this.estiloCalles }; }
   setEstiloCalles(e: Partial<EstiloKit>): void {
     const hex = (v: unknown, d: string) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d);
@@ -6133,7 +4795,7 @@ export class WebGLDesign3D {
   /** Dónde cuelga un registro: las cajas en su grupo, todo lo demás en el de trazos. */
   private grupoDe(rec: StrokeRecord): THREE.Group { return rec.kind === 'box' ? this.boxesGroup : this.strokesGroup; }
 
-  private addStrokeRecord(rec: StrokeRecord): void {
+  addStrokeRecord(rec: StrokeRecord): void {
     this.grupoDe(rec).add(rec.object);
     if (!this.strokes.includes(rec)) this.strokes.push(rec);
     if (rec.calle) this.regenerarCalles();
@@ -6141,7 +4803,7 @@ export class WebGLDesign3D {
     this.publishObjects();
   }
 
-  private removeStrokeRecord(rec: StrokeRecord): void {
+  removeStrokeRecord(rec: StrokeRecord): void {
     // si el trazo está envuelto en el proxy del pivote móvil, liberarlo
     // primero — si no, `strokesGroup.remove` no encuentra un hijo directo y
     // el trazo queda fantasma, colgado del proxy.
@@ -6157,7 +4819,7 @@ export class WebGLDesign3D {
 
   // ---------------------------------------------------------------- capas / grupos
 
-  private activeLayerId(): string {
+  activeLayerId(): string {
     return lowStore.getState().activeLayerId ?? 'layer-0';
   }
 
@@ -6196,7 +4858,7 @@ export class WebGLDesign3D {
     return rec.object.localToWorld(c.divideScalar(Math.max(1, rec.points.length)));
   }
 
-  private applyLayerStyles(): void {
+  applyLayerStyles(): void {
     const layers = lowStore.getState().layers;
     const byId = new Map(layers.map((l) => [l.id, l]));
     const ortho = this.view !== 'persp';
@@ -6748,7 +5410,7 @@ export class WebGLDesign3D {
     return [...out];
   }
 
-  private setSelection(recs: StrokeRecord[]): void {
+  setSelection(recs: StrokeRecord[]): void {
     recs = this.withGroupMates(recs);
     this.selectedGuide = null;
     for (const r of this.selected) this.highlight(r, false);
@@ -7125,7 +5787,7 @@ export class WebGLDesign3D {
 
   /** Publica al store la lista de OBJETOS tal como los ve el usuario: cada
    *  grupo cuenta como uno solo, y los trazos sueltos van aparte. */
-  private publishObjects(): void {
+  publishObjects(): void {
     const vistos = new Map<string, { id: string; name: string; kind: 'group' | 'stroke' | 'fill' | 'solid'; count: number; selected: boolean }>();
     const sueltos: typeof vistos extends Map<string, infer V> ? V[] : never[] = [];
     for (const rec of this.strokes) {
@@ -7243,7 +5905,7 @@ export class WebGLDesign3D {
   /** Devuelve los objetos a su padre y anota UN solo comando de historial con
    *  el cambio de todos: deshacer un movimiento de grupo tiene que ser un
    *  Ctrl+Z, no uno por objeto. */
-  private detachRig(): void {
+  detachRig(): void {
     if (!this.rig) return;
     const members = this.rigMembers;
     this.rigMembers = [];
@@ -7709,7 +6371,7 @@ export class WebGLDesign3D {
   /** Guarda el proyecto (con retraso, para no serializar en cada trazo). Adentro
    *  de LOW va a un ARCHIVO (engine/almacen3d.ts): antes iba al almacenamiento
    *  del navegador y, lleno, fallaba en silencio. Si falla, se AVISA. */
-  private scheduleAutosave(): void {
+  scheduleAutosave(): void {
     if (this.disposed) return;
     if (this.autosaveTimer) window.clearTimeout(this.autosaveTimer);
     this.autosaveTimer = window.setTimeout(() => {
@@ -7811,7 +6473,7 @@ export class WebGLDesign3D {
     if (enLOW()) void pedir('borrar', 'autoguardado');
   }
 
-  private pushCmd(cmd: Command): void {
+  pushCmd(cmd: Command): void {
     this.scheduleAutosave(); // toda acción que entra al historial se autoguarda
     this.undoStack.push(cmd);
     // tope de historia: en sesiones largas el stack crecía sin límite. Se
@@ -8059,7 +6721,7 @@ export class WebGLDesign3D {
 
   /** De DATOS a un objeto listo para sumar a la escena (no lo suma). null si
    *  los datos no alcanzan. Lo usan abrir un proyecto y colocar una pieza. */
-  private registroDeItem(item: ItemProyecto): StrokeRecord | null {
+  registroDeItem(item: ItemProyecto): StrokeRecord | null {
     if (item.personaje) {
       // un PERSONAJE: el grupo ya; el cuerpo, en cuanto esté cargado
       const g = new THREE.Group();
@@ -8336,6 +6998,17 @@ export class WebGLDesign3D {
     };
     g.userData.strokeId = rec.id;
     this.addStrokeRecord(rec);
+  }
+}
+
+// Los métodos de las tomas, el terreno y el taller viven en sus propios archivos
+// (CAMINO_ESTABILIDAD §3.3). Se suman al prototipo como métodos de clase (no
+// enumerables) y a la interfaz, así el resto del programa no nota la diferencia.
+export interface WebGLDesign3D extends MetodosTomas, MetodosTerreno, MetodosTaller {}
+for (const metodos of [metodosTomas, metodosTerreno, metodosTaller]) {
+  for (const [nombre, valor] of Object.entries(metodos)) {
+    if (Object.prototype.hasOwnProperty.call(WebGLDesign3D.prototype, nombre)) throw new Error('WebGLDesign3D: método repetido ' + nombre);
+    Object.defineProperty(WebGLDesign3D.prototype, nombre, { value: valor, writable: true, configurable: true, enumerable: false });
   }
 }
 

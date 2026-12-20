@@ -32,11 +32,12 @@
       this.dropPreview = null;
       this._desuscribir = doc ? doc.subscribe((_d, reason) => this._docChanged(reason)) : null;
     }
-    setDoc(doc) {
+    /** `sinPintar`: dzXsMount termina con su propio render(). */
+    setDoc(doc, { sinPintar = false } = {}) {
       if (this._desuscribir) this._desuscribir();
       this.doc = doc;
       this._desuscribir = doc ? doc.subscribe((_d, reason) => this._docChanged(reason)) : null;
-      this.render();
+      if (!sinPintar) this.render();
     }
     dispose() { if (this._desuscribir) this._desuscribir(); this.host && (this.host.innerHTML = ""); }
     _docChanged(reason) { if (reason === "frame") this._updateCursor(); else this.render(); }
