@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Preguntas frecuentes</title>
+<meta name="description" content="Preguntas frecuentes sobre LOW: precio, sistemas, instalación, IA, privacidad, formatos y actualizaciones.">
+<link rel="canonical" href="https://low.maurogatti.art/preguntas.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Preguntas frecuentes">
+<meta property="og:description" content="Preguntas frecuentes sobre LOW: precio, sistemas, instalación, IA, privacidad, formatos y actualizaciones.">
+<meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="img/low.png">
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html" aria-current="page">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina sola"><div class="envoltura"><h1>Preguntas frecuentes</h1><p style="color:var(--texto-2);font-size:1.15rem;margin-bottom:28px">Lo que más se pregunta antes de empezar con LOW.</p><details><summary>¿LOW es gratis?</summary><div><p>Sí. LOW es software libre con licencia MIT: se usa gratis, para lo que quieras, también para trabajos comerciales. No pide cuenta ni suscripción. El código está en <a href="https://github.com/M4ur0-Gatt1/low-3.0">GitHub</a>.</p></div></details><details><summary>¿En qué sistemas funciona?</summary><div><p>Windows 10 y 11 es la plataforma principal. Cada versión también publica una compilación para macOS (<code>LOW-macos.zip</code>) y otra para Linux (<code>LOW-linux</code>). Ver <a href="primeros-pasos.html#instalar">Instalar</a>.</p></div></details><details><summary>¿Necesito permisos de administrador para instalarlo?</summary><div><p>No. El instalador de Windows instala LOW para tu usuario, en <code>%LOCALAPPDATA%\Programs\LOW</code>. Si no querés instalar nada, usá <code>LOW.exe</code>, la versión portable.</p></div></details><details><summary>Windows dice «Windows protegió su PC». ¿Es seguro?</summary><div><p>Es el aviso de SmartScreen para programas que todavía descargó poca gente. Tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>. Descargá LOW siempre desde la <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">página de releases de GitHub</a>.</p></div></details><details><summary>¿Tengo que usar inteligencia artificial?</summary><div><p>No. Todas las herramientas de dibujo, animación, rigging, 3D, storyboard, guiones y PDF funcionan sin IA. La IA es una opción: la activás vos poniendo la clave de un proveedor, o conectando un agente por MCP.</p></div></details><details><summary>¿La IA cuesta plata?</summary><div><p>LOW no cobra nada. Si usás un proveedor como Gemini, Anthropic u OpenAI, pagás lo que ese proveedor cobre por su API (muchos tienen un nivel gratuito). El panel de la IA dice cuánto costó cada pedido. Con un modelo local, como Ollama, no se paga nada.</p></div></details><details><summary>¿Mis dibujos o mis claves van a algún servidor?</summary><div><p>No a uno de LOW: LOW no tiene servidores propios. Tus archivos quedan en tu computadora. Las claves de API se guardan en <code>%APPDATA%\LOW\config.json</code>. Cuando usás la IA, el pedido va directo al proveedor que elegiste.</p></div></details><details><summary>¿Qué formatos abre y exporta?</summary><div><p>Escenas <code>.low</code> y proyectos 3D <code>.low3d</code>. Importa imágenes (PNG, JPG, GIF, WebP, BMP), PSD y ORA por capas, personajes en SVG, AI o PDF, pinceles de otros programas, audio WAV y MP3, storyboards de Storyboarder y guiones en Fountain, FDX, Word, OpenDocument, PDF o texto. Exporta MP4, GIF, secuencia PNG, spritesheet, XML para Premiere, guiones en Fountain, FDX y PDF, y storyboards en PDF.</p></div></details><details><summary>¿Puedo abrir mis archivos de Photoshop o Krita?</summary><div><p>Sí: <b>Archivo → Importar capas (PSD, ORA)…</b> los trae con sus capas separadas. Los pinceles de Photoshop (ABR), Procreate, Krita, GIMP y MyPaint también se importan.</p></div></details><details><summary>LOW se cerró de golpe. ¿Perdí el trabajo?</summary><div><p>Probablemente no. LOW guarda una copia de rescate mientras trabajás, y al volver a abrirlo ofrece recuperar lo que quedó sin guardar. Si la interfaz quedó rara, <b>Ayuda → Reiniciar interfaz en modo seguro…</b> arranca con todo de fábrica.</p></div></details><details><summary>Perdí la configuración y las claves de API</summary><div><p>Desde la versión 3.65.1, si el archivo de configuración se rompe, LOW lo aparta y recupera la copia <code>config.json.bak</code>, con las claves. Si la configuración se había roto en una versión anterior, no hay copia: LOW arranca de fábrica y hay que volver a cargar las claves.</p></div></details><details><summary>¿Cómo actualizo LOW?</summary><div><p>Descargá el instalador nuevo de la <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">página del último release</a> y ejecutalo encima: tus archivos y tu configuración se conservan. Lo nuevo de cada versión está en <a href="novedades.html">Novedades</a>.</p></div></details><details><summary>Encontré un error o tengo una idea. ¿Dónde lo cuento?</summary><div><p>En <b>Ayuda → Informe de fallo…</b> adentro de LOW, o en los <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">issues de GitHub</a>. Si podés, contá qué hiciste, qué esperabas y qué pasó.</p></div></details><details><summary>¿Por qué se llama LOW?</summary><div><p>Por el disco que David Bowie publicó en 1977, grabado entre Francia y Berlín: un lado de canciones, otro de paisajes instrumentales. Bowie era músico, actor, mimo y pintor a la vez, y LOW sale de esa idea: no elegir un solo oficio. Es una obra de Mauro Gatti y Tropa Circa.</p></div></details><p style="margin-top:28px">¿No está tu pregunta? Mirá los <a href="tutoriales.html">tutoriales</a> o <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">preguntá en GitHub</a>.</p></div></div>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
+    <nav aria-label="Pie">
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>

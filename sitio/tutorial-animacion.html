@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Animación y línea de tiempo</title>
+<meta name="description" content="Cuadros, X-sheet, intercalado, «Seguir un recorrido» con péndulo y rebote, cámara y exportación.">
+<link rel="canonical" href="https://low.maurogatti.art/tutorial-animacion.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Animación y línea de tiempo">
+<meta property="og:description" content="Cuadros, X-sheet, intercalado, «Seguir un recorrido» con péndulo y rebote, cámara y exportación.">
+<meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="img/low.png">
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina"><div class="envoltura">
+<aside class="lateral" aria-label="Tutoriales">
+  <h4>Empezar</h4>
+  <ul><li><a href="primeros-pasos.html">Primeros pasos</a></li></ul>
+  <h4>Tutoriales</h4>
+  <ul><li><a href="tutorial-dibujo.html">Dibujo y capas</a></li><li><a href="tutorial-animacion.html" aria-current="page">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <h4>Más</h4>
+  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+</aside>
+<article class="articulo">
+<div class="migas"><a href="tutoriales.html">Tutoriales</a> › Animación y línea de tiempo</div>
+<h1>Animación y línea de tiempo</h1>
+<p class="bajada">Cuadros, X-sheet, intercalado, «Seguir un recorrido» con péndulo y rebote, cámara y exportación.</p>
+<h2>La línea de tiempo y la X-sheet</h2>
+<p>Abajo está la <b>línea de tiempo</b>: una fila por capa y una columna por cuadro. A la derecha, la <b>X-sheet</b>, la planilla de exposición de la animación tradicional: el tiempo corre hacia abajo y cada columna es una capa. Las dos muestran lo mismo; usá la que te resulte más cómoda. Se cambian con los botones <b>Timeline</b> y <b>X-sheet</b> de la línea de tiempo.</p>
+<p>Cada número es un <b>dibujo</b>. Si un dibujo se repite en varios cuadros, se lo «expone» o se lo sostiene: animar «en doses» es sostener cada dibujo dos cuadros. Los botones <b>1F</b>, <b>2F</b> y <b>3F</b> lo hacen de una vez.</p>
+<figure><div class="captura"><img src="img/estudio-2d.png" alt="La línea de tiempo y la X-sheet de LOW con 16 cuadros de una pelota" width="1440" height="900" loading="lazy"></div><figcaption>La línea de tiempo y la X-sheet de LOW con 16 cuadros de una pelota</figcaption></figure>
+
+<h2>Moverse y reproducir</h2>
+<div class="tabla"><table>
+<tr><th>Qué</th><th>Atajo</th></tr>
+<tr><td>Reproducir y parar</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Cuadro anterior / siguiente</td><td><kbd>,</kbd> / <kbd>.</kbd></td></tr>
+<tr><td>Dibujo anterior / siguiente (salta los sostenidos)</td><td><kbd>Alt</kbd>+<kbd>,</kbd> / <kbd>Alt</kbd>+<kbd>.</kbd></td></tr>
+<tr><td>Primer / último cuadro</td><td><kbd>Inicio</kbd> / <kbd>Fin</kbd></td></tr>
+<tr><td>Repetir en loop</td><td><kbd>Alt</kbd>+<kbd>L</kbd></td></tr>
+</table></div>
+<p>Los campos <b>FPS</b>, <b>IN</b> y <b>OUT</b> de la línea de tiempo fijan la velocidad y el tramo que se reproduce y se exporta.</p>
+
+<h2>Cuadros y claves</h2>
+<div class="tabla"><table>
+<tr><th>Qué</th><th>Atajo</th></tr>
+<tr><td>Agregar un cuadro vacío después del actual</td><td><kbd>Alt</kbd>+<kbd>N</kbd></td></tr>
+<tr><td>Insertar una copia de este cuadro justo después</td><td><kbd>Alt</kbd>+<kbd>I</kbd></td></tr>
+<tr><td>Duplicar este cuadro al final</td><td><kbd>Alt</kbd>+<kbd>D</kbd></td></tr>
+<tr><td>Marcar o desmarcar fotograma clave</td><td><kbd>Alt</kbd>+<kbd>K</kbd></td></tr>
+<tr><td>Intercalar entre este cuadro y el siguiente</td><td><kbd>Alt</kbd>+<kbd>T</kbd></td></tr>
+</table></div>
+<p>El menú <b>Animación</b> tiene además <b>Intercalar toda la secuencia…</b>, <b>Mover varios cuadros…</b>, <b>Cuadro de barrido (smear)…</b>, <b>Interpolación de movimiento</b> (marcás el inicio, movés el objeto y marcás el final) y <b>Arcos y espaciado</b>, que muestra el camino y el espaciado del movimiento.</p>
+
+<h2 id="recorrido">Seguir un recorrido: una vez, péndulo y rebote</h2>
+<p>Hace que un objeto recorra un trazo que dibujaste, un cuadro por marca.</p>
+<ol class="pasos">
+<li>En una capa de referencia, dibujá el camino como un solo trazo y crucelo con rayitas. Cada rayita es un cuadro: juntas, el objeto va lento; separadas, rápido.</li>
+<li>Parado en el cuadro donde empieza, elegí el objeto (o varios: viajan juntos) y apretá <kbd>Alt</kbd>+<kbd>R</kbd>, o <b>Animación → Seguir un recorrido…</b>.</li>
+<li>Elegí el recorrido, el sentido, si el objeto gira siguiendo la curva y qué hacer con los cuadros que ya hay: sumar, reemplazar o insertar.</li>
+<li>Elegí el <b>Movimiento</b> y tocá <b>Generar</b>. Todo se deshace con un solo <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+</ol>
+<h3>Ida y vuelta (péndulo)</h3>
+<p>El objeto va y viene entre las dos puntas. Dibujá las marcas más juntas en las puntas y más separadas abajo, así frena antes de volver. Podés elegir cuántos <b>vaivenes</b> y <b>que se vaya apagando</b>. Si el trazo no tiene marcas, ponés los cuadros por ida y LOW los reparte como un péndulo de verdad.</p>
+<h3>Rebote (aplasta al tocar el piso)</h3>
+<p>Dibujá el recorrido del <b>centro</b> de la pelota con todos sus botes, en un solo trazo. LOW encuentra los botes, aplasta la pelota en cada uno apoyada en su parte de abajo (sin hundirse y conservando el volumen), y la estira en el cuadro de antes y el de después. Cuánto se aplasta lo elegís con <b>aplastar</b> (30 % de fábrica). Sin marcas, LOW reparte los cuadros como un tiro de verdad.</p>
+
+<h2>Cámara</h2>
+<p>Con el botón de cámara o <kbd>C</kbd> movés, acercás y girás el encuadre. <kbd>Shift</kbd>+<kbd>C</kbd> deja una clave de cámara en el cuadro actual. La <b>cámara multiplano</b> (<b>Vista → Cámara multiplano</b>) usa la profundidad <b>Z</b> de cada capa para que los fondos se muevan a distinta velocidad. Hay un tutorial guiado en <b>Ayuda → Tutorial: mover la cámara</b>.</p>
+
+<h2>Sonido</h2>
+<p><b>Animación → Cargar audio…</b> acepta WAV y MP3. Con <b>Sincronizar con el audio y exportar XML…</b> llevás la animación con su sonido a un editor de video.</p>
+
+<h2>Exportar</h2>
+<p><kbd>Alt</kbd>+<kbd>E</kbd> o <b>Archivo → Exportar animación…</b>. Exporta el tramo IN-OUT y, si hay claves de cámara, lo que ve la cámara.</p>
+<figure><div class="captura"><img src="img/exportar.png" alt="Las opciones de Exportar animación en LOW" width="1440" height="900" loading="lazy"></div><figcaption>Las opciones de Exportar animación en LOW</figcaption></figure>
+<ul>
+<li><b>Video MP4</b>, y <b>Para WhatsApp</b> si lo vas a mandar por el teléfono.</li>
+<li><b>GIF animado</b>.</li>
+<li><b>Secuencia PNG</b>: un archivo por cuadro.</li>
+<li><b>Spritesheet</b>: todos los cuadros en una imagen, para juegos.</li>
+<li><b>XML para Premiere</b>.</li>
+</ul>
+<div class="siguiente"><a class="boton secundario" href="tutorial-dibujo.html">← Dibujo y capas</a><a class="boton secundario" href="tutorial-rigging.html">Rigging →</a></div>
+</article>
+</div></div>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
+    <nav aria-label="Pie">
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>
