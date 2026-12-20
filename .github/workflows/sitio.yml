@@ -1,4 +1,4 @@
-# Publica el sitio web (carpeta sitio/) en GitHub Pages: https://m4ur0-gatt1.github.io/low-3.0/
+# Publica el sitio web (carpeta sitio/) en GitHub Pages: https://low.maurogatti.art/
 # Aparte del build de versiones (build.yml): corre sólo cuando cambia sitio/ en main,
 # o a mano desde Actions → sitio → Run workflow.
 name: sitio
@@ -34,8 +34,13 @@ jobs:
             for h in $(grep -o 'href="[a-z0-9-]*\.html[#a-z0-9-]*"' "$f" | sed 's/href="//; s/[#"].*//' | sort -u); do
               [ -f "$h" ] || { echo "::error file=sitio/$f::enlace a $h, que no existe"; falta=1; }
             done
-            for s in $(grep -o 'src="img/[^"]*"' "$f" | sed 's/src="//; s/"$//' | sort -u); do
-              [ -f "$s" ] || { echo "::error file=sitio/$f::imagen $s, que no existe"; falta=1; }
+            # imágenes, videos, sus pósters y el archivo de íconos
+            for s in $(grep -oE '(src|poster|href)="(img|video|fonts)/[^"#]*' "$f" | sed -E 's/^[a-z]+="//' | sort -u); do
+              [ -f "$s" ] || { echo "::error file=sitio/$f::archivo $s, que no existe"; falta=1; }
+            done
+            # cada ícono que se usa tiene que estar en img/iconos.svg
+            for i in $(grep -o 'iconos\.svg#[a-z0-9-]*' "$f" | sed 's/.*#//' | sort -u); do
+              grep -q "id=\"$i\"" img/iconos.svg || { echo "::error file=sitio/$f::ícono $i, que no está en img/iconos.svg"; falta=1; }
             done
           done
           exit $falta

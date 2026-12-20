@@ -14,8 +14,7 @@ const path = require("path");
 const os = require("os");
 
 const PUERTO_MOCK = Number(process.argv[2] || 8795);
-const SOLO = process.argv[3] || "";
-const PUERTO_CDP = 9239;
+const SOLO = require.main === module ? (process.argv[3] || "") : "";
 const SALIDA = path.join(__dirname, "..", "sitio", "img");
 const PAGINA = `http://127.0.0.1:${PUERTO_MOCK}/ui/index.html?mock=1`;
 const NAVEGADORES = [
@@ -26,7 +25,13 @@ const NAVEGADORES = [
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function conectar() {
+function cerrarNavegador(nav, perfil) {
+  // Edge abre varios procesos: en Windows hay que cerrar el árbol entero, si no quedan vivos.
+  try { if (process.platform === "win32") require("child_process").execFileSync("taskkill", ["/PID", String(nav.pid), "/T", "/F"], { stdio: "ignore" }); else nav.kill(); } catch (_) {}
+  try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (_) {}
+}
+
+async function conectar(PUERTO_CDP = 9239) {
   const exe = NAVEGADORES.find((p) => fs.existsSync(p));
   if (!exe) throw Error("no encontré Edge ni Chrome");
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), "low-capturas-"));
@@ -39,8 +44,10 @@ async function conectar() {
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((ok, mal) => { ws.onopen = ok; ws.onerror = mal; });
   let id = 0; const pend = new Map(); const errores = [];
+  const obj = {};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (m.method && obj.alEvento) obj.alEvento(m);
     if (m.method === "Runtime.exceptionThrown") errores.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.mal(Error(JSON.stringify(m.error))) : p.ok(m.result); }
   };
@@ -51,7 +58,7 @@ async function conectar() {
     return r.result.value;
   };
   await send("Runtime.enable"); await send("Page.enable");
-  return { send, ev, errores, cerrar: () => { try { ws.close(); } catch (_) {} nav.kill(); } };
+  return Object.assign(obj, { send, ev, errores, cerrar: () => { try { ws.close(); } catch (_) {} cerrarNavegador(nav, perfil); } });
 }
 
 async function tamano(c, ancho, alto, movil = false) {
@@ -162,7 +169,7 @@ const CODIGO_NUEVO = `def renombrar(carpeta, prefijo="cuadro"):
     return len(archivos)
 `;
 
-module.exports ={ conectar, tamano, foto, cargar, ESCENA, GUION, espera };
+module.exports = { conectar, tamano, foto, cargar, ESCENA, GUION, CODIGO, CODIGO_NUEVO, espera };
 
 async function main() {
   fs.mkdirSync(SALIDA, { recursive: true });
