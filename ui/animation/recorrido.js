@@ -51,6 +51,18 @@
      estado (donde no se ve).
    · VARIOS OBJETOS: viajan juntos, alrededor de su centro común.
 
+   v3.69 — pedido de Mauro (19-dic-2026): «me falta la posibilidad de hacer
+   movimiento pendular». Movimiento «ida y vuelta (péndulo)»: lo elegido va
+   y viene entre las DOS PUNTAS del recorrido (la primera y la última marca),
+   pasando por todas las marcas en los dos sentidos y sin repetir el cuadro de
+   cada punta, como el vaivén de la carta de espaciado clásica. Arranca donde
+   está el objeto, hacia el sentido elegido. Sin marcas, el espaciado es el
+   de un péndulo de verdad: lento en las puntas, rápido abajo (coseno). Cada
+   vaivén es ida y vuelta completa, así que el ciclo se puede repetir en loop.
+   Con «que se vaya apagando», cada vaivén llega menos lejos del centro del
+   arco y el último termina quieto en el medio. Con «que gire», gira con la
+   tangente: un péndulo colgado de un clavo se inclina solo.
+
    CÓMO SE LEE LA REFERENCIA. El dibujo se arma en una hoja oculta del mismo
    tamaño y se mide con la geometría de SVG, con sus transformaciones. El
    trazo más largo es el recorrido; los cortos que lo cruzan, las marcas.
@@ -212,10 +224,43 @@
     return { d: ref.s[i0], lejos: mejor };
   }
 
+  /** Péndulo: va y viene entre la primera y la última de `ms` (ordenadas
+   *  sobre el recorrido), arrancando en la más cercana a `inicio`. Un vaivén
+   *  = ida y vuelta: 2·(n−1) cuadros, sin repetir las puntas, para el loop.
+   *  `apagar` (0–90 %): cada vaivén llega ese tanto menos lejos del centro, y
+   *  al final queda un cuadro quieto en el medio. */
+  function vaiven(ms, inicio, opciones) {
+    const n = ms.length;
+    let i = 0, mejor = Infinity;
+    ms.forEach((m, k) => { const dd = Math.abs(m - inicio); if (dd < mejor) { mejor = dd; i = k; } });
+    let dir = opciones.invertir ? -1 : 1;
+    if (i + dir < 0 || i + dir >= n) dir = -dir;          // arranca en una punta: sale hacia el otro lado
+    const veces = Math.max(1, Math.min(50, Math.round(opciones.vaivenes || 1)));
+    const cuantos = veces * 2 * (n - 1);
+    const apagar = Math.max(0, Math.min(0.9, (Number(opciones.apagar) || 0) / 100));
+    const medio = (ms[0] + ms[n - 1]) / 2, porCuadro = Math.pow(1 - apagar, 1 / (2 * (n - 1)));
+    const out = [];
+    for (let k = 0; k < cuantos; k++) {
+      out.push(apagar ? medio + (ms[i] - medio) * Math.pow(porCuadro, k) : ms[i]);
+      if (i + dir < 0 || i + dir >= n) dir = -dir;
+      i += dir;
+    }
+    if (apagar) out.push(medio);                          // termina quieto, abajo
+    return out;
+  }
+
   /** Las distancias, en orden, donde va lo elegido en cada cuadro. */
   function paradas(ref, inicio, opciones) {
     const { total, cerrado } = ref;
     const sentido = opciones.invertir ? -1 : 1;
+    if (opciones.movimiento === "pendulo") {
+      if (ref.marcas.length >= 2) return vaiven(ref.marcas, inicio, opciones);
+      // sin marcas: n cuadros por ida, espaciados como un péndulo (lento en las puntas)
+      const n = Math.max(2, Math.round(opciones.cuadros || 12));
+      const ms = [];
+      for (let k = 0; k < n; k++) ms.push(total * (1 - Math.cos(Math.PI * k / (n - 1))) / 2);
+      return vaiven(ms, inicio, opciones);
+    }
     const rel = (d) => { const r = (d - inicio) * sentido; return cerrado ? ((r % total) + total) % total : r; };
     if (ref.marcas.length >= 2) {
       // se arranca en la marca MÁS CERCANA (adelante o atrás: un objeto al
@@ -482,8 +527,13 @@
         <div class="sub" id="recDesc"></div>
         <div class="dz-style-row"><span class="dz-hint">Capa</span><select id="recCapa" class="langsel">${opciones}</select>
           <span class="dz-hint">Recorrido</span><select id="recCamino" class="langsel"></select></div>
-        <div class="dz-style-row" id="recSinMarcas"><span class="dz-hint">Cuadros</span><input type="number" id="recN" class="dz-win" value="12" min="2" max="240">
-          <span class="dz-hint">Curva</span><select id="recEase" class="langsel"><option value="linear">Lineal</option><option value="in">Acelera</option><option value="out">Frena</option><option value="inout" selected>Acelera y frena</option></select></div>
+        <div class="dz-style-row" style="flex-wrap:wrap"><span class="dz-hint">Movimiento</span>
+          <label class="dz-hint"><input type="radio" name="recMov" id="recMovUna" checked> una vez</label>
+          <label class="dz-hint" title="Va y viene entre las dos puntas del recorrido, por las mismas marcas, sin repetir el cuadro de cada punta. Cada vaivén es ida y vuelta: se puede repetir en loop"><input type="radio" name="recMov" id="recMovPend"> ida y vuelta (péndulo)</label>
+          <span id="recPendOpc" hidden><span class="dz-hint">vaivenes</span> <input type="number" id="recVaiv" class="dz-win" value="1" min="1" max="50" style="width:56px">
+          <label class="dz-hint" title="Cada vaivén llega menos lejos del centro del arco, y al final queda quieto abajo"><input type="checkbox" id="recApagar"> que se vaya apagando</label></span></div>
+        <div class="dz-style-row" id="recSinMarcas"><span class="dz-hint" id="recNLbl">Cuadros</span><input type="number" id="recN" class="dz-win" value="12" min="2" max="240">
+          <span class="dz-hint" id="recCurvaLbl">Curva</span><select id="recEase" class="langsel"><option value="linear">Lineal</option><option value="in">Acelera</option><option value="out">Frena</option><option value="inout" selected>Acelera y frena</option></select><span class="dz-hint" id="recEaseLbl" hidden>espaciado de péndulo: lento en las puntas, rápido en el medio</span></div>
         <div class="dz-style-row"><label class="dz-hint"><input type="checkbox" id="recInv"> invertir el sentido</label>
           <label class="dz-hint"><input type="checkbox" id="recGirar"> que gire siguiendo el recorrido</label></div>
         <div class="dz-style-row" style="flex-wrap:wrap"><span class="dz-hint">Tamaño</span>
@@ -519,11 +569,21 @@
           " de " + Math.round(r.total) + " unidades · " + (n >= 2 ? n + " marcas → un cuadro por marca, desde el cuadro " + F + " (juntas = lento, separadas = rápido)"
             : "sin marcas: elegí cuántos cuadros y la curva");
         $q("#recSinMarcas").hidden = n >= 2;
+        const pend = $q("#recMovPend").checked;
+        $q("#recPendOpc").hidden = !pend;
+        $q("#recNLbl").textContent = pend ? "Cuadros por ida" : "Cuadros";
+        $q("#recCurvaLbl").hidden = $q("#recEase").hidden = pend;
+        $q("#recEaseLbl").hidden = !pend;
+        if (pend) {
+          const lista = paradas(r, proyectar(r, cx0, cy0).d, leerOpciones());
+          $q("#recDesc").textContent += " · ida y vuelta: " + lista.length + " cuadros desde el " + F + (leerOpciones().apagar ? ", apagándose hasta quedar quieto" : ", listos para repetir en loop");
+        }
       };
       const leerOpciones = () => ({ invertir: $q("#recInv").checked, girar: $q("#recGirar").checked,
         modo: $q("#recInsertar").checked ? "insertar" : $q("#recReemplazar").checked ? "reemplazar" : "sumar",
         cuadros: +$q("#recN").value || 12, curva: $q("#recEase").value,
-        tam: $q("#recTamPersp").checked ? "perspectiva" : $q("#recTamFinal").checked ? "final" : "no", tamFinal: +$q("#recTamPct").value || 100 });
+        tam: $q("#recTamPersp").checked ? "perspectiva" : $q("#recTamFinal").checked ? "final" : "no", tamFinal: +$q("#recTamPct").value || 100,
+        movimiento: $q("#recMovPend").checked ? "pendulo" : "una", vaivenes: +$q("#recVaiv").value || 1, apagar: $q("#recApagar").checked ? 35 : 0 });
       // tamaño: con perspectiva en la escena arranca «según la perspectiva»; sin ella, «igual» (y la opción apagada)
       const hayPerspectiva = !!horizonteDe(doc.scene);
       $q(hayPerspectiva ? "#recTamPersp" : "#recTamNo").checked = true;
@@ -539,6 +599,7 @@
           : "· de 100 % a " + Math.round(t.escalas[t.escalas.length - 1] * 100) + " % en " + t.escalas.length + " cuadros";
       };
       ["#recTamPersp", "#recTamFinal", "#recTamNo", "#recInv", "#recN", "#recEase"].forEach((s) => $q(s).addEventListener("change", infoTam));
+      ["#recMovUna", "#recMovPend", "#recVaiv", "#recApagar", "#recInv", "#recN"].forEach((s) => $q(s).addEventListener("change", () => { pintar(); infoTam(); }));
       $q("#recTamPct").addEventListener("input", () => { $q("#recTamFinal").checked = true; infoTam(); });
       $q("#recCapa").onchange = () => { llenarCaminos(); pintar(); infoTam(); };
       $q("#recCamino").onchange = () => { pintar(); infoTam(); };
@@ -554,7 +615,7 @@
         try { r = await generar(ref, els, op); } catch (e) { r = { error: String(e && e.message || e) }; }
         if (r.error) return explicar("No se pudo seguir el recorrido", r.error);
         avisar("🛤 " + r.cuadros + " cuadros por el recorrido (" + r.desde + "–" + r.hasta + ")" + (r.juntos > 1 ? " · " + r.juntos + " elementos juntos" : "") +
-          (r.sumado ? " · sumado a lo que ya había" : "") +
+          (op.movimiento === "pendulo" ? " · ida y vuelta" : "") + (r.sumado ? " · sumado a lo que ya había" : "") +
           (r.tamModo !== "no" ? " · tamaño " + (r.tamModo === "perspectiva" ? "por la perspectiva" : "a mano") + ": de 100 % a " + Math.round(r.tamFinal * 100) + " %" : "") +
           " · Ctrl+Z lo saca");
       };
@@ -574,6 +635,6 @@
   global.dzRecorrido = abrir;
   global.LOW = global.LOW || {};
   global.LOW.animation = global.LOW.animation || {};
-  global.LOW.animation.recorrido = { leerReferencia, leerContenido, medirCapa, paradas, enElCamino, proyectar, generar, abrir,
+  global.LOW.animation.recorrido = { leerReferencia, leerContenido, medirCapa, paradas, vaiven, enElCamino, proyectar, generar, abrir,
     horizonteDe, escalasPorHorizonte, escalasHastaFinal, escalasDe };
 })(window);
