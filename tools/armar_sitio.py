@@ -17,6 +17,7 @@ Lo que usan las páginas:
   · img/*.png       — capturas de LOW de verdad: tools/capturas_sitio.js.
   · video/*.mp4     — LOW grabado de verdad: tools/videos_sitio.js.
 """
+import hashlib
 import html
 import pathlib
 import subprocess
@@ -28,6 +29,15 @@ REPO = "https://github.com/M4ur0-Gatt1/low-3.0"
 REL = REPO + "/releases/latest"
 ISSUES = REPO + "/issues"
 CORREO = "maurogatti@tropacirca.com"   # adonde llegan los mensajes de contanos.html
+
+
+def con_version(ruta):
+    """La ruta con una marca de su contenido (?v=…). GitHub Pages deja que el navegador guarde los
+    archivos unas horas: con la marca, cuando el archivo cambia, la página pide el nuevo."""
+    return f"{ruta}?v={hashlib.sha1((RAIZ / ruta).read_bytes()).hexdigest()[:8]}"
+
+
+ICONOS = con_version("img/iconos.svg")
 
 NAV = [("index.html", "Inicio"), ("primeros-pasos.html", "Primeros pasos"), ("tutoriales.html", "Tutoriales"),
        ("tutorial-equipo.html", "En equipo"), ("novedades.html", "Novedades"), ("preguntas.html", "Preguntas"), ("contanos.html", "Contanos")]
@@ -60,7 +70,7 @@ VIDEO_TUTORIAL = {
 
 
 def ic(nombre, clase="ic"):
-    return f'<svg class="{clase}" aria-hidden="true"><use href="img/iconos.svg#{nombre}"/></svg>'
+    return f'<svg class="{clase}" aria-hidden="true"><use href="{ICONOS}#{nombre}"/></svg>'
 
 
 RAYO = ('<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayo{n}" x1="0" y1="0" x2="1" y2="0">'
@@ -108,7 +118,7 @@ PIE = f'''<footer class="pie">
     <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
-<script src="js/sitio.js" defer></script>'''
+<script src="{con_version("js/sitio.js")}" defer></script>'''
 
 # 404: se sirve en cualquier ruta, así que calcula la base hasta la raíz del sitio
 BASE_404 = '''<script>/* el 404 se sirve en cualquier ruta: la base apunta a la raíz del sitio */
@@ -133,7 +143,7 @@ def documento(nombre, titulo, descripcion, cuerpo, imagen="img/estudio-2d.png"):
 <meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
 <link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="{con_version("css/sitio.css")}">
 </head>
 <body>
 {cabecera(nombre)}
@@ -1142,7 +1152,7 @@ paginas["contanos.html"] = documento("contanos.html", "Contanos",
 <div class="nota"><p>Esta página no guarda nada: arma el correo y lo mandás vos desde tu casilla, a <b>{CORREO}</b>. Si es un error, una captura de pantalla ayuda un montón.</p>
 <p>Adentro de LOW también está <b>Ayuda → Informe de fallo…</b>, y si usás GitHub podés escribir directo en los <a href="{ISSUES}">issues</a>.</p></div>
 </div></div>
-<script src="js/contanos.js" defer></script>''', "img/bienvenida.png")
+<script src="{con_version("js/contanos.js")}" defer></script>''', "img/bienvenida.png")
 
 # ═══════════════════════════════ 404 ═══════════════════════════════
 paginas["404.html"] = documento("404.html", "Página no encontrada", "Esta página de LOW no existe.",

@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
 <link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/sitio.css">
+<link rel="stylesheet" href="css/sitio.css?v=897f41e9">
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -30,7 +30,7 @@
 <h1>Contanos</h1>
 <p class="bajada">Un error, una idea o algo que te falta. Leemos todo: muchas herramientas de LOW nacieron de un mensaje así.</p>
 <form class="formulario" id="contanos" action="mailto:maurogatti@tropacirca.com" method="post" enctype="text/plain" data-correo="maurogatti@tropacirca.com" data-issues="https://github.com/M4ur0-Gatt1/low-3.0/issues/new">
-  <fieldset class="tipos"><legend>¿Qué nos querés contar?</legend><label class="tipo"><input type="radio" name="tipo" value="Algo se rompió" checked><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-bicho"/></svg><b>Algo se rompió</b><small>Un error, un cuelgue, algo que no hace lo que dice</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Una idea"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg><b>Una idea</b><small>Algo que estaría bueno que LOW haga</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Me falta algo"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-templates"/></svg><b>Me falta algo</b><small>Una herramienta, un formato, un atajo</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Otra cosa"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-charla"/></svg><b>Otra cosa</b><small>Una duda, un saludo, cómo lo estás usando</small></span></label></fieldset>
+  <fieldset class="tipos"><legend>¿Qué nos querés contar?</legend><label class="tipo"><input type="radio" name="tipo" value="Algo se rompió" checked><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-bicho"/></svg><b>Algo se rompió</b><small>Un error, un cuelgue, algo que no hace lo que dice</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Una idea"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-sparkle"/></svg><b>Una idea</b><small>Algo que estaría bueno que LOW haga</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Me falta algo"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-templates"/></svg><b>Me falta algo</b><small>Una herramienta, un formato, un atajo</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Otra cosa"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-charla"/></svg><b>Otra cosa</b><small>Una duda, un saludo, cómo lo estás usando</small></span></label></fieldset>
   <label class="campo"><span>En pocas palabras</span>
     <input name="titulo" required maxlength="120" placeholder="Ej.: El rebote no aplasta en la capa de arriba"></label>
   <label class="campo"><span>Qué pasó</span>
@@ -46,19 +46,19 @@
     <label class="campo"><span>Para responderte <small>opcional</small></span><input name="contacto" maxlength="120" placeholder="Mail, teléfono o usuario"></label>
   </div>
   <div class="acciones">
-    <button class="boton grande" type="submit"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-send"/></svg><span>Armar el correo</span><small>se abre tu correo, listo para enviar</small></button>
+    <button class="boton grande" type="submit"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-send"/></svg><span>Armar el correo</span><small>se abre tu correo, listo para enviar</small></button>
   </div>
   <div class="enviado" role="status" aria-live="polite" hidden>
     <p><b>Listo: se abrió tu correo con el mensaje.</b> Revisalo, adjuntá una captura si tenés, y tocá enviar.</p>
     <p>¿No se abrió nada? Copiá el texto y mandalo a <b>maurogatti@tropacirca.com</b>.</p>
-    <div class="acciones"><button class="boton secundario" type="button" data-copiar><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-doc"/></svg>Copiar el texto</button>
-    <a class="boton secundario" data-issue href="https://github.com/M4ur0-Gatt1/low-3.0/issues/new"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-git"/></svg>Publicarlo en GitHub</a></div>
+    <div class="acciones"><button class="boton secundario" type="button" data-copiar><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-doc"/></svg>Copiar el texto</button>
+    <a class="boton secundario" data-issue href="https://github.com/M4ur0-Gatt1/low-3.0/issues/new"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-git"/></svg>Publicarlo en GitHub</a></div>
   </div>
 </form>
 <div class="nota"><p>Esta página no guarda nada: arma el correo y lo mandás vos desde tu casilla, a <b>maurogatti@tropacirca.com</b>. Si es un error, una captura de pantalla ayuda un montón.</p>
 <p>Adentro de LOW también está <b>Ayuda → Informe de fallo…</b>, y si usás GitHub podés escribir directo en los <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">issues</a>.</p></div>
 </div></div>
-<script src="js/contanos.js" defer></script>
+<script src="js/contanos.js?v=bdb36de8" defer></script>
 </main>
 <footer class="pie">
   <div class="envoltura">
@@ -82,6 +82,6 @@
     <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
 </footer>
-<script src="js/sitio.js" defer></script>
+<script src="js/sitio.js?v=260316a5" defer></script>
 </body>
 </html>

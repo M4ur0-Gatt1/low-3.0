@@ -54,5 +54,6 @@ y abrir <http://127.0.0.1:8795/sitio/index.html>. (Sirve la raíz del repo; el m
 - GitHub Pages con **Source: GitHub Actions**: cada cambio en `sitio/` que llega a `main` vuelve a publicar (también a mano: **Actions → sitio → Run workflow**). No toca `build.yml` ni los releases.
 - El dominio `low.maurogatti.art` es un registro `CNAME` en el DNS de `maurogatti.art` que apunta a `m4ur0-gatt1.github.io`, y está cargado en **Settings → Pages → Custom domain**. Con Pages por Actions no hace falta un archivo `CNAME` en `sitio/`.
 - Las direcciones absolutas de las páginas (`<link rel="canonical">`, `og:image`) usan `https://low.maurogatti.art/`.
+- GitHub Pages deja que el navegador guarde los archivos unas horas. Por eso `armar_sitio.py` les pone a la hoja de estilos, a los scripts y a `iconos.svg` una marca de su contenido (`css/sitio.css?v=…`): si se cambia uno, hay que volver a armar el sitio para que la marca cambie y los navegadores pidan el nuevo.
 - `sitio/404.html` calcula su base según dónde se sirva (`/` en el dominio, `/low-3.0/` en github.io, `/sitio/` en la computadora): no hay que tocarlo.
 - Recomendado: verificar `maurogatti.art` en los **Settings → Pages** de la cuenta de GitHub (un registro TXT), para que ninguna otra cuenta pueda usar sus subdominios.

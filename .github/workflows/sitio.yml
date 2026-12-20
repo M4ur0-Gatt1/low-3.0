@@ -35,11 +35,11 @@ jobs:
               [ -f "$h" ] || { echo "::error file=sitio/$f::enlace a $h, que no existe"; falta=1; }
             done
             # imágenes, videos, sus pósters y el archivo de íconos
-            for s in $(grep -oE '(src|poster|href)="(img|video|fonts)/[^"#]*' "$f" | sed -E 's/^[a-z]+="//' | sort -u); do
+            for s in $(grep -oE '(src|poster|href)="(img|video|fonts|css|js)/[^"#?]*' "$f" | sed -E 's/^[a-z]+="//' | sort -u); do
               [ -f "$s" ] || { echo "::error file=sitio/$f::archivo $s, que no existe"; falta=1; }
             done
             # cada ícono que se usa tiene que estar en img/iconos.svg
-            for i in $(grep -o 'iconos\.svg#[a-z0-9-]*' "$f" | sed 's/.*#//' | sort -u); do
+            for i in $(grep -oE 'iconos\.svg(\?v=[0-9a-f]+)?#[a-z0-9-]+' "$f" | sed 's/.*#//' | sort -u); do
               grep -q "id=\"$i\"" img/iconos.svg || { echo "::error file=sitio/$f::ícono $i, que no está en img/iconos.svg"; falta=1; }
             done
           done
