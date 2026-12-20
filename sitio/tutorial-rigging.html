@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Rigging</title>
+<meta name="description" content="Armá un esqueleto para un personaje recortado y animalo moviendo huesos en vez de redibujarlo.">
+<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/tutorial-rigging.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Rigging">
+<meta property="og:description" content="Armá un esqueleto para un personaje recortado y animalo moviendo huesos en vez de redibujarlo.">
+<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/rigging.png">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="img/low.png">
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina"><div class="envoltura">
+<aside class="lateral" aria-label="Tutoriales">
+  <h4>Empezar</h4>
+  <ul><li><a href="primeros-pasos.html">Primeros pasos</a></li></ul>
+  <h4>Tutoriales</h4>
+  <ul><li><a href="tutorial-dibujo.html">Dibujo y capas</a></li><li><a href="tutorial-animacion.html">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html" aria-current="page">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <h4>Más</h4>
+  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+</aside>
+<article class="articulo">
+<div class="migas"><a href="tutoriales.html">Tutoriales</a> › Rigging</div>
+<h1>Rigging</h1>
+<p class="bajada">Armá un esqueleto para un personaje recortado y animalo moviendo huesos en vez de redibujarlo.</p>
+<p>El rigging sirve para la animación de recortes (cut-out): el personaje está hecho de piezas (cabeza, torso, brazos) y cada pieza cuelga de un hueso. En vez de redibujar, posás el esqueleto en cada clave.</p>
+<figure><div class="captura"><img src="img/rigging.png" alt="El panel de rigging de LOW con el personaje de ejemplo y su esqueleto" width="1440" height="900" loading="lazy"></div><figcaption>El personaje de ejemplo que trae LOW, con el panel «Rigging · Esqueleto» en modo Animar.</figcaption></figure>
+
+<h2>Empezá por el personaje de ejemplo</h2>
+<p><b>Ayuda → Abrir el personaje de ejemplo</b> carga un personaje de 18 piezas ya riggeado y animado. Es la mejor manera de ver cómo funciona. <b>Ayuda → Cómo se riggea un personaje…</b> explica el proceso adentro del programa.</p>
+
+<h2>El panel de rigging</h2>
+<p>Se abre con <kbd>Shift</kbd>+<kbd>K</kbd>, con el botón de la calavera o con <b>Animación → Esqueleto / Cut-out…</b>. Tiene tres estados:</p>
+<ul>
+<li><b>Construir:</b> armar el muñeco. No crea claves.</li>
+<li><b>Probar:</b> mover el esqueleto sin grabar nada.</li>
+<li><b>Animar:</b> posar por cuadro. Cada pose queda como clave (<kbd>K</kbd> agrega una).</li>
+</ul>
+
+<h2>Paso a paso</h2>
+<p>El panel indica el orden: <b>1 Importar › 2 Colocar › 3 Repartir › 4 Probar › 5 Animar</b>.</p>
+<ol class="pasos">
+<li><b>Importar.</b> Dibujá el personaje en piezas separadas, o traelo con <b>Importar personaje…</b> (SVG, AI, PDF o imágenes).</li>
+<li><b>Colocar.</b> Elegí un esqueleto de la biblioteca (humano completo, stickman, infantil, perro, gato, caballo o rostro) y tocá <b>Colocar</b>. También podés dibujar los huesos con la herramienta <b>Alambre</b>, arrastrando de articulación a articulación.</li>
+<li><b>Repartir.</b> <b>Registrar</b> identifica las piezas y <b>Repartir</b> une cada una con el hueso más cercano. En <b>Jerarquía</b> corregís de qué hueso cuelga cada pieza.</li>
+<li><b>Probar.</b> Pasá a Probar y mové las manijas. Si una pieza rota desde un lugar raro, ajustá su pivote con <kbd>J</kbd>.</li>
+<li><b>Animar.</b> Pasá a Animar, andá a un cuadro y posá. En <b>cómo posar</b> elegís <b>Directa</b> (rotás cada hueso: cinemática directa) o <b>Inversa</b> (arrastrás la mano y el brazo acompaña: cinemática inversa).</li>
+</ol>
+<p>Cuando el personaje está listo, <b>Guardar personaje…</b> lo deja en <b>Mis personajes</b> para usarlo en otras escenas.</p>
+
+<h2>Más herramientas</h2>
+<ul>
+<li><b>Malla y pesos:</b> para que una pieza se doble suave en vez de girar rígida.</li>
+<li><b>Dar curva:</b> doblar una pieza.</li>
+<li><b>Generar lipsync:</b> la boca sigue el audio.</li>
+<li>En el menú Animación: <b>Revisar el movimiento del rig…</b>, <b>Suavizar claves del rig…</b> y <b>Alcance de la pose…</b>.</li>
+<li><b>Titiritero</b>, en la línea de tiempo: grabás en vivo moviendo el muñeco mientras corre el tiempo.</li>
+</ul>
+<div class="siguiente"><a class="boton secundario" href="tutorial-animacion.html">← Animación y línea de tiempo</a><a class="boton secundario" href="tutorial-3d.html">Estudio 3D →</a></div>
+</article>
+</div></div>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
+    <nav aria-label="Pie">
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>

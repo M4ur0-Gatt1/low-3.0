@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Editor de PDF e impresión</title>
+<meta name="description" content="Leé y anotá PDFs, editá sus objetos como en un programa de diseño, organizá páginas e imprimí.">
+<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/tutorial-pdf.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Editor de PDF e impresión">
+<meta property="og:description" content="Leé y anotá PDFs, editá sus objetos como en un programa de diseño, organizá páginas e imprimí.">
+<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/editor-pdf.png">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="img/low.png">
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html" aria-current="page">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina"><div class="envoltura">
+<aside class="lateral" aria-label="Tutoriales">
+  <h4>Empezar</h4>
+  <ul><li><a href="primeros-pasos.html">Primeros pasos</a></li></ul>
+  <h4>Tutoriales</h4>
+  <ul><li><a href="tutorial-dibujo.html">Dibujo y capas</a></li><li><a href="tutorial-animacion.html">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html" aria-current="page">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <h4>Más</h4>
+  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+</aside>
+<article class="articulo">
+<div class="migas"><a href="tutoriales.html">Tutoriales</a> › Editor de PDF e impresión</div>
+<h1>Editor de PDF e impresión</h1>
+<p class="bajada">Leé y anotá PDFs, editá sus objetos como en un programa de diseño, organizá páginas e imprimí.</p>
+<figure><div class="captura"><img src="img/editor-pdf.png" alt="El editor de PDF de LOW con un plan de rodaje de tres páginas" width="1440" height="900" loading="lazy"></div><figcaption>El editor de PDF de LOW con un plan de rodaje de tres páginas</figcaption></figure>
+<h2>Abrir un PDF</h2>
+<ul>
+<li><b>Archivo → Abrir PDF (leer, anotar, editar)…</b>, o <b>Abrir documento…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) eligiendo un PDF.</li>
+<li>Clic en un <code>.pdf</code> del árbol del proyecto, o soltarlo sobre la pantalla PDF.</li>
+<li>En Windows, <b>Abrir con → LOW</b>. Si elegís varios PDF a la vez, todos se abren en la misma ventana, cada uno en su pestaña.</li>
+</ul>
+
+<h2>Leer</h2>
+<p>Miniaturas, zoom (<kbd>Ctrl</kbd>+rueda, <b>Ancho</b>, <b>Página</b>), la Mano (<kbd>H</kbd>), seleccionar y copiar texto, y buscar con <kbd>Ctrl</kbd>+<kbd>F</kbd> sin importar acentos ni mayúsculas. Si el PDF tiene contraseña, LOW la pide.</p>
+
+<h2>Anotar</h2>
+<p>Resaltar, subrayar y tachar (seleccionás el texto y al soltar queda), nota, cuadro de texto, lápiz, rectángulo, elipse y flecha. Son anotaciones de verdad del PDF: se ven igual en Acrobat, Chrome o Edge, y se siguen editando allá.</p>
+
+<h2>Editar</h2>
+<ul>
+<li><b>Selección</b> (<kbd>V</kbd>) toma cualquier objeto de la página: un renglón de texto, un trazo, una imagen. Lo movés, lo escalás, lo girás, le cambiás el relleno y el trazo, o lo borrás con <kbd>Supr</kbd>.</li>
+<li><b>Doble clic en un texto</b> lo reescribe ahí mismo. Si sólo lo movés o le cambiás el color, conserva su fuente.</li>
+<li><b>Selección directa</b> (<kbd>A</kbd>) edita los nodos y las curvas de los trazos.</li>
+<li><b>Texto</b> (<kbd>T</kbd>), <b>Rectángulo</b> (<kbd>M</kbd>), <b>Elipse</b> (<kbd>L</kbd>), <b>Línea</b> e <b>Imagen</b> agregan objetos nuevos.</li>
+</ul>
+<p>Lo que editás toca sólo ese objeto: el resto de la página queda exactamente como estaba.</p>
+
+<h2>Páginas y formularios</h2>
+<p>Rotar, duplicar, borrar, insertar en blanco, <b>Unir…</b> otro PDF, ordenar arrastrando las miniaturas y <b>Extraer…</b> páginas a un PDF nuevo (con <kbd>Ctrl</kbd> o <kbd>Shift</kbd> elegís varias). Los formularios se llenan con la herramienta <kbd>F</kbd>.</p>
+<p>Todo se deshace con <kbd>Ctrl</kbd>+<kbd>Z</kbd>. <kbd>Ctrl</kbd>+<kbd>S</kbd> guarda encima del PDF que abriste y <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> guarda como uno nuevo.</p>
+
+<h2>Imprimir</h2>
+<p><b>Imprimir…</b> o <kbd>Ctrl</kbd>+<kbd>P</kbd> abre el panel de LOW, que trae lo que usaste la última vez:</p>
+<figure><div class="captura"><img src="img/imprimir.png" alt="El panel Imprimir del editor de PDF de LOW" width="1440" height="900" loading="lazy"></div><figcaption>El panel de imprimir. Con Enter imprime directo.</figcaption></figure>
+<ul>
+<li><b>Impresora.</b> La primera vez aparece la predeterminada de Windows. El primer destino de la lista es <b>Guardar como PDF</b>, que no necesita ninguna impresora instalada.</li>
+<li><b>Papel:</b> como el PDF (un plano A3 sale en A3), A4, A3, A2, Carta u Oficio. Si el papel es más chico, la hoja entra entera.</li>
+<li><b>Orientación</b>, <b>copias</b>, <b>color o blanco y negro</b> y <b>doble faz</b>.</li>
+<li><b>Páginas:</b> todas, la actual o un rango, como <code>1-3, 5</code>.</li>
+</ul>
+<p>Las opciones propias de cada impresora (bandeja, grapado, impresión retenida con PIN) se configuran en <b>Preferencias de la impresora…</b>, y Windows las guarda para esa impresora. Para un trabajo fuera de lo común sigue estando <b>Diálogo de Windows…</b>.</p>
+<div class="nota"><p>Guardar como PDF sirve, por ejemplo, para pasar un plano A3 a A4 o sacar algunas hojas y mandarlas por correo.</p></div>
+<div class="siguiente"><a class="boton secundario" href="tutorial-guiones.html">← Guiones y «Del guion al storyboard»</a><a class="boton secundario" href="tutorial-ia.html">IA en el editor de código →</a></div>
+</article>
+</div></div>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
+    <nav aria-label="Pie">
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>

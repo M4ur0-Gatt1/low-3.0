@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Primeros pasos</title>
+<meta name="description" content="Instalá LOW en Windows, macOS o Linux, hacé tu primer dibujo y tu primera animación.">
+<link rel="canonical" href="https://m4ur0-gatt1.github.io/low-3.0/primeros-pasos.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Primeros pasos">
+<meta property="og:description" content="Instalá LOW en Windows, macOS o Linux, hacé tu primer dibujo y tu primera animación.">
+<meta property="og:image" content="https://m4ur0-gatt1.github.io/low-3.0/img/bienvenida.png">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" href="img/low.png">
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html"><img src="img/low.png" alt="" width="30" height="30">LOW</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html" aria-current="page">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina"><div class="envoltura">
+<aside class="lateral" aria-label="Tutoriales">
+  <h4>Empezar</h4>
+  <ul><li><a href="primeros-pasos.html" aria-current="page">Primeros pasos</a></li></ul>
+  <h4>Tutoriales</h4>
+  <ul><li><a href="tutorial-dibujo.html">Dibujo y capas</a></li><li><a href="tutorial-animacion.html">Animación y línea de tiempo</a></li><li><a href="tutorial-rigging.html">Rigging</a></li><li><a href="tutorial-3d.html">Estudio 3D</a></li><li><a href="tutorial-storyboard.html">Storyboard</a></li><li><a href="tutorial-guiones.html">Guiones y «Del guion al storyboard»</a></li><li><a href="tutorial-pdf.html">Editor de PDF e impresión</a></li><li><a href="tutorial-ia.html">IA en el editor de código</a></li><li><a href="tutorial-mcp.html">LOW por MCP</a></li></ul>
+  <h4>Más</h4>
+  <ul><li><a href="novedades.html">Novedades</a></li><li><a href="preguntas.html">Preguntas frecuentes</a></li></ul>
+</aside>
+<article class="articulo">
+<h1>Primeros pasos</h1>
+<p class="bajada">Instalar LOW, hacer el primer dibujo y animar una pelota. Son unos quince minutos.</p>
+
+<h2 id="instalar">1. Instalar</h2>
+<p>LOW se descarga de la <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">página del último release en GitHub</a>. Cada versión publica estos archivos:</p>
+<div class="tabla"><table>
+<tr><th>Sistema</th><th>Archivo</th><th>Cómo se usa</th></tr>
+<tr><td>Windows 10 u 11</td><td><code>LOWSetup-X.exe</code></td><td>El instalador. Es lo recomendado.</td></tr>
+<tr><td>Windows, sin instalar</td><td><code>LOW.exe</code></td><td>Portable: se abre con doble clic, desde donde esté.</td></tr>
+<tr><td>macOS</td><td><code>LOW-macos.zip</code></td><td>Se descomprime y se abre la app.</td></tr>
+<tr><td>Linux</td><td><code>LOW-linux</code></td><td>Un ejecutable suelto.</td></tr>
+</table></div>
+
+<h3>Windows</h3>
+<ol class="pasos">
+<li>Descargá <code>LOWSetup-X.exe</code> (la X es el número de versión) y abrilo.</li>
+<li>El instalador no pide permisos de administrador: instala LOW para tu usuario, en <code>%LOCALAPPDATA%\Programs\LOW</code>. Si querés, te deja un acceso directo en el escritorio.</li>
+<li>Al terminar, LOW queda asociado a los archivos <code>.low</code>: un doble clic en una escena la abre.</li>
+</ol>
+<div class="nota"><p>Si Windows muestra «Windows protegió su PC», tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>. Pasa con los programas nuevos que todavía no descargó mucha gente.</p></div>
+<p>LOW usa el motor de Edge (WebView2) que ya viene con Windows 10 y 11. El video se exporta con ffmpeg, que viene adentro de LOW: no hay que instalar nada más.</p>
+
+<h3>macOS y Linux</h3>
+<p>Windows es la plataforma principal de LOW, pero cada versión también se compila para macOS y Linux.</p>
+<ul>
+<li><b>macOS:</b> descomprimí <code>LOW-macos.zip</code>. La primera vez, abrí la app con clic derecho → <b>Abrir</b>, porque macOS frena las apps descargadas de internet que no vienen de la App Store.</li>
+<li><b>Linux:</b> dale permiso de ejecución y abrilo:</li>
+</ul>
+<pre><code>chmod +x LOW-linux
+./LOW-linux</code></pre>
+<p>En Linux la ventana usa Qt. Si no arranca, revisá que tu distribución tenga instalado Qt WebEngine.</p>
+
+<h2 id="primer-dibujo">2. Tu primer dibujo</h2>
+<p>LOW abre en el estudio de animación 2D, con esta portada:</p>
+<figure><div class="captura"><img src="img/bienvenida.png" alt="La portada del estudio 2D de LOW con los botones Nuevo documento y Abrir documento" width="1440" height="900" loading="lazy"></div><figcaption>La portada del estudio 2D de LOW con los botones Nuevo documento y Abrir documento</figcaption></figure>
+<ol class="pasos">
+<li>Tocá <b>Nuevo documento</b>. Se crea una escena de 1920 × 1080 a 24 cuadros por segundo.</li>
+<li>Elegí el <b>Pincel</b> en la barra de la izquierda, o apretá <kbd>B</kbd>. Con <kbd>N</kbd> tenés el <b>Lápiz</b>; con <kbd>E</kbd>, el <b>Borrador</b>.</li>
+<li>Arriba a la derecha está el color. Debajo, la <b>Opacidad</b>, el <b>Grosor</b> y el <b>Suavizado</b> del trazo.</li>
+<li>Dibujá. Si tenés tableta, LOW usa la presión del lápiz.</li>
+<li>Para acercarte usá <kbd>+</kbd> y <kbd>−</kbd>. <kbd>Ctrl</kbd>+<kbd>0</kbd> ajusta la hoja a la pantalla, y con <kbd>Espacio</kbd> apretado arrastrás la vista.</li>
+<li>Guardá con <kbd>Ctrl</kbd>+<kbd>S</kbd>. La escena se guarda en un archivo <code>.low</code>.</li>
+</ol>
+<div class="nota"><p>Si algo sale mal, <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace y <kbd>Ctrl</kbd>+<kbd>Y</kbd> rehace. Y si LOW se cierra de golpe, al volver a abrirlo ofrece recuperar lo que no habías guardado.</p></div>
+
+<h2 id="primera-animacion">3. Tu primera animación: una pelota que cae</h2>
+<p>La animación cuadro a cuadro es una serie de dibujos que se pasan rápido. Vamos a hacer caer una pelota en seis cuadros.</p>
+<ol class="pasos">
+<li>En el cuadro 1, dibujá una pelota arriba de la hoja.</li>
+<li>Apretá <kbd>Alt</kbd>+<kbd>N</kbd> para agregar un cuadro vacío después del actual.</li>
+<li>Prendé el <b>papel cebolla</b> con <kbd>Alt</kbd>+<kbd>O</kbd>: vas a ver el dibujo anterior transparente, para calcar.</li>
+<li>Dibujá la pelota un poco más abajo. Repetí hasta que toque el piso. Hacé los saltos más grandes a medida que cae: así acelera.</li>
+<li>En el cuadro del piso, dibujala achatada. Ese aplastado le da peso.</li>
+<li>Apretá <kbd>Enter</kbd> para reproducir, y <kbd>Enter</kbd> otra vez para parar. Con <kbd>,</kbd> y <kbd>.</kbd> vas un cuadro para atrás o para adelante.</li>
+<li>Exportá con <kbd>Alt</kbd>+<kbd>E</kbd> (o Archivo → <b>Exportar animación…</b>) y elegí <b>Video MP4</b> o <b>GIF animado</b>.</li>
+</ol>
+<figure><div class="captura"><img src="img/exportar.png" alt="La ventana Exportar animación de LOW con las opciones de formato" width="1440" height="900" loading="lazy"></div><figcaption>Exportar animación: MP4, MP4 para WhatsApp, GIF, secuencia PNG, spritesheet o XML para Premiere.</figcaption></figure>
+<div class="nota"><p>¿Querés un atajo? Dibujá el recorrido de la pelota en una capa de referencia y usá <b>Seguir un recorrido</b> (<kbd>Alt</kbd>+<kbd>R</kbd>) con el movimiento <b>rebote</b>: LOW genera los cuadros y aplasta la pelota en cada bote. Está explicado en <a href="tutorial-animacion.html#recorrido">Animación y línea de tiempo</a>.</p></div>
+
+<h2>Y después</h2>
+<p>Seguí por <a href="tutorial-dibujo.html">Dibujo y capas</a> y <a href="tutorial-animacion.html">Animación y línea de tiempo</a>. Si venís a escribir, empezá por <a href="tutorial-guiones.html">Guiones</a>.</p>
+<div class="siguiente"><a class="boton secundario" href="index.html">← Inicio</a><a class="boton secundario" href="tutorial-dibujo.html">Dibujo y capas →</a></div>
+</article>
+</div></div>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa · Licencia MIT</div>
+    <nav aria-label="Pie">
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a>
+      <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">Contar un problema</a>
+    </nav>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>

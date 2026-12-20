@@ -1,0 +1,47 @@
+# Publica el sitio web (carpeta sitio/) en GitHub Pages: https://m4ur0-gatt1.github.io/low-3.0/
+# Aparte del build de versiones (build.yml): corre sólo cuando cambia sitio/ en main,
+# o a mano desde Actions → sitio → Run workflow.
+name: sitio
+
+on:
+  push:
+    branches: [main]
+    paths: ["sitio/**", ".github/workflows/sitio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar que los enlaces internos existan
+        run: |
+          cd sitio
+          falta=0
+          for f in *.html; do
+            for h in $(grep -o 'href="[a-z0-9-]*\.html[#a-z0-9-]*"' "$f" | sed 's/href="//; s/[#"].*//' | sort -u); do
+              [ -f "$h" ] || { echo "::error file=sitio/$f::enlace a $h, que no existe"; falta=1; }
+            done
+            for s in $(grep -o 'src="img/[^"]*"' "$f" | sed 's/src="//; s/"$//' | sort -u); do
+              [ -f "$s" ] || { echo "::error file=sitio/$f::imagen $s, que no existe"; falta=1; }
+            done
+          done
+          exit $falta
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4
