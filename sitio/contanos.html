@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOW · Contanos</title>
+<meta name="description" content="Contanos un error, una idea o algo que le falta a LOW. Un formulario corto que arma el correo por vos, sin crear cuentas.">
+<link rel="canonical" href="https://low.maurogatti.art/contanos.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOW · Contanos">
+<meta property="og:description" content="Contanos un error, una idea o algo que le falta a LOW. Un formulario corto que arma el correo por vos, sin crear cuentas.">
+<meta property="og:image" content="https://low.maurogatti.art/img/bienvenida.png">
+<meta name="theme-color" content="#0B0B0C">
+<link rel="icon" href="img/low.png">
+<link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/sitio.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+  <div class="envoltura">
+    <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayoc" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayoc)"/></svg>W</a>
+    <button class="menu-boton" aria-expanded="false" aria-controls="nav">Menú</button>
+    <nav class="nav" id="nav" aria-label="Principal"><a href="index.html">Inicio</a><a href="primeros-pasos.html">Primeros pasos</a><a href="tutoriales.html">Tutoriales</a><a href="tutorial-equipo.html">En equipo</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a href="contanos.html" aria-current="page">Contanos</a><a class="boton" href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest" data-descarga="principal">Descargar</a></nav>
+  </div>
+</header>
+<main id="contenido">
+<div class="pagina sola"><div class="envoltura">
+<div class="sobretitulo">Probalo y contanos</div>
+<h1>Contanos</h1>
+<p class="bajada">Un error, una idea o algo que te falta. Leemos todo: muchas herramientas de LOW nacieron de un mensaje así.</p>
+<form class="formulario" id="contanos" action="mailto:maurogatti@tropacirca.com" method="post" enctype="text/plain" data-correo="maurogatti@tropacirca.com" data-issues="https://github.com/M4ur0-Gatt1/low-3.0/issues/new">
+  <fieldset class="tipos"><legend>¿Qué nos querés contar?</legend><label class="tipo"><input type="radio" name="tipo" value="Algo se rompió" checked><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-bicho"/></svg><b>Algo se rompió</b><small>Un error, un cuelgue, algo que no hace lo que dice</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Una idea"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-sparkle"/></svg><b>Una idea</b><small>Algo que estaría bueno que LOW haga</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Me falta algo"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-templates"/></svg><b>Me falta algo</b><small>Una herramienta, un formato, un atajo</small></span></label><label class="tipo"><input type="radio" name="tipo" value="Otra cosa"><span><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-charla"/></svg><b>Otra cosa</b><small>Una duda, un saludo, cómo lo estás usando</small></span></label></fieldset>
+  <label class="campo"><span>En pocas palabras</span>
+    <input name="titulo" required maxlength="120" placeholder="Ej.: El rebote no aplasta en la capa de arriba"></label>
+  <label class="campo"><span>Qué pasó</span>
+    <textarea name="detalle" required rows="5" maxlength="1500" placeholder="Qué estabas haciendo, qué esperabas y qué pasó."></textarea></label>
+  <label class="campo" data-solo="Algo se rompió"><span>Cómo repetirlo <small>si lo sabés</small></span>
+    <textarea name="pasos" rows="4" maxlength="800" placeholder="1. Abrí…&#10;2. Toqué…&#10;3. Pasó…"></textarea></label>
+  <div class="dos">
+    <label class="campo"><span>Versión de LOW <small>si no la sabés, dejala así</small></span><input name="version" value="3.71.0" maxlength="20"></label>
+    <label class="campo"><span>Sistema</span><select name="sistema"><option>Windows</option><option>macOS</option><option>Linux</option><option>Otro</option></select></label>
+  </div>
+  <div class="dos">
+    <label class="campo"><span>Tu nombre <small>opcional</small></span><input name="nombre" autocomplete="name" maxlength="80"></label>
+    <label class="campo"><span>Para responderte <small>opcional</small></span><input name="contacto" maxlength="120" placeholder="Mail, teléfono o usuario"></label>
+  </div>
+  <div class="acciones">
+    <button class="boton grande" type="submit"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-send"/></svg><span>Armar el correo</span><small>se abre tu correo, listo para enviar</small></button>
+  </div>
+  <div class="enviado" role="status" aria-live="polite" hidden>
+    <p><b>Listo: se abrió tu correo con el mensaje.</b> Revisalo, adjuntá una captura si tenés, y tocá enviar.</p>
+    <p>¿No se abrió nada? Copiá el texto y mandalo a <b>maurogatti@tropacirca.com</b>.</p>
+    <div class="acciones"><button class="boton secundario" type="button" data-copiar><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-doc"/></svg>Copiar el texto</button>
+    <a class="boton secundario" data-issue href="https://github.com/M4ur0-Gatt1/low-3.0/issues/new"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg#i-git"/></svg>Publicarlo en GitHub</a></div>
+  </div>
+</form>
+<div class="nota"><p>Esta página no guarda nada: arma el correo y lo mandás vos desde tu casilla, a <b>maurogatti@tropacirca.com</b>. Si es un error, una captura de pantalla ayuda un montón.</p>
+<p>Adentro de LOW también está <b>Ayuda → Informe de fallo…</b>, y si usás GitHub podés escribir directo en los <a href="https://github.com/M4ur0-Gatt1/low-3.0/issues">issues</a>.</p></div>
+</div></div>
+<script src="js/contanos.js" defer></script>
+</main>
+<footer class="pie">
+  <div class="envoltura">
+    <div>
+      <a class="marca" href="index.html" aria-label="LOW, inicio">L<svg viewBox="3 0 18 24" aria-hidden="true"><defs><linearGradient id="rayop" x1="0" y1="0" x2="1" y2="0"><stop offset="50%" stop-color="#F0450E"/><stop offset="50%" stop-color="#33B5E8"/></linearGradient></defs><path d="M13 2 L4 14 L10 14 L8 22 L20 9 L13 9 Z" fill="url(#rayop)"/></svg>W</a>
+      <p class="lema">Un lado de canciones, un lado de paisajes.</p>
+      <p>LOW es una obra de <a href="https://maurogatti.art">Mauro Gatti</a> y Tropa Circa. Software libre, licencia MIT.</p>
+    </div>
+    <div><h4>Aprender</h4><ul>
+      <li><a href="primeros-pasos.html">Primeros pasos</a></li>
+      <li><a href="tutoriales.html">Tutoriales</a></li>
+      <li><a href="tutorial-equipo.html">Trabajo en equipo</a></li>
+      <li><a href="preguntas.html">Preguntas frecuentes</a></li>
+    </ul></div>
+    <div><h4>El proyecto</h4><ul>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0/releases/latest">Descargas</a></li>
+      <li><a href="novedades.html">Novedades</a></li>
+      <li><a href="https://github.com/M4ur0-Gatt1/low-3.0">Código en GitHub</a></li>
+      <li><a href="contanos.html">Contar un problema o una idea</a></li>
+    </ul></div>
+    <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
+  </div>
+</footer>
+<script src="js/sitio.js" defer></script>
+</body>
+</html>

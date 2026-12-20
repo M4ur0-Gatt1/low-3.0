@@ -27,9 +27,10 @@ DOMINIO = "https://low.maurogatti.art"
 REPO = "https://github.com/M4ur0-Gatt1/low-3.0"
 REL = REPO + "/releases/latest"
 ISSUES = REPO + "/issues"
+CORREO = "maurogatti@tropacirca.com"   # adonde llegan los mensajes de contanos.html
 
 NAV = [("index.html", "Inicio"), ("primeros-pasos.html", "Primeros pasos"), ("tutoriales.html", "Tutoriales"),
-       ("tutorial-equipo.html", "En equipo"), ("novedades.html", "Novedades"), ("preguntas.html", "Preguntas")]
+       ("tutorial-equipo.html", "En equipo"), ("novedades.html", "Novedades"), ("preguntas.html", "Preguntas"), ("contanos.html", "Contanos")]
 
 # (página, título, ícono, de qué se trata, minutos de lectura)
 TUTORIALES = [
@@ -102,7 +103,7 @@ PIE = f'''<footer class="pie">
       <li><a href="{REL}">Descargas</a></li>
       <li><a href="novedades.html">Novedades</a></li>
       <li><a href="{REPO}">Código en GitHub</a></li>
-      <li><a href="{ISSUES}">Contar un problema o una idea</a></li>
+      <li><a href="contanos.html">Contar un problema o una idea</a></li>
     </ul></div>
     <div class="abajo"><span>LOW · estudio de animación libre</span><span>Hecho en Argentina</span></div>
   </div>
@@ -470,12 +471,12 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
         <p class="intro">Lo que más sirve ahora es que lo pruebes en un trabajo de verdad, solo o con tu equipo, y nos digas qué falta, qué se rompe y qué sobra.</p>
         <div class="acciones">
           <a class="boton" href="{REL}" data-descarga="principal">{ic("i-play")}<span data-nombre>Descargar LOW</span></a>
-          <a class="boton secundario" href="{ISSUES}">{ic("i-send")}Contar en GitHub</a>
+          <a class="boton secundario" href="contanos.html">{ic("i-charla")}Contanos</a>
         </div>
       </div>
       <ul>
         <li>{ic("i-check")}<span><b>¿Algo se rompió?</b> Adentro de LOW: Ayuda → Informe de fallo…</span></li>
-        <li>{ic("i-check")}<span><b>¿Te falta algo?</b> Contalo en los issues: muchas herramientas de LOW nacieron de un pedido.</span></li>
+        <li>{ic("i-check")}<span><b>¿Te falta algo?</b> <a href="contanos.html">Contanoslo</a>: muchas herramientas de LOW nacieron de un pedido.</span></li>
         <li>{ic("i-check")}<span><b>¿Tenés equipo?</b> Probá el trabajo en red y contanos cómo les fue.</span></li>
         <li>{ic("i-check")}<span><b>¿Te gustó?</b> Pasáselo a alguien que anime.</span></li>
       </ul>
@@ -993,7 +994,7 @@ PREG = [
  ("LOW se cerró de golpe. ¿Perdí el trabajo?", "<p>Probablemente no. LOW guarda una copia de rescate mientras trabajás, y al volver a abrirlo ofrece recuperar lo que quedó sin guardar. Si la interfaz quedó rara, <b>Ayuda → Reiniciar interfaz en modo seguro…</b> arranca con todo de fábrica.</p>"),
  ("Perdí la configuración y las claves de API", "<p>Desde la versión 3.65.1, si el archivo de configuración se rompe, LOW lo aparta y recupera la copia <code>config.json.bak</code>, con las claves. Si la configuración se había roto en una versión anterior, no hay copia: LOW arranca de fábrica y hay que volver a cargar las claves.</p>"),
  ("¿Cómo actualizo LOW?", "<p>Descargá el instalador nuevo de la <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/releases/latest\">página del último release</a> y ejecutalo encima: tus archivos y tu configuración se conservan. Lo nuevo de cada versión está en <a href=\"novedades.html\">Novedades</a>.</p>"),
- ("Encontré un error o tengo una idea. ¿Dónde lo cuento?", "<p>En <b>Ayuda → Informe de fallo…</b> adentro de LOW, o en los <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/issues\">issues de GitHub</a>. Si podés, contá qué hiciste, qué esperabas y qué pasó.</p>"),
+ ("Encontré un error o tengo una idea. ¿Dónde lo cuento?", "<p>En la página <a href=\"contanos.html\">Contanos</a>: llenás un formulario corto y se abre tu correo con todo listo para mandar, sin crear ninguna cuenta. También en <b>Ayuda → Informe de fallo…</b> adentro de LOW, o en los <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/issues\">issues de GitHub</a> si usás GitHub. Si podés, contá qué hiciste, qué esperabas y qué pasó.</p>"),
  ("¿Por qué se llama LOW?", "<p>Por el disco que David Bowie publicó en 1977, grabado entre Francia y Berlín: un lado de canciones, otro de paisajes instrumentales. Bowie era músico, actor, mimo y pintor a la vez, y LOW sale de esa idea: no elegir un solo oficio. Es una obra de Mauro Gatti y Tropa Circa.</p>"),
 ]
 # ═══════════════════════════════ VERSIONES DESTACADAS ═══════════════════════════════
@@ -1082,7 +1083,7 @@ paginas["preguntas.html"] = documento("preguntas.html", "Preguntas frecuentes",
   "Preguntas frecuentes sobre LOW: precio, sistemas, instalación, trabajo en equipo, IA, privacidad, formatos y actualizaciones.",
   '<div class="pagina sola"><div class="envoltura"><div class="sobretitulo">Ayuda</div><h1>Preguntas frecuentes</h1><p class="bajada" style="margin-bottom:28px">Lo que más se pregunta antes de empezar con LOW.</p>'
   + "".join(f'<details class="revelar"><summary>{q}</summary><div>{a}</div></details>' for q, a in PREG)
-  + f'<p style="margin-top:28px">¿No está tu pregunta? Mirá los <a href="tutoriales.html">tutoriales</a> o <a href="{ISSUES}">preguntá en GitHub</a>.</p></div></div>', "img/bienvenida.png")
+  + f'<p style="margin-top:28px">¿No está tu pregunta? Mirá los <a href="tutoriales.html">tutoriales</a> o <a href="contanos.html">preguntanos</a>.</p></div></div>', "img/bienvenida.png")
 
 # ═══════════════════════════════ ÍNDICE DE TUTORIALES ═══════════════════════════════
 paginas["tutoriales.html"] = documento("tutoriales.html", "Tutoriales",
@@ -1094,6 +1095,54 @@ paginas["tutoriales.html"] = documento("tutoriales.html", "Tutoriales",
 <div class="rejilla cinco" style="margin-top:34px">{tarjetas_tutoriales()}</div>
 <div class="nota" style="margin-top:36px"><p>Adentro de LOW también hay ayuda: <b>Ayuda → Atajos de teclado…</b> muestra todos los atajos, y <b>Edición → Preferencias y atajos…</b> deja cambiarlos.</p></div>
 </div></div>''')
+
+# ═══════════════════════════════ CONTANOS ═══════════════════════════════
+TIPOS = [("Algo se rompió", "i-bicho", "Un error, un cuelgue, algo que no hace lo que dice"),
+         ("Una idea", "i-sparkle", "Algo que estaría bueno que LOW haga"),
+         ("Me falta algo", "i-templates", "Una herramienta, un formato, un atajo"),
+         ("Otra cosa", "i-charla", "Una duda, un saludo, cómo lo estás usando")]
+
+def tipo_html(i, t):
+    nombre, icono, ayuda = t
+    return (f'<label class="tipo"><input type="radio" name="tipo" value="{nombre}"{" checked" if i == 0 else ""}>'
+            f'<span>{ic(icono)}<b>{nombre}</b><small>{ayuda}</small></span></label>')
+
+paginas["contanos.html"] = documento("contanos.html", "Contanos",
+  "Contanos un error, una idea o algo que le falta a LOW. Un formulario corto que arma el correo por vos, sin crear cuentas.",
+  f'''<div class="pagina sola"><div class="envoltura">
+<div class="sobretitulo">Probalo y contanos</div>
+<h1>Contanos</h1>
+<p class="bajada">Un error, una idea o algo que te falta. Leemos todo: muchas herramientas de LOW nacieron de un mensaje así.</p>
+<form class="formulario" id="contanos" action="mailto:{CORREO}" method="post" enctype="text/plain" data-correo="{CORREO}" data-issues="{ISSUES}/new">
+  <fieldset class="tipos"><legend>¿Qué nos querés contar?</legend>{"".join(tipo_html(i, t) for i, t in enumerate(TIPOS))}</fieldset>
+  <label class="campo"><span>En pocas palabras</span>
+    <input name="titulo" required maxlength="120" placeholder="Ej.: El rebote no aplasta en la capa de arriba"></label>
+  <label class="campo"><span>Qué pasó</span>
+    <textarea name="detalle" required rows="5" maxlength="1500" placeholder="Qué estabas haciendo, qué esperabas y qué pasó."></textarea></label>
+  <label class="campo" data-solo="Algo se rompió"><span>Cómo repetirlo <small>si lo sabés</small></span>
+    <textarea name="pasos" rows="4" maxlength="800" placeholder="1. Abrí…&#10;2. Toqué…&#10;3. Pasó…"></textarea></label>
+  <div class="dos">
+    <label class="campo"><span>Versión de LOW <small>si no la sabés, dejala así</small></span><input name="version" value="{version_actual()}" maxlength="20"></label>
+    <label class="campo"><span>Sistema</span><select name="sistema"><option>Windows</option><option>macOS</option><option>Linux</option><option>Otro</option></select></label>
+  </div>
+  <div class="dos">
+    <label class="campo"><span>Tu nombre <small>opcional</small></span><input name="nombre" autocomplete="name" maxlength="80"></label>
+    <label class="campo"><span>Para responderte <small>opcional</small></span><input name="contacto" maxlength="120" placeholder="Mail, teléfono o usuario"></label>
+  </div>
+  <div class="acciones">
+    <button class="boton grande" type="submit">{ic("i-send")}<span>Armar el correo</span><small>se abre tu correo, listo para enviar</small></button>
+  </div>
+  <div class="enviado" role="status" aria-live="polite" hidden>
+    <p><b>Listo: se abrió tu correo con el mensaje.</b> Revisalo, adjuntá una captura si tenés, y tocá enviar.</p>
+    <p>¿No se abrió nada? Copiá el texto y mandalo a <b>{CORREO}</b>.</p>
+    <div class="acciones"><button class="boton secundario" type="button" data-copiar>{ic("i-doc")}Copiar el texto</button>
+    <a class="boton secundario" data-issue href="{ISSUES}/new">{ic("i-git")}Publicarlo en GitHub</a></div>
+  </div>
+</form>
+<div class="nota"><p>Esta página no guarda nada: arma el correo y lo mandás vos desde tu casilla, a <b>{CORREO}</b>. Si es un error, una captura de pantalla ayuda un montón.</p>
+<p>Adentro de LOW también está <b>Ayuda → Informe de fallo…</b>, y si usás GitHub podés escribir directo en los <a href="{ISSUES}">issues</a>.</p></div>
+</div></div>
+<script src="js/contanos.js" defer></script>''', "img/bienvenida.png")
 
 # ═══════════════════════════════ 404 ═══════════════════════════════
 paginas["404.html"] = documento("404.html", "Página no encontrada", "Esta página de LOW no existe.",
