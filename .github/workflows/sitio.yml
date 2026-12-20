@@ -1,4 +1,4 @@
-# Publica el sitio web (carpeta sitio/) en GitHub Pages: https://low.maurogatti.art
+# Publica el sitio web (carpeta sitio/) en GitHub Pages: https://m4ur0-gatt1.github.io/low-3.0/
 # Aparte del build de versiones (build.yml): corre sólo cuando cambia sitio/ en main,
 # o a mano desde Actions → sitio → Run workflow.
 name: sitio

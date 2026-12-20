@@ -1,4 +1,6 @@
-# El sitio web de LOW (low.maurogatti.art)
+# El sitio web de LOW
+
+Se publica con GitHub Pages en **https://m4ur0-gatt1.github.io/low-3.0/**.
 
 El sitio está en `sitio/`: HTML y CSS a mano, sin build. Cada página es un archivo `.html` que se edita directo.
 
@@ -11,7 +13,6 @@ El sitio está en `sitio/`: HTML y CSS a mano, sin build. Cada página es un arc
 | `sitio/preguntas.html` | Preguntas frecuentes |
 | `sitio/css/sitio.css`, `sitio/js/sitio.js` | Estilo, menú del teléfono y enlaces de descarga |
 | `sitio/img/` | Capturas reales de LOW |
-| `sitio/CNAME` | El dominio |
 | `.github/workflows/sitio.yml` | Publica `sitio/` en GitHub Pages |
 
 ## Verlo en la computadora
@@ -40,48 +41,21 @@ y abrir <http://127.0.0.1:8795/sitio/index.html>. (Sirve la raíz del repo; el m
 
 El sitio se publica con GitHub Pages desde este repo, con un workflow propio (`sitio.yml`). No toca `build.yml` ni los releases.
 
-### 1. En GitHub: prender Pages
-
 1. Repo `M4ur0-Gatt1/low-3.0` → **Settings → Pages**.
-2. En **Build and deployment → Source**, elegir **GitHub Actions**.
-3. En **Custom domain**, escribir `low.maurogatti.art` y **Save**. GitHub va a decir que el DNS todavía no está: es normal hasta hacer el paso 2.
+2. En **Build and deployment → Source**, elegir **GitHub Actions**. El dominio propio queda vacío.
+3. Con la rama del sitio ya en `main`, correr **Actions → sitio → Run workflow** (o esperar al próximo cambio en `sitio/`).
 
-### 2. En el proveedor del dominio maurogatti.art: el registro CNAME
+Queda en <https://m4ur0-gatt1.github.io/low-3.0/>. Cada cambio en `sitio/` que llegue a `main` vuelve a publicar.
 
-En el panel de DNS de `maurogatti.art` (donde se compró el dominio, o Cloudflare si los DNS están ahí), agregar:
+## Más adelante: el dominio low.maurogatti.art (opcional)
 
-| Tipo | Nombre / Host | Valor / Destino | TTL |
-|---|---|---|---|
-| `CNAME` | `low` | `m4ur0-gatt1.github.io` | Automático (o 3600) |
+No hay que rehacer nada; la dirección de GitHub pasa a redirigir al dominio.
 
-- En **Nombre** va sólo `low`, no `low.maurogatti.art` (la mayoría de los paneles agrega el dominio solo). Si el panel pide el nombre completo, `low.maurogatti.art`.
-- El **Valor** es `m4ur0-gatt1.github.io`, sin `https://` y sin nada después. Algunos paneles piden un punto al final: `m4ur0-gatt1.github.io.`
-- Si ya existe otro registro para `low` (A, AAAA o CNAME), hay que borrarlo: no puede haber dos.
-- **Cloudflare:** dejar la nube en gris (**DNS only**), por lo menos hasta que GitHub emita el certificado HTTPS.
-- No hace falta tocar nada del dominio principal `maurogatti.art` ni de `www`.
-
-Para ver si ya propagó (puede tardar de minutos a unas horas):
-
-```powershell
-Resolve-DnsName low.maurogatti.art -Type CNAME
-```
-
-Tiene que responder `m4ur0-gatt1.github.io`.
-
-### 3. Recomendado: verificar el dominio en GitHub
-
-Evita que otra cuenta de GitHub pueda usar un subdominio de maurogatti.art si algún día se apaga el sitio.
-
-1. En GitHub, la foto de perfil → **Settings → Pages** (los de la cuenta, no los del repo) → **Add a domain** → `maurogatti.art`.
-2. GitHub muestra un registro **TXT** (nombre `_github-pages-challenge-M4ur0-Gatt1`, con un valor largo). Agregarlo en el mismo panel de DNS, tal cual.
-3. Volver a GitHub y tocar **Verify**.
-
-### 4. Publicar
-
-Con Pages prendido y la rama `sitio-web` unida a `main`, el workflow **sitio** corre solo y publica. También se puede correr a mano: **Actions → sitio → Run workflow**. Cada cambio posterior en `sitio/` que llegue a `main` vuelve a publicar.
-
-### 5. HTTPS
-
-Cuando el DNS ya responde, GitHub emite el certificado (hasta una hora). Después, en **Settings → Pages**, tildar **Enforce HTTPS**.
-
-Listo: <https://low.maurogatti.art>.
+1. En el panel de DNS de `maurogatti.art`, agregar un registro `CNAME` con nombre `low` y valor `m4ur0-gatt1.github.io` (sin `https://`). Si ya hay otro registro para `low`, borrarlo. En Cloudflare, dejarlo en **DNS only**.
+2. Comprobar que propagó:
+   ```powershell
+   Resolve-DnsName low.maurogatti.art -Type CNAME
+   ```
+3. En **Settings → Pages → Custom domain**, poner `low.maurogatti.art`, guardar y, cuando GitHub emita el certificado, tildar **Enforce HTTPS**.
+4. Cambiar las direcciones absolutas de las páginas (`<link rel="canonical">` y `og:image`) de `https://m4ur0-gatt1.github.io/low-3.0/` a `https://low.maurogatti.art/`, y en `sitio/404.html` la base `"/low-3.0/"` por `"/"`.
+5. Recomendado: verificar `maurogatti.art` en los **Settings → Pages** de la cuenta de GitHub (un registro TXT), para que ninguna otra cuenta pueda usar sus subdominios.
