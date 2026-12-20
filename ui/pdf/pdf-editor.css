@@ -118,6 +118,7 @@
 .pdfimp h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
 .pdfimp label { display: flex; flex-direction: column; gap: 4px; color: #a9a9a2; font-size: 12px; margin-bottom: 10px; }
 .pdfimp select, .pdfimp input { font: 13px Figtree, sans-serif; color: #f1f1ec; background: #1a1a18; border: 1px solid #3a3a36; border-radius: 6px; padding: 6px 8px; min-width: 0; }
+.pdfimp select:disabled, .pdfimp input:disabled { opacity: .4; cursor: not-allowed; }
 .pdfimp-fila { display: flex; gap: 8px; }
 .pdfimp-fila select { flex: 1; }
 .pdfimp-grilla { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
