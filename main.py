@@ -3398,9 +3398,9 @@ class Api:
         "%PDF-1.4"… is not valid JSON»."""
         kw = {"directory": s.ws or ""}
         if tipo == "documento":
-            kw["file_types"] = ("Documentos de LOW, PDF y guiones (*.low;*.lowscene;*.pdf;*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
+            kw["file_types"] = ("Documentos de LOW y guiones (*.low;*.lowscene;*.pdf;*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
-                                "Guiones, Word y planillas (*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
+                                "Guiones de Word y Excel (*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Todos los archivos (*.*)")
         r = s._window.create_file_dialog(webview.OPEN_DIALOG, **kw)
         if not r:

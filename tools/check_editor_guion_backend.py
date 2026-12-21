@@ -19,7 +19,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-import webview  # noqa: E402
+import webview
+from webview.util import parse_file_type  # noqa: E402
 import guion_archivo as G  # noqa: E402
 from main import Api  # noqa: E402
 
@@ -42,6 +43,8 @@ class Ventana:
 
     def create_file_dialog(s, tipo, directory="", allow_multiple=False, save_filename="", file_types=()):
         s.llamadas.append({"tipo": tipo, "nombre": save_filename, "tipos": tuple(file_types)})
+        for t in file_types:                 # la misma regla que pywebview: sin comas ni signos en el nombre
+            parse_file_type(t)
         return s.respuesta
 
 
