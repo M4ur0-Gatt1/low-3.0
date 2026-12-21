@@ -246,6 +246,10 @@ async function main() {
       { nombre: "Guion", filas: [["Esc.", "Int/Ext", "Lugar", "Momento", "Acción", "Personaje", "Diálogo"], ["1", "Ext", "Plaza", "Noche", "Llueve.", "ROSA", "Vamos."]] }] }; true`);
     await apretar("Abrir…");
     await w(300);
+    if (!(await ev(`!!document.querySelector("#dzEditorGuion .eg-pregunta")`))) mal("abrir un Excel tiene que preguntar antes de convertirlo a guion", {});
+    if ((await modelo()).some((e) => e[1] === "Llueve.")) mal("convirtió el Excel antes de que se eligiera", {});
+    await apretar("Convertir a guion");
+    await w(200);
     m = await modelo();
     if (JSON.stringify(m) !== JSON.stringify([["escena", "EXT. PLAZA - NOCHE"], ["accion", "Llueve."], ["personaje", "ROSA"], ["dialogo", "Vamos."]]))
       mal("abrir un Excel no armó el guion desde sus columnas", m);
@@ -258,6 +262,21 @@ async function main() {
       { texto: "INT. BAR - NOCHE" }, { texto: "" }, { texto: "Humo." }, { texto: "" }, { texto: "MOZO" }, { texto: "Cerramos." }] }; true`);
     await apretar("Abrir…");
     await w(300);
+    await tecla("Escape");
+    await w(150);
+    if (await ev(`!!document.querySelector("#dzEditorGuion .eg-pregunta")`)) mal("Escape tiene que cancelar la pregunta", {});
+    if ((await modelo()).some((e) => e[1] === "Humo.")) mal("cancelar igual abrió el Word", {});
+    await apretar("Abrir…");
+    await w(300);
+    await apretar("Abrir sin cambiar el formato");
+    await w(200);
+    m = await modelo();
+    if (JSON.stringify(m) !== JSON.stringify([["general", "INT. BAR - NOCHE"], ["general", "Humo."], ["general", "MOZO"], ["general", "Cerramos."]]))
+      mal("«Abrir sin cambiar el formato» tiene que dejar cada párrafo como General, tal cual", m);
+    await apretar("Abrir…");
+    await w(300);
+    await apretar("Convertir a guion");
+    await w(200);
     m = await modelo();
     if (JSON.stringify(m) !== JSON.stringify([["escena", "INT. BAR - NOCHE"], ["accion", "Humo."], ["personaje", "MOZO"], ["dialogo", "Cerramos."]]))
       mal("abrir un Word no armó el guion desde sus párrafos", m);
@@ -266,6 +285,8 @@ async function main() {
       parrafos: [{ texto: "EXT. RÍO - DÍA" }, { texto: "" }, { texto: "Agua." }] } }); window.__avisosDoc = []; true`);
     const abrio = await ev(`dzSceneOpen().then((x) => x)`);
     await w(300);
+    await apretar("Convertir a guion");
+    await w(200);
     m = await modelo();
     if (abrio !== true || JSON.stringify(m) !== JSON.stringify([["escena", "EXT. RÍO - DÍA"], ["accion", "Agua."]]))
       mal("Archivo → Abrir documento con un Word no lo mandó al editor de guiones", { abrio, m });

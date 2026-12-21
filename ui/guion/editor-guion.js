@@ -270,6 +270,7 @@
   const TIPOS_ATAJO = ["escena", "accion", "personaje", "parentesis", "dialogo", "transicion", "toma", "general"];
 
   function tecla(ev) {
+    if (E.pregunta) { if (ev.key === "Escape") { ev.preventDefault(); E.pregunta(null); } return; }   // mientras pregunta, sólo sus botones
     const enTexto = caja() && caja().contains(ev.target);
     const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
     if (ctrl && !ev.altKey) {
@@ -580,13 +581,16 @@
   }
   /** Lo que leyó guion_archivo.leer_editor (por el Abrir del editor o por
    *  Archivo → Abrir documento) → el guion en la hoja. */
-  function cargarLeido(r) {
+  async function cargarLeido(r) {
     if (r.error) return avisar(r.error);
     let g, hoja = null;
     const oficina = r.formato === "documento" || r.formato === "planilla";
+    // un Word o un Excel puede no ser un guion: se pregunta antes de darle formato
+    const modo = oficina ? await preguntarFormato(r) : "guion";
+    if (!modo) return avisar("No se abrió «" + r.name + "».");
     try {
-      if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = F().dePlanilla(hoja.filas); }
-      else if (r.formato === "documento") g = F().deParrafos(r.parrafos);
+      if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = modo === "guion" ? F().dePlanilla(hoja.filas) : comoEsta(hoja.filas.map((f) => f.filter(Boolean).join("\t"))); }
+      else if (r.formato === "documento") g = modo === "guion" ? F().deParrafos(r.parrafos) : comoEsta((r.parrafos || []).map((p) => (p && p.texto) || ""));
       else g = F().deArchivo(r.name, r.texto || "");
     } catch (e) { return avisar("«" + r.name + "» no se pudo leer: " + (e.message || e)); }
     // un Word o un Excel no se pisa: el guion se guarda aparte («Guardar» pide dónde, en Fountain o FDX)
@@ -595,8 +599,41 @@
       : { ruta: r.path || "", nombre: r.name || "", formato: r.formato === "fdx" || /\.fdx$/i.test(r.name || "") ? "fdx" : "fountain", sucio: false });
     const P = E.pag || F().paginar(E.g, E.opciones);
     const deHoja = hoja && r.hojas && r.hojas.length > 1 ? " (hoja «" + hoja.nombre + "»)" : "";
-    avisar("«" + r.name + "»" + deHoja + ": " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s)." +
-      (oficina ? " Revisá los elementos; «Guardar» lo guarda como guion aparte." : "") + " Ctrl+Z vuelve a lo que había.");
+    avisar("«" + r.name + "»" + deHoja + (modo === "tal" ? ": abierto con el texto tal cual (párrafos Generales; Ctrl+1…8 les da tipo)." :
+      ": " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s).") +
+      (oficina ? " «Guardar» lo guarda aparte, sin tocar el original." : "") + " Ctrl+Z vuelve a lo que había.");
+  }
+  /** El texto tal cual, un párrafo General por renglón (sin adivinar nada). */
+  function comoEsta(renglones) {
+    const g = F().nuevo();
+    g.credito = "";
+    const els = [];
+    for (const t of renglones) { const x = String(t || "").replace(/\s+$/, ""); if (x.trim()) els.push({ tipo: "general", texto: x }); }
+    g.elementos = els.length ? els : [{ tipo: "general", texto: "" }];
+    return g;
+  }
+  /** ¿Convertirlo a guion o abrirlo como está? → "guion" | "tal" | null (cancelar). */
+  function preguntarFormato(r) {
+    return new Promise((listo) => {
+      const caja = el("div", "eg-pregunta");
+      caja.setAttribute("role", "alertdialog");
+      caja.setAttribute("aria-label", "Cómo abrir el archivo");
+      const que = r.formato === "planilla" ? "planilla" : "documento";
+      const cuadro = el("div", "eg-pregunta-cuadro");
+      cuadro.append(el("strong", "", "«" + r.name + "»"),
+        el("p", "", "Es un " + (que === "planilla" ? "Excel (o una planilla)" : "Word (o un documento)") +
+          ". ¿Lo convierto a formato de guion (escenas, personajes, diálogos) o lo abro con el texto tal cual? El archivo original no se toca."));
+      const fin = (v) => { E.pregunta = null; caja.remove(); listo(v); };
+      const acciones = el("div", "eg-pregunta-acciones");
+      const convertir = boton("Convertir a guion", "Reconoce encabezados, personajes, diálogos y transiciones", () => fin("guion"), "eg-primario");
+      acciones.append(boton("Cancelar", "No abrir nada", () => fin(null)),
+        boton("Abrir sin cambiar el formato", "Cada párrafo queda como General, sin adivinar qué es", () => fin("tal")), convertir);
+      cuadro.append(acciones);
+      caja.append(cuadro);
+      E.pregunta = fin;
+      E.panel.append(caja);
+      setTimeout(() => convertir.focus(), 0);
+    });
   }
   function nuevoGuion() {
     cargarGuion(F().nuevo(), { ruta: "", nombre: "", formato: E.formato, sucio: false });
@@ -793,6 +830,7 @@
   }
   function cerrar() {
     if (!E.panel) return;
+    if (E.pregunta) E.pregunta(null);
     leerPagina();
     guardarBorrador();
     E.panel.remove();
