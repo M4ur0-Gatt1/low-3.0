@@ -3375,7 +3375,19 @@ class Api:
             r["fondos_faltan"] = faltan
         return r
 
+    def _guion_payload(s, ruta):
+        """Un guion, un Word o un Excel elegido en Archivo → Abrir: no es un
+        .low, lo abre el editor de guiones (ui/guion/editor-guion.js) con lo
+        que leyó guion_archivo.leer_editor. Antes iba al lector de .low y
+        fallaba con «Unexpected token 'P', "PK…" is not valid JSON»."""
+        p = Path(ruta)
+        out = guion_archivo.leer_editor(p)
+        if "texto" in out:
+            s._rutas_guion().add(str(p.resolve()))
+        return {"path": str(p), "name": p.name, "guion": out}
+
     def open_file(s, path):
+        # no se desvía acá: open_file también llena las pestañas de código del panel de IA
         return s._file_payload(path)
 
     def open_dialog(s, tipo=None):
@@ -3386,8 +3398,9 @@ class Api:
         "%PDF-1.4"… is not valid JSON»."""
         kw = {"directory": s.ws or ""}
         if tipo == "documento":
-            kw["file_types"] = ("Documentos de LOW y PDF (*.low;*.lowscene;*.pdf)",
+            kw["file_types"] = ("Documentos de LOW, PDF y guiones (*.low;*.lowscene;*.pdf;*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
+                                "Guiones, Word y planillas (*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Todos los archivos (*.*)")
         r = s._window.create_file_dialog(webview.OPEN_DIALOG, **kw)
         if not r:
@@ -3395,6 +3408,8 @@ class Api:
         ruta = r[0] if isinstance(r, (list, tuple)) else str(r)
         if tipo == "documento" and ruta.lower().endswith(".pdf"):
             return {"path": str(Path(ruta)), "name": Path(ruta).name, "pdf": True}
+        if tipo == "documento" and Path(ruta).suffix.lower() in guion_archivo.EXT_ABRIR_DOCUMENTO:
+            return s._guion_payload(ruta)
         return s._file_payload(ruta)
 
     IMG_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",

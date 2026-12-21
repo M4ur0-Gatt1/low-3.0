@@ -222,6 +222,9 @@ TIPOS_EDITOR = ("Guiones (*.fountain;*.fdx;*.txt;*.docx;*.doc;*.odt;*.xlsx;*.xls
                 "Word (*.docx;*.doc;*.odt)", "Planillas (*.xlsx;*.xlsm;*.xls;*.ods;*.csv;*.tsv)",
                 "Todos los archivos (*.*)")
 EXT_EDITOR = {".fountain": "fountain", ".spmd": "fountain", ".txt": "fountain", ".fdx": "fdx"}
+# Archivo → Abrir documento los manda al editor de guiones (main.py open_dialog)
+EXT_ABRIR_DOCUMENTO = {".docx", ".doc", ".odt", ".xlsx", ".xlsm", ".xls", ".ods",
+                       ".fountain", ".spmd", ".fdx", ".csv", ".tsv"}
 TIPO_GUARDAR = {".fountain": "Fountain (*.fountain)", ".fdx": "Final Draft (*.fdx)", ".txt": "Texto (*.txt)"}
 TOPE_EDITOR = 5 * 1024 * 1024        # un guion de 200 páginas en FDX pesa menos de 1 MB
 

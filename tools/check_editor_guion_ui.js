@@ -261,6 +261,16 @@ async function main() {
     m = await modelo();
     if (JSON.stringify(m) !== JSON.stringify([["escena", "INT. BAR - NOCHE"], ["accion", "Humo."], ["personaje", "MOZO"], ["dialogo", "Cerramos."]]))
       mal("abrir un Word no armó el guion desde sus párrafos", m);
+    // 6c. Archivo → Abrir documento con un Word: lo abre el editor (antes: «Unexpected token 'P', "PK…" is not valid JSON»)
+    await ev(`LOW.editorGuion.cerrar(); window.__abrirDialogo = () => ({ path: "C:\\\\mock\\\\otro.docx", name: "otro.docx", guion: { name: "otro.docx", path: "C:\\\\mock\\\\otro.docx", formato: "documento",
+      parrafos: [{ texto: "EXT. RÍO - DÍA" }, { texto: "" }, { texto: "Agua." }] } }); window.__avisosDoc = []; true`);
+    const abrio = await ev(`dzSceneOpen().then((x) => x)`);
+    await w(300);
+    m = await modelo();
+    if (abrio !== true || JSON.stringify(m) !== JSON.stringify([["escena", "EXT. RÍO - DÍA"], ["accion", "Agua."]]))
+      mal("Archivo → Abrir documento con un Word no lo mandó al editor de guiones", { abrio, m });
+    if (!(await ev(`!!document.querySelector("#dzEditorGuion") && !document.querySelector("#dzEditorGuion").hidden`))) mal("el editor no quedó abierto tras Abrir documento", {});
+    await ev(`window.__abrirDialogo = null; true`);
 
     // 7. PDF
     await ev(`LOW.editorGuion.cargarTexto(${JSON.stringify(guionLargo())}, "larga.fountain"); window.__binarios = []; true`);

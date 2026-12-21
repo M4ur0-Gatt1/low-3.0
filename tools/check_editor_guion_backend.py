@@ -117,6 +117,20 @@ def main():
         # 4. cancelar
         v.respuesta = None
         ok(b.editor_guion_abrir() == {"cancel": True}, "cancelar Abrir devuelve {cancel}")
+
+        # Archivo → Abrir documento con un guion, un Word o un Excel: va al editor, no al lector de .low
+        (base / "desglose.csv").write_text("Personaje;Diálogo\nROSA;Hola\n", encoding="utf-8")
+        v.respuesta = (str(base / "desglose.csv"),)
+        r = b.open_dialog("documento")
+        ok("*.xlsx" in v.llamadas[-1]["tipos"][0] and "*.doc;" in v.llamadas[-1]["tipos"][0], "Abrir documento ofrece Word y Excel: " + repr(v.llamadas[-1]["tipos"][0]))
+        ok("content" not in r and r.get("guion", {}).get("formato") == "planilla" and r["guion"]["hojas"][0]["filas"][1] == ["ROSA", "Hola"],
+           "Abrir documento con una planilla la manda al editor de guiones: " + repr(r)[:160])
+        v.respuesta = (str(base / "plaza.fountain"),)
+        r = b.open_dialog("documento")
+        ok(r.get("guion", {}).get("texto") == FOUNTAIN, "Abrir documento con un .fountain lo manda al editor")
+        ok(str((base / "plaza.fountain").resolve()) in b._rutas_guion(), "y Ctrl+S puede guardar en esa ruta")
+        v.respuesta = (str(base / "x.pdf"),)
+        ok(b.open_dialog("documento").get("pdf") is True, "un PDF sigue yendo al editor PDF")
     finally:
         shutil.rmtree(base, ignore_errors=True)
     if fallas:

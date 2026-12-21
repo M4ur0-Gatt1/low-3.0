@@ -576,6 +576,11 @@
     let r;
     try { r = await api.editor_guion_abrir(); } catch (e) { return avisar("No pude abrir el archivo: " + (e.message || e)); }
     if (!r || r.cancel) return;
+    cargarLeido(r);
+  }
+  /** Lo que leyó guion_archivo.leer_editor (por el Abrir del editor o por
+   *  Archivo → Abrir documento) → el guion en la hoja. */
+  function cargarLeido(r) {
     if (r.error) return avisar(r.error);
     let g, hoja = null;
     const oficina = r.formato === "documento" || r.formato === "planilla";
@@ -800,6 +805,26 @@
     cargarGuion(F().deArchivo(nombre || "guion.fountain", texto), { ruta: "", nombre: nombre || "", formato: /\.fdx$/i.test(nombre || "") ? "fdx" : "fountain", sucio: true });
   }
 
+  /* ── Archivo → Abrir documento con un guion, un Word o un Excel ──────────
+   * main.py (open_dialog / open_file) los lee con leer_editor y los manda en
+   * `guion`; app.js le pregunta a LOW.pdf.abrirSiEsPdf antes de leerlos como
+   * escena, así que se engancha ahí, sin tocar app.js. Antes un .docx o un
+   * .xlsx iba al lector de .low: «Unexpected token 'P', "PK…" is not valid JSON». */
+  function abrirSiEsGuion(r) {
+    if (!r || !r.guion) return false;
+    abrir();
+    cargarLeido(r.guion);
+    return true;
+  }
+  function engancharAbrir() {
+    const pdf = (global.LOW = global.LOW || {}).pdf = global.LOW.pdf || {};
+    const antes = pdf.abrirSiEsPdf;
+    if (antes && antes.__guion) return;
+    pdf.abrirSiEsPdf = Object.assign((r) => abrirSiEsGuion(r) || (typeof antes === "function" ? antes(r) : false), { __guion: true });
+  }
+  engancharAbrir();
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", engancharAbrir);
+
   /* ── la entrada de menú, sin tocar app.js (como la planilla de producción) ── */
   for (const t of ["mousedown", "click"]) document.addEventListener(t, (ev) => {
     const item = ev.target.closest && ev.target.closest('[data-act="editor-guion"]');
@@ -807,6 +832,6 @@
   }, true);
 
   global.LOW = global.LOW || {};
-  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
+  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, abrirSiEsGuion, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
     texto: (formato) => (E.g ? textoArchivo(formato || E.formato) : ""), estado: E };
 })(typeof window !== "undefined" ? window : globalThis);
