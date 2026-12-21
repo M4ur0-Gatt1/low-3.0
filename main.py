@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Config, data_dir
 import fondos_archivo
 import guion_archivo
+import documento_archivo
 from providers import get_provider, PROVIDERS, is_custom_provider
 from providers.media_gateway import generate as generate_media
 from code_runner.agent_plan import TOOL as PLAN_TOOL, validate as validate_plan
@@ -52,6 +53,8 @@ CODE_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".md", ".txt", ".json",
 # visor/editor de diseño o en su app) pero NO entran al contexto ni al search
 ASSET_EXT = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp",
              ".docx", ".pdf", ".mp4", ".webm"}
+# Archivo → Abrir documento: estos van al editor de documentos (ui/documento), con su formato
+DOC_EDITOR_DOCUMENTOS = {".docx", ".docm", ".doc", ".odt", ".rtf", ".html", ".htm", ".md", ".markdown", ".txt"}
 LANG_BY_EXT = {".py": "python", ".js": "javascript", ".ts": "javascript",
                ".sh": "bash", ".ps1": "powershell"}
 
@@ -1914,7 +1917,8 @@ class Api:
             return {"cancel": True}
         ruta = r[0] if isinstance(r, (list, tuple)) else r
         out = guion_archivo.leer_editor(ruta)
-        if "texto" in out:
+        if "texto" in out or "parrafos" in out or "hojas" in out:
+            # «Abrir en el editor de documentos» (ui/guion) vuelve a pedir esta ruta
             s._rutas_guion().add(str(Path(ruta).resolve()))
         return out
 
@@ -1946,6 +1950,87 @@ class Api:
         out = guion_archivo.escribir_editor(destino, texto)
         if "path" in out:
             s._rutas_guion().add(str(Path(out["path"]).resolve()))
+        return out
+
+    # ── el editor de documentos (ui/documento; documento_archivo.py) ─────
+    # Abre y guarda Word, OpenDocument, RTF, HTML, Markdown y texto sin Office.
+    # Como en el editor de guiones: sólo se escribe en un archivo que se abrió
+    # o se eligió en el diálogo de Guardar.
+    def _rutas_documento(s):
+        if not hasattr(s, "_documentos_permitidos"):
+            s._documentos_permitidos = set()
+        return s._documentos_permitidos
+
+    def _documento_leido(s, ruta):
+        out = documento_archivo.leer(ruta)
+        if "html" in out:
+            s._rutas_documento().add(str(Path(ruta).resolve()))
+        return out
+
+    def documento_abrir(s, ruta=None):
+        """El diálogo de abrir (o una ruta que ya se eligió en otro diálogo de
+        LOW: la del editor de guiones cuando se pide abrir el Word acá)."""
+        if ruta:
+            try:
+                r = str(Path(ruta).resolve())
+            except OSError:
+                return {"error": "ruta inválida"}
+            if r not in s._rutas_guion() and r not in s._rutas_documento():
+                return {"error": "ese archivo no se eligió en LOW"}
+            return s._documento_leido(r)
+        if not s._window:
+            return {"error": "sin ventana"}
+        try:
+            r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                             directory=s.ws or "", file_types=documento_archivo.TIPOS_ABRIR)
+        except Exception as e:
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        return s._documento_leido(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def documento_vinculo(s, url):
+        """Ctrl+clic en un vínculo del documento: lo abre el navegador (sólo web y correo)."""
+        try:
+            u = urllib.parse.urlparse(str(url or ""))
+        except ValueError:
+            return {"error": "dirección inválida"}
+        if u.scheme not in ("http", "https", "mailto") or (u.scheme != "mailto" and not u.hostname):
+            return {"error": "sólo se abren vínculos web (http, https) o de correo"}
+        try:
+            webbrowser.open(u.geturl())
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+
+    def documento_guardar(s, ruta, html, pagina=None, nombre="documento.docx", formato="docx"):
+        """Guardar: en la ruta abierta (Ctrl+S) o donde se elija."""
+        if formato not in documento_archivo.TIPO_GUARDAR.values() and formato not in documento_archivo.EXT_GUARDAR.values():
+            return {"error": f"no sé guardar en {formato}"}
+        ext = next(e for e, f in documento_archivo.EXT_GUARDAR.items() if f == formato)
+        destino = None
+        if ruta:
+            try:
+                r = str(Path(ruta).resolve())
+            except OSError:
+                r = ""
+            if r in s._rutas_documento() and documento_archivo.EXT_GUARDAR.get(Path(r).suffix.lower()) == formato:
+                destino = r
+        if not destino:
+            if not s._window:
+                return {"error": "sin ventana"}
+            try:
+                r = s._window.create_file_dialog(webview.SAVE_DIALOG, directory=s.ws or "",
+                                                 save_filename=Path(nombre or "documento").stem + ext,
+                                                 file_types=(documento_archivo.TIPO_GUARDAR[ext],))
+            except Exception as e:
+                return {"error": str(e)}
+            if not r:
+                return {"cancel": True}
+            destino = documento_archivo.con_extension(r[0] if isinstance(r, (list, tuple)) else str(r), formato)
+        out = documento_archivo.escribir(destino, formato, html, pagina, Path(nombre or "").stem)
+        if "path" in out:
+            s._rutas_documento().add(str(Path(out["path"]).resolve()))
         return out
 
     # ── editor PDF (ui/pdf): el puente sólo lee y escribe bytes ──────────
@@ -2072,11 +2157,13 @@ class Api:
         sistema, WebView2 viejo) la interfaz usa window.print()."""
         if opciones:
             o = s._imp_normalizar(opciones)
-            s.cfg.data["impresion"] = {k: o[k] for k in s._IMP_CLAVES}
-            try:
-                s.cfg.save()
-            except Exception as e:  # noqa: BLE001
-                log(f"impresion: no pude guardar la configuracion ({e})")
+            # «Exportar PDF» del editor de documentos no cambia la impresora de la última vez
+            if not (isinstance(opciones, dict) and opciones.get("recordar") is False):
+                s.cfg.data["impresion"] = {k: o[k] for k in s._IMP_CLAVES}
+                try:
+                    s.cfg.save()
+                except Exception as e:  # noqa: BLE001
+                    log(f"impresion: no pude guardar la configuracion ({e})")
             if sys.platform == "win32" and s._window:
                 if o["impresora"] == s.IMP_PDF:
                     return s._imprimir_a_pdf(o)
@@ -3382,7 +3469,7 @@ class Api:
         fallaba con «Unexpected token 'P', "PK…" is not valid JSON»."""
         p = Path(ruta)
         out = guion_archivo.leer_editor(p)
-        if "texto" in out:
+        if "texto" in out or "parrafos" in out or "hojas" in out:
             s._rutas_guion().add(str(p.resolve()))
         return {"path": str(p), "name": p.name, "guion": out}
 
@@ -3398,9 +3485,10 @@ class Api:
         "%PDF-1.4"… is not valid JSON»."""
         kw = {"directory": s.ws or ""}
         if tipo == "documento":
-            kw["file_types"] = ("Documentos de LOW y guiones (*.low;*.lowscene;*.pdf;*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
+            kw["file_types"] = ("Documentos (*.low;*.lowscene;*.pdf;*.docx;*.doc;*.odt;*.rtf;*.md;*.fountain;*.fdx;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
-                                "Guiones de Word y Excel (*.fountain;*.fdx;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
+                                "Word y texto (*.docx;*.doc;*.odt;*.rtf;*.html;*.htm;*.md;*.txt)",
+                                "Guiones y planillas (*.fountain;*.fdx;*.xlsx;*.xls;*.ods;*.csv)",
                                 "Todos los archivos (*.*)")
         r = s._window.create_file_dialog(webview.OPEN_DIALOG, **kw)
         if not r:
@@ -3408,6 +3496,9 @@ class Api:
         ruta = r[0] if isinstance(r, (list, tuple)) else str(r)
         if tipo == "documento" and ruta.lower().endswith(".pdf"):
             return {"path": str(Path(ruta)), "name": Path(ruta).name, "pdf": True}
+        if tipo == "documento" and Path(ruta).suffix.lower() in DOC_EDITOR_DOCUMENTOS:
+            # un Word (y lo que se escribe como un Word) va al editor de documentos, con su formato
+            return {"path": str(Path(ruta)), "name": Path(ruta).name, "documento": s._documento_leido(ruta)}
         if tipo == "documento" and Path(ruta).suffix.lower() in guion_archivo.EXT_ABRIR_DOCUMENTO:
             return s._guion_payload(ruta)
         return s._file_payload(ruta)

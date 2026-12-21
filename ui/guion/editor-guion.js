@@ -581,13 +581,25 @@
   }
   /** Lo que leyó guion_archivo.leer_editor (por el Abrir del editor o por
    *  Archivo → Abrir documento) → el guion en la hoja. */
-  async function cargarLeido(r) {
+  async function cargarLeido(r, opciones) {
+    abrir();
     if (r.error) return avisar(r.error);
     let g, hoja = null;
     const oficina = r.formato === "documento" || r.formato === "planilla";
     // un Word o un Excel puede no ser un guion: se pregunta antes de darle formato
-    const modo = oficina ? await preguntarFormato(r) : "guion";
+    const modo = (opciones && opciones.modo) || (oficina ? await preguntarFormato(r) : "guion");
     if (!modo) return avisar("No se abrió «" + r.name + "».");
+    if (modo === "documento") {
+      // con su formato, en el editor de documentos (ui/documento)
+      const D = global.LOW && global.LOW.editorDocumento, api = bridge();
+      if (!D || !api || typeof api.documento_abrir !== "function") return avisar("El editor de documentos necesita la app de escritorio.");
+      let leido;
+      try { leido = await api.documento_abrir(r.path); } catch (e) { return avisar("No pude abrir «" + r.name + "»: " + (e.message || e)); }
+      if (!leido || leido.cancel) return;
+      cerrar();
+      D.cargar(leido);
+      return;
+    }
     try {
       if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = modo === "guion" ? F().dePlanilla(hoja.filas) : comoEsta(hoja.filas.map((f) => f.filter(Boolean).join("\t"))); }
       else if (r.formato === "documento") g = modo === "guion" ? F().deParrafos(r.parrafos) : comoEsta((r.parrafos || []).map((p) => (p && p.texto) || ""));
@@ -622,11 +634,15 @@
       const cuadro = el("div", "eg-pregunta-cuadro");
       cuadro.append(el("strong", "", "«" + r.name + "»"),
         el("p", "", "Es un " + (que === "planilla" ? "Excel (o una planilla)" : "Word (o un documento)") +
-          ". ¿Lo convierto a formato de guion (escenas, personajes, diálogos) o lo abro con el texto tal cual? El archivo original no se toca."));
+          ". ¿Lo convierto a formato de guion (escenas, personajes, diálogos) o lo abro con el texto tal cual?" +
+          (que === "documento" && r.path && global.LOW && global.LOW.editorDocumento ? " Si no es un guion, el editor de documentos lo abre como Word, con su formato." : "") +
+          " El archivo original no se toca."));
       const fin = (v) => { E.pregunta = null; caja.remove(); listo(v); };
       const acciones = el("div", "eg-pregunta-acciones");
       const convertir = boton("Convertir a guion", "Reconoce encabezados, personajes, diálogos y transiciones", () => fin("guion"), "eg-primario");
       acciones.append(boton("Cancelar", "No abrir nada", () => fin(null)),
+        ...(que === "documento" && r.path && global.LOW && global.LOW.editorDocumento
+          ? [boton("Abrir en el editor de documentos", "Como en Word: con su formato (fuentes, negritas, listas, tablas, imágenes) para editarlo y guardarlo", () => fin("documento"))] : []),
         boton("Abrir sin cambiar el formato", "Cada párrafo queda como General, sin adivinar qué es", () => fin("tal")), convertir);
       cuadro.append(acciones);
       caja.append(cuadro);
@@ -870,6 +886,6 @@
   }, true);
 
   global.LOW = global.LOW || {};
-  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, abrirSiEsGuion, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
+  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, cargarLeido, abrirSiEsGuion, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
     texto: (formato) => (E.g ? textoArchivo(formato || E.formato) : ""), estado: E };
 })(typeof window !== "undefined" ? window : globalThis);
