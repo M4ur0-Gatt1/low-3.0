@@ -1,0 +1,104 @@
+/* El editor de documentos (ui/documento/editor-documento.js). Archivo aparte,
+   como el del editor de guiones: no se edita ui/app.css.
+
+   La hoja es blanca, del tamaño del papel (en puntos) y con sus márgenes; el
+   texto se ve como se imprime. Las líneas punteadas marcan dónde corta cada
+   página según el alto del papel (aproximado: el corte real lo decide la
+   impresión, que no parte un renglón). */
+
+.ed-panel {
+  position: fixed; z-index: 890; inset: 46px 18px 18px 18px;
+  display: flex; flex-direction: column;
+  background: var(--panel, #1b1d22); color: var(--txt, #e9ebe8);
+  border: 1px solid var(--line, #2a2d35); border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+  font: 400 12px/1.4 Figtree, sans-serif; overflow: hidden;
+}
+.ed-head, .ed-barra, .ed-buscar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px;
+  border-bottom: 1px solid var(--line, #2a2d35);
+}
+.ed-head { background: var(--panel2, #24262c); }
+.ed-head strong { font-size: 12px; font-weight: 600; }
+.ed-archivo { color: var(--mut, #8a93a6); margin-left: 6px; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-flex { flex: 1 1 auto; }
+.ed-grupo { display: inline-flex; align-items: center; gap: 3px; padding-right: 7px; margin-right: 2px; border-right: 1px solid var(--line, #2a2d35); }
+.ed-grupo:last-child { border-right: 0; }
+.ed-etq { color: var(--mut, #8a93a6); margin-right: 3px; }
+.ed-panel button, .ed-panel select, .ed-panel .ed-tamano, .ed-campo {
+  font: 500 11px Figtree, sans-serif; color: var(--txt, #e9ebe8);
+  background: transparent; border: 1px solid var(--line, #2a2d35); border-radius: 6px; padding: 3px 7px;
+}
+.ed-panel button, .ed-panel select { cursor: pointer; }
+.ed-panel select { background: var(--panel2, #24262c); max-width: 150px; }
+.ed-panel .ed-fuente { width: 130px; }
+.ed-panel .ed-estilo { width: 100px; }
+.ed-panel .ed-tamano { width: 46px; background: var(--panel2, #24262c); }
+.ed-campo { background: var(--panel2, #24262c); padding: 4px 8px; min-width: 160px; }
+.ed-panel button:hover { border-color: var(--accent, #F0450E); }
+.ed-panel button.activo { background: color-mix(in srgb, var(--accent, #F0450E) 22%, transparent); border-color: var(--accent, #F0450E); }
+.ed-panel .ed-primario { background: var(--accent, #F0450E); border-color: var(--accent, #F0450E); color: #fff; padding: 4px 12px; }
+.ed-panel .ed-cerrar { width: 22px; height: 22px; padding: 0; border-color: transparent; color: var(--mut, #8a93a6); font-size: 15px; line-height: 1; }
+.ed-b { font-weight: 800 !important; }
+.ed-i { font-style: italic !important; font-family: Georgia, serif !important; }
+.ed-u { text-decoration: underline !important; }
+.ed-s { text-decoration: line-through !important; }
+.ed-color { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 22px;
+  border: 1px solid var(--line, #2a2d35); border-radius: 6px; cursor: pointer; font-weight: 700; }
+.ed-color span { border-bottom: 3px solid var(--ed-c, #c00000); line-height: 1; padding: 0 2px; }
+.ed-color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ed-barra2 { padding-top: 4px; padding-bottom: 4px; }
+.ed-buscar { background: var(--panel2, #24262c); }
+.ed-reemplazo { display: inline-flex; gap: 6px; align-items: center; }
+.ed-reemplazo[hidden], .ed-buscar[hidden], .ed-grupo[hidden] { display: none; }
+
+.ed-scroll { flex: 1 1 auto; overflow: auto; background: #5d6068; padding: 24px; }
+.ed-hoja {
+  --ed-alto: 841.9pt;
+  box-sizing: border-box; margin: 0 auto 24px; background: #fff; color: #000;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .45);
+  /* las marcas de corte de página, cada --ed-alto */
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--ed-alto) - 1px),
+    #9aa0aa calc(var(--ed-alto) - 1px), #9aa0aa var(--ed-alto));
+  line-height: 1.25; letter-spacing: normal; font-weight: 400; text-align: left;
+}
+.ed-texto { outline: none; min-height: 100%; caret-color: #000; overflow-wrap: break-word; }
+.ed-texto, #docImprimir { tab-size: 4; }
+:is(.ed-texto, #docImprimir) p { margin: 0 0 8pt; }
+:is(.ed-texto, #docImprimir) h1 { font-size: 20pt; color: #1F3864; margin: 12pt 0 4pt; font-weight: 700; }
+:is(.ed-texto, #docImprimir) h2 { font-size: 16pt; color: #1F3864; margin: 12pt 0 4pt; font-weight: 700; }
+:is(.ed-texto, #docImprimir) h3 { font-size: 14pt; color: #1F3864; margin: 8pt 0 4pt; font-weight: 700; }
+:is(.ed-texto, #docImprimir) h4, :is(.ed-texto, #docImprimir) h5, :is(.ed-texto, #docImprimir) h6 { font-size: 1em; color: #1F3864; margin: 8pt 0 4pt; font-weight: 700; }
+:is(.ed-texto, #docImprimir) .doc-titulo { font-size: 28pt; margin: 0 0 8pt; }
+:is(.ed-texto, #docImprimir) .doc-subtitulo { font-size: 15pt; color: #595959; }
+:is(.ed-texto, #docImprimir) blockquote { margin: 0 36pt 8pt; font-style: italic; color: #404040; }
+:is(.ed-texto, #docImprimir) pre { font: 10pt/1.2 "Courier New", Consolas, monospace; margin: 0 0 8pt; white-space: pre-wrap; }
+:is(.ed-texto, #docImprimir) ul, :is(.ed-texto, #docImprimir) ol { margin: 0 0 8pt; padding-left: 36pt; }
+:is(.ed-texto, #docImprimir) li { margin: 0 0 2pt; }
+:is(.ed-texto, #docImprimir) li > p { margin: 0; }
+:is(.ed-texto, #docImprimir) table { border-collapse: collapse; margin: 0 0 8pt; }
+:is(.ed-texto, #docImprimir) td, :is(.ed-texto, #docImprimir) th { border: 1px solid #000; padding: 2pt 5pt; vertical-align: top; min-width: 2em; }
+:is(.ed-texto, #docImprimir) .doc-sin-bordes > tbody > tr > :is(td, th), :is(.ed-texto, #docImprimir) .doc-sin-bordes > tr > :is(td, th) { border: 0; }
+.ed-texto .doc-sin-bordes > tbody > tr > :is(td, th) { outline: 1px dashed #d0d4da; outline-offset: -1px; }
+:is(.ed-texto, #docImprimir) td > p:last-child, :is(.ed-texto, #docImprimir) th > p:last-child { margin-bottom: 0; }
+:is(.ed-texto, #docImprimir) a { color: #0563C1; }
+:is(.ed-texto, #docImprimir) img { max-width: 100%; height: auto; vertical-align: bottom; }
+.ed-texto img.ed-elegida { outline: 2px solid var(--accent, #F0450E); outline-offset: 1px; }
+.ed-texto hr.doc-salto { border: 0; border-top: 1px dashed #8a93a6; margin: 10pt 0; height: 0; overflow: visible; position: relative; }
+.ed-texto hr.doc-salto::after { content: "salto de página"; position: absolute; left: 50%; top: -7px; transform: translateX(-50%);
+  background: #fff; color: #8a93a6; font: 9px Figtree, sans-serif; padding: 0 6px; }
+.ed-texto hr:not(.doc-salto) { border: 0; border-top: 1px solid #000; }
+
+.ed-estado { display: flex; gap: 10px; padding: 5px 12px; border-top: 1px solid var(--line, #2a2d35); color: var(--mut, #8a93a6); font-size: 11px; }
+.ed-aviso { color: var(--txt, #e9ebe8); max-width: 70%; text-align: right; }
+
+.ed-dialogo { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .45); }
+.ed-dialogo-cuadro { max-width: 520px; padding: 18px 20px; border-radius: 10px; background: var(--panel, #1c1d22);
+  border: 1px solid var(--line, #2a2d35); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.ed-dialogo-cuadro strong { font-size: 13px; }
+.ed-dialogo-cuadro p { margin: 8px 0 12px; line-height: 1.45; color: var(--mut, #b5bac4); }
+.ed-dialogo-cuadro .ed-campo { width: 100%; box-sizing: border-box; margin-bottom: 14px; }
+.ed-tabla-pedir { display: flex; gap: 12px; margin: 10px 0 0; }
+.ed-tabla-pedir label { display: flex; align-items: center; gap: 6px; color: var(--mut, #b5bac4); }
+.ed-tabla-pedir .ed-campo { min-width: 0; width: 70px; margin: 0; }
+.ed-dialogo-acciones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }

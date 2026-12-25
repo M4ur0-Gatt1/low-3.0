@@ -23,8 +23,8 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-TIPOS = ("Guiones (*.txt;*.md;*.fountain;*.docx;*.odt;*.pdf)",
-         "Texto (*.txt;*.md;*.fountain)", "Word (*.docx)", "OpenDocument (*.odt)", "PDF (*.pdf)",
+TIPOS = ("Guiones (*.txt;*.md;*.fountain;*.docx;*.doc;*.odt;*.pdf)",
+         "Texto (*.txt;*.md;*.fountain)", "Word (*.docx;*.doc)", "OpenDocument (*.odt)", "PDF (*.pdf)",
          "Todos los archivos (*.*)")
 EXT_TEXTO = {".txt", ".text", ".md", ".markdown", ".fountain", ".spmd"}
 TOPE_BYTES = 25 * 1024 * 1024        # un guion no pesa esto; un archivo equivocado, sí
@@ -98,8 +98,12 @@ def leer(ruta) -> dict:
             texto = _docx_a_texto(datos)
         elif ext == ".odt":
             texto = _odt_a_texto(datos)
-        elif ext == ".doc":
-            return {"error": "Los .doc viejos de Word no se pueden leer: guardalo como .docx o PDF"}
+        elif ext == ".doc":                 # Word 97-2003, leído en Python puro (sin Office)
+            import oficina_archivo
+            try:
+                texto = oficina_archivo.texto_de_parrafos(oficina_archivo.leer(".doc", datos)["parrafos"])
+            except oficina_archivo.ArchivoIlegible as e:
+                return {"error": f"No pude leer {p.name} ({e}): guardalo como .docx o PDF"}
         else:
             texto = datos.decode("utf-8-sig", errors="replace")
             if "\ufffd" in texto:               # Windows en castellano: Latin-1
@@ -209,11 +213,18 @@ def pedir_guion_tecnico(prov, texto, opciones=None) -> dict:
 # El editor escribe en Fountain (texto plano) o en FDX (el XML de los
 # editores profesionales); el formato lo arma la ventana
 # (ui/guion/formato-guion.js). Acá sólo se elige, se lee y se escribe el
-# archivo, sin dejarlo a medias.
+# archivo, sin dejarlo a medias. También abre Word (.docx, .doc, .odt) y
+# planillas (.xlsx, .xls, .ods, .csv) sin Office: los lee oficina_archivo.py
+# en Python puro y la ventana decide qué es cada párrafo o cada fila.
 
-TIPOS_EDITOR = ("Guiones (*.fountain;*.fdx;*.txt)", "Fountain (*.fountain)", "Final Draft (*.fdx)",
-                "Texto (*.txt)", "Todos los archivos (*.*)")
+TIPOS_EDITOR = ("Guiones (*.fountain;*.fdx;*.txt;*.docx;*.doc;*.odt;*.xlsx;*.xls;*.ods;*.csv)",
+                "Fountain (*.fountain)", "Final Draft (*.fdx)", "Texto (*.txt)",
+                "Word (*.docx;*.doc;*.odt)", "Planillas (*.xlsx;*.xlsm;*.xls;*.ods;*.csv;*.tsv)",
+                "Todos los archivos (*.*)")
 EXT_EDITOR = {".fountain": "fountain", ".spmd": "fountain", ".txt": "fountain", ".fdx": "fdx"}
+# Archivo → Abrir documento los manda al editor de guiones (main.py open_dialog)
+EXT_ABRIR_DOCUMENTO = {".docx", ".doc", ".odt", ".xlsx", ".xlsm", ".xls", ".ods",
+                       ".fountain", ".spmd", ".fdx", ".csv", ".tsv"}
 TIPO_GUARDAR = {".fountain": "Fountain (*.fountain)", ".fdx": "Final Draft (*.fdx)", ".txt": "Texto (*.txt)"}
 TOPE_EDITOR = 5 * 1024 * 1024        # un guion de 200 páginas en FDX pesa menos de 1 MB
 
@@ -222,17 +233,31 @@ def leer_editor(ruta) -> dict:
     """{name, path, texto, formato} para el editor; {error} si no se puede."""
     p = Path(ruta)
     ext = p.suffix.lower()
-    if ext not in EXT_EDITOR:
-        if ext in (".docx", ".odt", ".pdf", ".doc"):
-            return {"error": f"{p.name}: el editor abre Fountain, FDX o texto. Para un Word o un PDF usá "
-                             "Ventana → Del guion al storyboard, que lee el texto"}
-        return {"error": f"{p.name}: el editor abre guiones .fountain, .fdx o .txt"}
+    import oficina_archivo
+    oficina = ext in oficina_archivo.DOCUMENTOS or ext in oficina_archivo.PLANILLAS
+    if ext not in EXT_EDITOR and not oficina:
+        if ext == ".pdf":
+            return {"error": f"{p.name}: para un PDF usá Ventana → Del guion al storyboard, que lee el texto"}
+        return {"error": f"{p.name}: el editor abre .fountain, .fdx, .txt, Word (.docx, .doc, .odt) "
+                         "o planillas (.xlsx, .xls, .ods, .csv)"}
+    tope = TOPE_BYTES if oficina else TOPE_EDITOR
     try:
-        if p.stat().st_size > TOPE_EDITOR:
-            return {"error": f"{p.name} pesa más de 5 MB: no parece un guion"}
+        if p.stat().st_size > tope:
+            return {"error": f"{p.name} pesa más de {tope // (1024 * 1024)} MB: no parece un guion"}
         datos = p.read_bytes()
     except OSError as e:
         return {"error": f"No pude abrir {p.name}: {e}"}
+    if oficina:
+        # el archivo de Office no se reescribe: el guion se guarda aparte, en Fountain o FDX
+        try:
+            leido = oficina_archivo.leer(ext, datos)
+        except oficina_archivo.ArchivoIlegible as e:
+            return {"error": f"No pude leer {p.name}: {e}"}
+        except Exception as e:              # un archivo raro no tiene que tumbar la ventana
+            return {"error": f"No pude leer {p.name}: está dañado o no es lo que dice ({type(e).__name__})"}
+        if "hojas" in leido:
+            return {"name": p.name, "path": str(p), "formato": "planilla", "hojas": leido["hojas"]}
+        return {"name": p.name, "path": str(p), "formato": "documento", "parrafos": leido["parrafos"]}
     texto = datos.decode("utf-8-sig", errors="replace")
     if "\ufffd" in texto:                   # Windows en castellano: Latin-1
         texto = datos.decode("cp1252", errors="replace")

@@ -207,6 +207,15 @@
       (window.__guionGuardados = window.__guionGuardados || []).push({ ruta, texto, nombre, path });
       return { path, name: path.split("\\").pop(), bytes: texto.length };
     },
+    // EL EDITOR DE DOCUMENTOS (documento_archivo.py en la app real): una prueba
+    // pone lo que se abre en window.__documentoArchivo; lo guardado queda en
+    // window.__documentosGuardados (ruta, html, página, nombre y formato)
+    documento_abrir: async (ruta) => (ruta && window.__documentoPorRuta ? window.__documentoPorRuta(ruta) : window.__documentoArchivo) || { cancel: true },
+    documento_guardar: async (ruta, html, pagina, nombre, formato) => {
+      const path = ruta || "C:\\mock\\" + nombre;
+      (window.__documentosGuardados = window.__documentosGuardados || []).push({ ruta, html, pagina, nombre, formato, path });
+      return { path, name: path.split("\\").pop(), bytes: html.length };
+    },
     save_binary: async (b64, nombre) => {
       (window.__binarios = window.__binarios || []).push({ nombre, b64 });
       return { path: "C:\\mock\\" + nombre, name: nombre, bytes: Math.floor((b64 || "").length * 3 / 4) };

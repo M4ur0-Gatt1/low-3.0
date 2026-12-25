@@ -19,7 +19,8 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-import webview  # noqa: E402
+import webview
+from webview.util import parse_file_type  # noqa: E402
 import guion_archivo as G  # noqa: E402
 from main import Api  # noqa: E402
 
@@ -42,6 +43,8 @@ class Ventana:
 
     def create_file_dialog(s, tipo, directory="", allow_multiple=False, save_filename="", file_types=()):
         s.llamadas.append({"tipo": tipo, "nombre": save_filename, "tipos": tuple(file_types)})
+        for t in file_types:                 # la misma regla que pywebview: sin comas ni signos en el nombre
+            parse_file_type(t)
         return s.respuesta
 
 
@@ -72,7 +75,9 @@ def main():
         ok(G.leer_editor(base / "cine.fdx").get("formato") == "fdx", "un .fdx se reconoce como FDX")
         (base / "guion.docx").write_bytes(b"PK")
         r = G.leer_editor(base / "guion.docx")
-        ok("Del guion al storyboard" in r.get("error", ""), "un Word manda a «Del guion al storyboard»: " + repr(r))
+        ok("error" in r and "Del guion al storyboard" not in r["error"], "un Word roto da error (los sanos los prueba check_oficina_archivo): " + repr(r))
+        (base / "guion.pdf").write_bytes(b"%PDF-1.4")
+        ok("Del guion al storyboard" in G.leer_editor(base / "guion.pdf").get("error", ""), "un PDF manda a «Del guion al storyboard»")
         ok("error" in G.leer_editor(base / "nada.exe"), "otra extensión da error")
         grande = base / "enorme.fountain"
         with open(grande, "wb") as f:
@@ -115,6 +120,20 @@ def main():
         # 4. cancelar
         v.respuesta = None
         ok(b.editor_guion_abrir() == {"cancel": True}, "cancelar Abrir devuelve {cancel}")
+
+        # Archivo → Abrir documento con un guion, un Word o un Excel: va al editor, no al lector de .low
+        (base / "desglose.csv").write_text("Personaje;Diálogo\nROSA;Hola\n", encoding="utf-8")
+        v.respuesta = (str(base / "desglose.csv"),)
+        r = b.open_dialog("documento")
+        ok("*.xlsx" in v.llamadas[-1]["tipos"][0] and "*.doc;" in v.llamadas[-1]["tipos"][0], "Abrir documento ofrece Word y Excel: " + repr(v.llamadas[-1]["tipos"][0]))
+        ok("content" not in r and r.get("guion", {}).get("formato") == "planilla" and r["guion"]["hojas"][0]["filas"][1] == ["ROSA", "Hola"],
+           "Abrir documento con una planilla la manda al editor de guiones: " + repr(r)[:160])
+        v.respuesta = (str(base / "plaza.fountain"),)
+        r = b.open_dialog("documento")
+        ok(r.get("guion", {}).get("texto") == FOUNTAIN, "Abrir documento con un .fountain lo manda al editor")
+        ok(str((base / "plaza.fountain").resolve()) in b._rutas_guion(), "y Ctrl+S puede guardar en esa ruta")
+        v.respuesta = (str(base / "x.pdf"),)
+        ok(b.open_dialog("documento").get("pdf") is True, "un PDF sigue yendo al editor PDF")
     finally:
         shutil.rmtree(base, ignore_errors=True)
     if fallas:

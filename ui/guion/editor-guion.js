@@ -270,6 +270,7 @@
   const TIPOS_ATAJO = ["escena", "accion", "personaje", "parentesis", "dialogo", "transicion", "toma", "general"];
 
   function tecla(ev) {
+    if (E.pregunta) { if (ev.key === "Escape") { ev.preventDefault(); E.pregunta(null); } return; }   // mientras pregunta, sólo sus botones
     const enTexto = caja() && caja().contains(ev.target);
     const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
     if (ctrl && !ev.altKey) {
@@ -576,12 +577,79 @@
     let r;
     try { r = await api.editor_guion_abrir(); } catch (e) { return avisar("No pude abrir el archivo: " + (e.message || e)); }
     if (!r || r.cancel) return;
+    cargarLeido(r);
+  }
+  /** Lo que leyó guion_archivo.leer_editor (por el Abrir del editor o por
+   *  Archivo → Abrir documento) → el guion en la hoja. */
+  async function cargarLeido(r, opciones) {
+    abrir();
     if (r.error) return avisar(r.error);
-    let g;
-    try { g = F().deArchivo(r.name, r.texto || ""); } catch (e) { return avisar("«" + r.name + "» no se pudo leer: " + (e.message || e)); }
-    cargarGuion(g, { ruta: r.path || "", nombre: r.name || "", formato: r.formato === "fdx" || /\.fdx$/i.test(r.name || "") ? "fdx" : "fountain", sucio: false });
+    let g, hoja = null;
+    const oficina = r.formato === "documento" || r.formato === "planilla";
+    // un Word o un Excel puede no ser un guion: se pregunta antes de darle formato
+    const modo = (opciones && opciones.modo) || (oficina ? await preguntarFormato(r) : "guion");
+    if (!modo) return avisar("No se abrió «" + r.name + "».");
+    if (modo === "documento") {
+      // con su formato, en el editor de documentos (ui/documento)
+      const D = global.LOW && global.LOW.editorDocumento, api = bridge();
+      if (!D || !api || typeof api.documento_abrir !== "function") return avisar("El editor de documentos necesita la app de escritorio.");
+      let leido;
+      try { leido = await api.documento_abrir(r.path); } catch (e) { return avisar("No pude abrir «" + r.name + "»: " + (e.message || e)); }
+      if (!leido || leido.cancel) return;
+      cerrar();
+      D.cargar(leido);
+      return;
+    }
+    try {
+      if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = modo === "guion" ? F().dePlanilla(hoja.filas) : comoEsta(hoja.filas.map((f) => f.filter(Boolean).join("\t"))); }
+      else if (r.formato === "documento") g = modo === "guion" ? F().deParrafos(r.parrafos) : comoEsta((r.parrafos || []).map((p) => (p && p.texto) || ""));
+      else g = F().deArchivo(r.name, r.texto || "");
+    } catch (e) { return avisar("«" + r.name + "» no se pudo leer: " + (e.message || e)); }
+    // un Word o un Excel no se pisa: el guion se guarda aparte («Guardar» pide dónde, en Fountain o FDX)
+    const base = String(r.name || "guion").replace(/\.[^.]+$/, "");
+    cargarGuion(g, oficina ? { ruta: "", nombre: base + (E.formato === "fdx" ? ".fdx" : ".fountain"), formato: E.formato, sucio: true }
+      : { ruta: r.path || "", nombre: r.name || "", formato: r.formato === "fdx" || /\.fdx$/i.test(r.name || "") ? "fdx" : "fountain", sucio: false });
     const P = E.pag || F().paginar(E.g, E.opciones);
-    avisar("«" + r.name + "»: " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s). Ctrl+Z vuelve a lo que había.");
+    const deHoja = hoja && r.hojas && r.hojas.length > 1 ? " (hoja «" + hoja.nombre + "»)" : "";
+    avisar("«" + r.name + "»" + deHoja + (modo === "tal" ? ": abierto con el texto tal cual (párrafos Generales; Ctrl+1…8 les da tipo)." :
+      ": " + P.escenas.length + " escena(s), " + P.paginas.length + " página(s).") +
+      (oficina ? " «Guardar» lo guarda aparte, sin tocar el original." : "") + " Ctrl+Z vuelve a lo que había.");
+  }
+  /** El texto tal cual, un párrafo General por renglón (sin adivinar nada). */
+  function comoEsta(renglones) {
+    const g = F().nuevo();
+    g.credito = "";
+    const els = [];
+    for (const t of renglones) { const x = String(t || "").replace(/\s+$/, ""); if (x.trim()) els.push({ tipo: "general", texto: x }); }
+    g.elementos = els.length ? els : [{ tipo: "general", texto: "" }];
+    return g;
+  }
+  /** ¿Convertirlo a guion o abrirlo como está? → "guion" | "tal" | null (cancelar). */
+  function preguntarFormato(r) {
+    return new Promise((listo) => {
+      const caja = el("div", "eg-pregunta");
+      caja.setAttribute("role", "alertdialog");
+      caja.setAttribute("aria-label", "Cómo abrir el archivo");
+      const que = r.formato === "planilla" ? "planilla" : "documento";
+      const cuadro = el("div", "eg-pregunta-cuadro");
+      cuadro.append(el("strong", "", "«" + r.name + "»"),
+        el("p", "", "Es un " + (que === "planilla" ? "Excel (o una planilla)" : "Word (o un documento)") +
+          ". ¿Lo convierto a formato de guion (escenas, personajes, diálogos) o lo abro con el texto tal cual?" +
+          (que === "documento" && r.path && global.LOW && global.LOW.editorDocumento ? " Si no es un guion, el editor de documentos lo abre como Word, con su formato." : "") +
+          " El archivo original no se toca."));
+      const fin = (v) => { E.pregunta = null; caja.remove(); listo(v); };
+      const acciones = el("div", "eg-pregunta-acciones");
+      const convertir = boton("Convertir a guion", "Reconoce encabezados, personajes, diálogos y transiciones", () => fin("guion"), "eg-primario");
+      acciones.append(boton("Cancelar", "No abrir nada", () => fin(null)),
+        ...(que === "documento" && r.path && global.LOW && global.LOW.editorDocumento
+          ? [boton("Abrir en el editor de documentos", "Como en Word: con su formato (fuentes, negritas, listas, tablas, imágenes) para editarlo y guardarlo", () => fin("documento"))] : []),
+        boton("Abrir sin cambiar el formato", "Cada párrafo queda como General, sin adivinar qué es", () => fin("tal")), convertir);
+      cuadro.append(acciones);
+      caja.append(cuadro);
+      E.pregunta = fin;
+      E.panel.append(caja);
+      setTimeout(() => convertir.focus(), 0);
+    });
   }
   function nuevoGuion() {
     cargarGuion(F().nuevo(), { ruta: "", nombre: "", formato: E.formato, sucio: false });
@@ -778,6 +846,7 @@
   }
   function cerrar() {
     if (!E.panel) return;
+    if (E.pregunta) E.pregunta(null);
     leerPagina();
     guardarBorrador();
     E.panel.remove();
@@ -790,6 +859,26 @@
     cargarGuion(F().deArchivo(nombre || "guion.fountain", texto), { ruta: "", nombre: nombre || "", formato: /\.fdx$/i.test(nombre || "") ? "fdx" : "fountain", sucio: true });
   }
 
+  /* ── Archivo → Abrir documento con un guion, un Word o un Excel ──────────
+   * main.py (open_dialog / open_file) los lee con leer_editor y los manda en
+   * `guion`; app.js le pregunta a LOW.pdf.abrirSiEsPdf antes de leerlos como
+   * escena, así que se engancha ahí, sin tocar app.js. Antes un .docx o un
+   * .xlsx iba al lector de .low: «Unexpected token 'P', "PK…" is not valid JSON». */
+  function abrirSiEsGuion(r) {
+    if (!r || !r.guion) return false;
+    abrir();
+    cargarLeido(r.guion);
+    return true;
+  }
+  function engancharAbrir() {
+    const pdf = (global.LOW = global.LOW || {}).pdf = global.LOW.pdf || {};
+    const antes = pdf.abrirSiEsPdf;
+    if (antes && antes.__guion) return;
+    pdf.abrirSiEsPdf = Object.assign((r) => abrirSiEsGuion(r) || (typeof antes === "function" ? antes(r) : false), { __guion: true });
+  }
+  engancharAbrir();
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", engancharAbrir);
+
   /* ── la entrada de menú, sin tocar app.js (como la planilla de producción) ── */
   for (const t of ["mousedown", "click"]) document.addEventListener(t, (ev) => {
     const item = ev.target.closest && ev.target.closest('[data-act="editor-guion"]');
@@ -797,6 +886,6 @@
   }, true);
 
   global.LOW = global.LOW || {};
-  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
+  global.LOW.editorGuion = { abrir, cerrar, guardar, abrirArchivo, cargarLeido, abrirSiEsGuion, exportarPdf, alStoryboard, mover, cargarTexto, irA, ponerVista,
     texto: (formato) => (E.g ? textoArchivo(formato || E.formato) : ""), estado: E };
 })(typeof window !== "undefined" ? window : globalThis);

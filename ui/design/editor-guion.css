@@ -163,3 +163,11 @@
 .eg-aviso { padding: 4px 10px 6px; color: var(--mut, #8a93a6); min-height: 16px; background: var(--panel2, #24262c); }
 
 @media print { .eg-panel { display: none; } }
+
+/* la pregunta al abrir un Word o un Excel: ¿convertir a guion o dejarlo tal cual? */
+.eg-pregunta { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .45); border-radius: inherit; }
+.eg-pregunta-cuadro { max-width: 520px; padding: 18px 20px; border-radius: 10px; background: var(--panel, #1c1d22);
+  border: 1px solid var(--line, #33363d); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); color: var(--fg, #e8e9ec); }
+.eg-pregunta-cuadro p { margin: 8px 0 16px; line-height: 1.45; color: var(--mut, #b5bac4); }
+.eg-pregunta-acciones { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
