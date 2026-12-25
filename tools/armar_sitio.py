@@ -23,6 +23,9 @@ import pathlib
 import subprocess
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")   # la consola de Windows no sabe «✓»
+
 RAIZ = pathlib.Path(__file__).resolve().parent.parent / "sitio"
 DOMINIO = "https://low.maurogatti.art"
 REPO = "https://github.com/M4ur0-Gatt1/low-3.0"
@@ -33,8 +36,9 @@ CORREO = "maurogatti@tropacirca.com"   # adonde llegan los mensajes de contanos.
 
 def con_version(ruta):
     """La ruta con una marca de su contenido (?v=…). GitHub Pages deja que el navegador guarde los
-    archivos unas horas: con la marca, cuando el archivo cambia, la página pide el nuevo."""
-    return f"{ruta}?v={hashlib.sha1((RAIZ / ruta).read_bytes()).hexdigest()[:8]}"
+    archivos unas horas: con la marca, cuando el archivo cambia, la página pide el nuevo.
+    Sin contar los CRLF que pone Git en Windows: la marca es la misma en cualquier sistema."""
+    return f"{ruta}?v={hashlib.sha1((RAIZ / ruta).read_bytes().replace(b'\r\n', b'\n')).hexdigest()[:8]}"
 
 
 ICONOS = con_version("img/iconos.svg")
@@ -50,11 +54,16 @@ TUTORIALES = [
     ("tutorial-3d.html", "Estudio 3D", "i-cube", "Cajas, guías y trazos en el espacio; mandar la toma al 2D.", 7),
     ("tutorial-storyboard.html", "Storyboard", "i-templates", "Paneles, generador de tomas, animática y páginas PDF.", 6),
     ("tutorial-guiones.html", "Guiones y «Del guion al storyboard»", "i-doc", "Formato de cine, Fountain y FDX, y del guion al guion técnico.", 9),
+    ("tutorial-documentos.html", "Editor de documentos", "i-libro", "Abrir, editar y guardar Word sin Office. En la próxima versión.", 5),
     ("tutorial-equipo.html", "Trabajo en equipo", "i-gente", "Varias personas en el mismo proyecto, en red y en tu propio servidor.", 8),
     ("tutorial-pdf.html", "Editor de PDF e impresión", "i-image", "Leer, anotar, editar como en un programa de diseño e imprimir.", 7),
     ("tutorial-ia.html", "IA en el editor de código", "i-sparkle", "Gemini y otros proveedores: editar con diff, explicar y arreglar.", 6),
     ("tutorial-mcp.html", "LOW por MCP", "i-nodes", "Que Claude Code o Claude Desktop manejen tu documento.", 6),
 ]
+
+# Lo que ya está en main pero todavía no salió en un release. Al publicar la versión:
+# sacarlo de acá, y quitar los «próxima versión» de los textos y de la tarjeta de Novedades.
+SIN_PUBLICAR = {"tutorial-documentos.html"}
 
 # El video de arriba de cada tutorial: (video, qué se ve)
 VIDEO_TUTORIAL = {
@@ -203,7 +212,7 @@ def tutorial(nombre, titulo, bajada, cuerpo, descripcion=None, imagen=None):
 <div class="migas"><a href="tutoriales.html">Tutoriales</a> / {titulo}</div>
 <div class="cabeza-tutorial"><span class="icono">{ic(icono)}</span><h1>{titulo}</h1></div>
 <p class="bajada">{bajada}</p>
-<div class="datos"><span><b>{i + 1:02d}</b> de {len(TUTORIALES):02d}</span><span>{minutos} min de lectura</span><span>LOW {VERSION}</span></div>
+<div class="datos"><span><b>{i + 1:02d}</b> de {len(TUTORIALES):02d}</span><span>{minutos} min de lectura</span><span>{"Próxima versión" if nombre in SIN_PUBLICAR else "LOW " + VERSION}</span></div>
 {video(vid[0], vid[1], carga="metadata") if vid else ""}
 {cuerpo}
 <div class="siguiente"><a class="boton secundario" href="{ant[0]}">← {ant[1]}</a><a class="boton" href="{sig[0]}">{sig[1]} →</a></div>
@@ -366,6 +375,7 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
           <li>Planilla de producción para seguir el corto de la idea a la exportación.</li>
           <li>Trabajo en equipo, en red, sobre el mismo proyecto.</li>
           <li>Editor de PDF para leer, anotar, editar e imprimir.</li>
+          <li>Editor de documentos que abre y guarda Word sin Office <small>(en la próxima versión)</small>.</li>
           <li>IA opcional: Gemini, Claude y otros, y agentes que manejan LOW por MCP.</li>
         </ul></div>
     </div>
@@ -862,6 +872,45 @@ paginas["tutorial-guiones.html"] = tutorial("tutorial-guiones.html", "Guiones y 
 {fig("guion-tecnico", "El guion técnico que arma LOW a partir de un guion", "El guion técnico de «La pelota roja»: dos escenas, diez planos. Este es el desglose sin IA.")}
 <p>Salidas: el guion técnico en <b>PDF</b> (A4 apaisado) y en <b>CSV</b> para una planilla de cálculo, y las <b>páginas de storyboard</b> en PDF, con seis recuadros por hoja.</p>''', imagen="img/editor-guion.png")
 
+# ─────────────────────────────── DOCUMENTOS ───────────────────────────────
+paginas["tutorial-documentos.html"] = tutorial("tutorial-documentos.html", "Editor de documentos",
+  "Abrí, editá y guardá documentos de Word con su formato, sin tener Office instalado.",
+  f'''<div class="nota ojo"><p>Esto llega con la <b>próxima versión</b> de LOW. El instalador de la {VERSION} todavía no lo trae.</p></div>
+{fig("editor-documentos", "El editor de documentos de LOW con un plan de producción abierto", "Títulos, tabla y listas en una hoja A4, con la barra de formato arriba.")}
+<h2><span class="n">01</span>Abrir un documento</h2>
+<p>Desde <b>Ventana → Editor de documentos…</b>, o con <b>Archivo → Abrir documento…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) eligiendo un Word.</p>
+<div class="tabla"><table>
+<tr><th>Formato</th><th>Abre</th><th>Guarda</th></tr>
+<tr><td>Word <code>.docx</code>, OpenDocument <code>.odt</code>, <code>.rtf</code>, <code>.html</code></td><td>Con su formato</td><td>Sí</td></tr>
+<tr><td>Markdown <code>.md</code> y texto <code>.txt</code></td><td>Sí</td><td>Sí, con el formato que admite cada uno</td></tr>
+<tr><td>Word 97-2003 <code>.doc</code></td><td>Sólo el texto</td><td>Como <code>.docx</code></td></tr>
+<tr><td>Planillas <code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, <code>.csv</code></td><td>Como tabla, desde el botón <b>Abrir…</b> del editor</td><td>Como <code>.docx</code></td></tr>
+</table></div>
+
+<h2><span class="n">02</span>Escribir y dar formato</h2>
+<ul>
+<li><b>Texto:</b> fuente, tamaño, negrita, cursiva, subrayado, tachado, color, resaltado, y estilos de título, cita y código.</li>
+<li><b>Párrafos:</b> alineación, sangría, interlineado y listas con viñetas o numeradas.</li>
+<li><b>Tablas:</b> con el cursor en una celda aparecen los botones para agregar y quitar filas y columnas.</li>
+<li><b>Imágenes:</b> se insertan, se pegan o se arrastran a la hoja. Un clic en la imagen deja cambiarle el ancho.</li>
+<li><b>Hoja:</b> papel, orientación y márgenes. Las líneas que cruzan la hoja marcan, aproximado, dónde corta cada página.</li>
+</ul>
+<div class="tabla"><table>
+<tr><th>Tecla</th><th>Qué hace</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> · <kbd>I</kbd> · <kbd>U</kbd></td><td>Negrita, cursiva, subrayado.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd> · <kbd>E</kbd> · <kbd>R</kbd> · <kbd>J</kbd></td><td>Izquierda, centro, derecha, justificado.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> · <kbd>H</kbd></td><td>Buscar, y buscar y reemplazar.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Vínculo.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Salto de página.</td></tr>
+</table></div>
+
+<h2><span class="n">03</span>Guardar, PDF e imprimir</h2>
+<p><kbd>Ctrl</kbd>+<kbd>S</kbd> guarda en el mismo archivo y <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> como uno nuevo. <b>Exportar PDF</b> lo saca con texto real, que se puede buscar y copiar. <b>Imprimir</b> usa el mismo panel que el <a href="tutorial-pdf.html">editor de PDF</a>.</p>
+<div class="nota ojo"><p>LOW todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto. Si el Word los tiene, guardalo con otro nombre: antes de pisar el original, LOW pregunta.</p></div>
+
+<h2><span class="n">04</span>Si es un guion</h2>
+<p>El <a href="tutorial-guiones.html">editor de guiones</a> también va a abrir Word y Excel, y pregunta qué hacer: convertirlo a formato de cine, traer el texto tal cual o, si es un Word, abrirlo en el editor de documentos.</p>''', imagen="img/editor-documentos.png")
+
 # ─────────────────────────────── PDF ───────────────────────────────
 paginas["tutorial-pdf.html"] = tutorial("tutorial-pdf.html", "Editor de PDF e impresión",
   "Leé y anotá PDFs, editá sus objetos como en un programa de diseño, organizá páginas e imprimí.",
@@ -1000,6 +1049,7 @@ PREG = [
  ("¿La IA cuesta plata?", "<p>LOW no cobra nada. Si usás un proveedor como Gemini, Anthropic u OpenAI, pagás lo que ese proveedor cobre por su API (muchos tienen un nivel gratuito). El panel de la IA dice cuánto costó cada pedido. Con un modelo local, como Ollama, no se paga nada.</p>"),
  ("¿Mis dibujos o mis claves van a algún servidor?", "<p>No a uno de LOW: LOW no tiene servidores propios. Tus archivos quedan en tu computadora. Las claves de API se guardan en <code>%APPDATA%\\LOW\\config.json</code>. Cuando usás la IA, el pedido va directo al proveedor que elegiste.</p>"),
  ("¿Qué formatos abre y exporta?", "<p>Escenas <code>.low</code> y proyectos 3D <code>.low3d</code>. Importa imágenes (PNG, JPG, GIF, WebP, BMP), PSD y ORA por capas, personajes en SVG, AI o PDF, pinceles de otros programas, audio WAV y MP3, storyboards de Storyboarder y guiones en Fountain, FDX, Word, OpenDocument, PDF o texto. Exporta MP4, GIF, secuencia PNG, spritesheet, XML para Premiere, guiones en Fountain, FDX y PDF, y storyboards en PDF.</p>"),
+ ("¿Puedo abrir archivos de Word sin tener Office?", "<p>En la próxima versión, sí: el <a href=\"tutorial-documentos.html\">editor de documentos</a> abre, edita y guarda <code>.docx</code> con su formato, y no necesita Office ni ningún otro programa. Todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto. Hoy, la 3.71 lee guiones en Word para pasarlos al storyboard.</p>"),
  ("¿Puedo abrir mis archivos de Photoshop o Krita?", "<p>Sí: <b>Archivo → Importar capas (PSD, ORA)…</b> los trae con sus capas separadas. Los pinceles de Photoshop (ABR), Procreate, Krita, GIMP y MyPaint también se importan.</p>"),
  ("LOW se cerró de golpe. ¿Perdí el trabajo?", "<p>Probablemente no. LOW guarda una copia de rescate mientras trabajás, y al volver a abrirlo ofrece recuperar lo que quedó sin guardar. Si la interfaz quedó rara, <b>Ayuda → Reiniciar interfaz en modo seguro…</b> arranca con todo de fábrica.</p>"),
  ("Perdí la configuración y las claves de API", "<p>Desde la versión 3.65.1, si el archivo de configuración se rompe, LOW lo aparta y recupera la copia <code>config.json.bak</code>, con las claves. Si la configuración se había roto en una versión anterior, no hay copia: LOW arranca de fábrica y hay que volver a cargar las claves.</p>"),
@@ -1097,7 +1147,7 @@ paginas["preguntas.html"] = documento("preguntas.html", "Preguntas frecuentes",
 
 # ═══════════════════════════════ ÍNDICE DE TUTORIALES ═══════════════════════════════
 paginas["tutoriales.html"] = documento("tutoriales.html", "Tutoriales",
-  "Tutoriales de LOW con video: dibujo, animación y recorridos, rigging, 3D, storyboard, guiones, trabajo en equipo, PDF, IA y MCP.",
+  "Tutoriales de LOW con video: dibujo, animación y recorridos, rigging, 3D, storyboard, guiones, documentos, trabajo en equipo, PDF, IA y MCP.",
   f'''<div class="pagina sola"><div class="envoltura" style="max-width:var(--ancho)">
 <div class="sobretitulo">Aprender</div>
 <h1>Tutoriales</h1>
@@ -1170,7 +1220,11 @@ for nombre, contenido in paginas.items():
     print("✓", nombre)
 
 # ═══════════════════════════════ NOVEDADES ═══════════════════════════════
-tarjetas = "\n".join(
+PROXIMA = """<section class="version revelar" id="proxima"><span class="num">Próxima versión</span><h2>Word y Excel sin Office</h2><ul>
+<li><b>Editor de documentos</b> (Ventana → Editor de documentos…): abre, edita y guarda Word con su formato, sin Office. También OpenDocument, RTF, HTML, Markdown y texto, y exporta PDF.</li>
+<li><b>El editor de guiones abre Word y Excel</b>, y pregunta antes de convertirlos a formato de cine.</li></ul><p>Ya está hecho, pero todavía no está en el instalador. <a href="tutorial-documentos.html">Cómo se usa →</a></p></section>
+"""
+tarjetas = PROXIMA + "\n".join(
   f'<section class="version revelar" id="v{n}"><span class="num">LOW {n}</span><h2>{t}</h2>{c}<p><a href="{l}">Cómo se usa →</a></p></section>'
   for n, t, l, c in V)
 (RAIZ / "novedades.html").write_text(documento("novedades.html", "Novedades",
