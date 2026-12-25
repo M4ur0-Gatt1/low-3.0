@@ -73,6 +73,7 @@ async function foto(c, nombre, recorte) {
   const r = await c.send("Page.captureScreenshot", params);
   fs.writeFileSync(path.join(SALIDA, nombre + ".png"), Buffer.from(r.data, "base64"));
   console.log("  ✓", nombre);
+  if (SOLO) { c.cerrar(); process.exit(0); }   // se pidió una sola: no hace falta recorrer el resto
 }
 
 async function cargar(c) {
@@ -143,6 +144,16 @@ LUCÍA
 Así. Exactamente así.
 `;
 
+const DOCUMENTO = `<p class="doc-titulo">La pelota roja</p><p class="doc-subtitulo">Plan de producción</p>
+<p>Cortometraje de animación 2D. Dos escenas, <b>diez planos</b> y <span style="background-color: #ffff00">31 segundos</span> de pantalla.</p>
+<h2>Etapas</h2>
+<table style="border-collapse: collapse; width: 100%"><colgroup><col style="width: 40%"><col style="width: 35%"><col style="width: 25%"></colgroup><tbody>
+<tr><td style="background-color: #F0450E"><b><span style="color: #ffffff">Etapa</span></b></td><td style="background-color: #F0450E"><b><span style="color: #ffffff">Quién</span></b></td><td style="background-color: #F0450E"><b><span style="color: #ffffff">Semanas</span></b></td></tr>
+<tr><td>Guion y storyboard</td><td>Lucía</td><td>1 y 2</td></tr><tr><td>Animática</td><td>Lucía y Tomás</td><td>3</td></tr>
+<tr><td>Animación</td><td>Tomás</td><td>4 a 7</td></tr><tr><td>Color y sonido</td><td>Lucía</td><td>8</td></tr></tbody></table>
+<h2>Notas de dirección</h2>
+<ul><li>La pelota tiene que sentirse <i>pesada</i>.</li><li>Aplasta al tocar el piso y estira antes.</li><li>El rojo, siempre el mismo: <span style="color: #C00000"><b>#C00000</b></span>.</li></ul>`;
+
 const CODIGO = `"""Renombra los cuadros exportados por LOW: cuadro_0001.png, cuadro_0002.png..."""
 import os
 
@@ -196,6 +207,10 @@ async function main() {
     await c.ev(`if (document.querySelector("#dzStoryboard")?.hidden !== false) dzMenuAction("storyboard"); return 1`);
     await foto(c, "storyboard");
     await c.ev(`dzMenuAction("storyboard"); return 1`);
+    // editor de documentos
+    await c.ev(`LOW.editorDocumento.cargar({ name: "plan-de-produccion.docx", path: "C:/Proyectos/La pelota roja/plan-de-produccion.docx", formato: "docx", html: ${JSON.stringify(DOCUMENTO)} }); return 1`);
+    await foto(c, "editor-documentos");
+    await c.ev(`LOW.editorDocumento.cerrar(); return 1`);
     // editor PDF: un PDF armado acá con pdf-lib (la misma biblioteca que usa LOW)
     await c.ev(`
       await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "vendor/pdf/pdf-lib.min.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
