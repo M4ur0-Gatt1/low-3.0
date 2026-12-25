@@ -600,6 +600,16 @@
       D.cargar(leido);
       return;
     }
+    if (modo === "planilla") {
+      const D = global.LOW && global.LOW.editorPlanilla, api = bridge();
+      if (!D || !api || typeof api.planilla_abrir !== "function") return avisar("El editor de planillas necesita la app de escritorio.");
+      let leido;
+      try { leido = await api.planilla_abrir(r.path); } catch (e) { return avisar("No pude abrir «" + r.name + "»: " + (e.message || e)); }
+      if (!leido || leido.cancel) return;
+      cerrar();
+      D.cargar(leido);
+      return;
+    }
     try {
       if (r.formato === "planilla") { hoja = F().elegirHoja(r.hojas); g = modo === "guion" ? F().dePlanilla(hoja.filas) : comoEsta(hoja.filas.map((f) => f.filter(Boolean).join("\t"))); }
       else if (r.formato === "documento") g = modo === "guion" ? F().deParrafos(r.parrafos) : comoEsta((r.parrafos || []).map((p) => (p && p.texto) || ""));
@@ -624,7 +634,7 @@
     g.elementos = els.length ? els : [{ tipo: "general", texto: "" }];
     return g;
   }
-  /** ¿Convertirlo a guion o abrirlo como está? → "guion" | "tal" | null (cancelar). */
+  /** ¿Convertirlo a guion o abrirlo como está? → "guion" | "tal" | "documento" | "planilla" | null (cancelar). */
   function preguntarFormato(r) {
     return new Promise((listo) => {
       const caja = el("div", "eg-pregunta");
@@ -636,6 +646,7 @@
         el("p", "", "Es un " + (que === "planilla" ? "Excel (o una planilla)" : "Word (o un documento)") +
           ". ¿Lo convierto a formato de guion (escenas, personajes, diálogos) o lo abro con el texto tal cual?" +
           (que === "documento" && r.path && global.LOW && global.LOW.editorDocumento ? " Si no es un guion, el editor de documentos lo abre como Word, con su formato." : "") +
+          (que === "planilla" && r.path && global.LOW && global.LOW.editorPlanilla ? " Si no es un guion, el editor de planillas lo abre como Excel, con sus fórmulas." : "") +
           " El archivo original no se toca."));
       const fin = (v) => { E.pregunta = null; caja.remove(); listo(v); };
       const acciones = el("div", "eg-pregunta-acciones");
@@ -643,6 +654,8 @@
       acciones.append(boton("Cancelar", "No abrir nada", () => fin(null)),
         ...(que === "documento" && r.path && global.LOW && global.LOW.editorDocumento
           ? [boton("Abrir en el editor de documentos", "Como en Word: con su formato (fuentes, negritas, listas, tablas, imágenes) para editarlo y guardarlo", () => fin("documento"))] : []),
+        ...(que === "planilla" && r.path && global.LOW && global.LOW.editorPlanilla
+          ? [boton("Abrir en el editor de planillas", "Como en Excel: con sus fórmulas, hojas y formato, para editarlo y guardarlo", () => fin("planilla"))] : []),
         boton("Abrir sin cambiar el formato", "Cada párrafo queda como General, sin adivinar qué es", () => fin("tal")), convertir);
       cuadro.append(acciones);
       caja.append(cuadro);

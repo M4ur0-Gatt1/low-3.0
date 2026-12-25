@@ -8,8 +8,8 @@ y Archivo → Abrir documento con un Word), con una ventana de mentira.
    ventana no se escribe; guardar en otro formato pide una ruta nueva.
 3. documento_abrir(ruta): sólo una ruta que ya se eligió en LOW (la del
    editor de guiones, para «Abrir en el editor de documentos»).
-4. Archivo → Abrir documento con un .docx va al editor de documentos; una
-   planilla y un .fountain siguen yendo al de guiones.
+4. Archivo → Abrir documento con un .docx va al editor de documentos (una
+   planilla, al de planillas; un .fountain, al de guiones).
 
 Uso: python tools/check_editor_documento_backend.py
 """
@@ -119,7 +119,7 @@ def main():
            "Abrir documento con un Word lo manda al editor de documentos: " + repr(r)[:160])
         (base / "desglose.csv").write_text("Personaje;Diálogo\nROSA;Hola\n", encoding="utf-8")
         v.respuesta = (str(base / "desglose.csv"),)
-        ok(b.open_dialog("documento").get("guion", {}).get("formato") == "planilla", "una planilla sigue yendo al editor de guiones")
+        ok("libro" in b.open_dialog("documento").get("planilla", {}), "una planilla va al editor de planillas")
     finally:
         shutil.rmtree(base, ignore_errors=True)
     if fallas:

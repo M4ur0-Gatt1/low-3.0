@@ -33,6 +33,7 @@ from config import Config, data_dir
 import fondos_archivo
 import guion_archivo
 import documento_archivo
+import planilla_archivo
 from providers import get_provider, PROVIDERS, is_custom_provider
 from providers.media_gateway import generate as generate_media
 from code_runner.agent_plan import TOOL as PLAN_TOOL, validate as validate_plan
@@ -55,6 +56,8 @@ ASSET_EXT = {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp",
              ".docx", ".pdf", ".mp4", ".webm"}
 # Archivo → Abrir documento: estos van al editor de documentos (ui/documento), con su formato
 DOC_EDITOR_DOCUMENTOS = {".docx", ".docm", ".doc", ".odt", ".rtf", ".html", ".htm", ".md", ".markdown", ".txt"}
+# …y éstos al de planillas (ui/planilla)
+DOC_EDITOR_PLANILLAS = planilla_archivo.EXT_ABRIR
 LANG_BY_EXT = {".py": "python", ".js": "javascript", ".ts": "javascript",
                ".sh": "bash", ".ps1": "powershell"}
 
@@ -2033,6 +2036,125 @@ class Api:
             s._rutas_documento().add(str(Path(out["path"]).resolve()))
         return out
 
+    # ── el editor de planillas (ui/planilla; planilla_archivo.py) ────────
+    # Abre y guarda Excel sin Office. Guardar cambia sólo las celdas dentro del
+    # archivo original, así que se recuerdan sus bytes por huella: en memoria y
+    # una copia en la carpeta de LOW, para el borrador que se recupera al volver
+    # a abrir el programa. Como en los otros editores: sólo se escribe en un
+    # archivo que se abrió o se eligió en el diálogo de Guardar.
+    _PLANILLAS_COPIAS = 12
+
+    def _rutas_planilla(s):
+        return s.__dict__.setdefault("_planillas_permitidas", set())
+
+    def _planilla_copias(s):
+        return Path(s.cfg.path).parent / "planillas_originales"
+
+    def _planilla_recordar(s, h, datos):
+        s.__dict__.setdefault("_planillas_base", {})[h] = datos
+        try:
+            planilla_archivo.guardar_copia(s._planilla_copias(), h, datos, s._PLANILLAS_COPIAS)
+        except OSError as e:
+            log(f"planilla: sin copia del original ({e})")
+
+    def _planilla_base(s, h):
+        b = s.__dict__.setdefault("_planillas_base", {}).get(h)
+        if b is None and re.fullmatch(r"[0-9a-f]{40}", h or ""):
+            try:
+                b = (s._planilla_copias() / h).read_bytes()
+            except OSError:
+                return None
+            if planilla_archivo.huella(b) != h:
+                return None
+            s._planillas_base[h] = b
+        return b
+
+    def _planilla_leida(s, ruta):
+        out = planilla_archivo.leer(ruta)
+        if "libro" in out:
+            datos = out.pop("datos")
+            out["huella"] = planilla_archivo.huella(datos)
+            if out["base"]:
+                s._planilla_recordar(out["base"], datos)
+            s._rutas_planilla().add(str(Path(ruta).resolve()))
+        return out
+
+    def planilla_abrir(s, ruta=None):
+        """El diálogo de abrir (o una ruta que ya se eligió en otro diálogo de LOW)."""
+        if ruta:
+            try:
+                r = str(Path(ruta).resolve())
+            except OSError:
+                return {"error": "ruta inválida"}
+            if r not in s._rutas_guion() and r not in s._rutas_documento() and r not in s._rutas_planilla():
+                return {"error": "ese archivo no se eligió en LOW"}
+            return s._planilla_leida(r)
+        if not s._window:
+            return {"error": "sin ventana"}
+        try:
+            r = s._window.create_file_dialog(webview.OPEN_DIALOG, allow_multiple=False,
+                                             directory=s.ws or "", file_types=planilla_archivo.TIPOS_ABRIR)
+        except Exception as e:  # noqa: BLE001
+            return {"error": str(e)}
+        if not r:
+            return {"cancel": True}
+        return s._planilla_leida(r[0] if isinstance(r, (list, tuple)) else r)
+
+    def planilla_guardar(s, ruta, libro, nombre="planilla.xlsx", formato="xlsx", opciones=None):
+        """Guardar en la ruta abierta (Ctrl+S) o donde se elija. Contesta
+        {cambiado} si otro programa tocó el archivo desde que se abrió, y
+        {sin_base} si ya no está el original de donde partir."""
+        o = opciones if isinstance(opciones, dict) else {}
+        if formato not in planilla_archivo.EXT_GUARDAR or not isinstance(libro, dict):
+            return {"error": f"no sé guardar en {formato}"}
+        ext, base = planilla_archivo.EXT_GUARDAR[formato], None
+        if formato != "csv":
+            if o.get("base") and not o.get("sin_original"):
+                base = s._planilla_base(str(o["base"]))
+                if base is None:
+                    return {"sin_base": True}
+            if base is None and formato == "xlsm":
+                return {"error": "un .xlsm lleva las macros del archivo original: guardalo como .xlsx"}
+            if base is None:
+                for h in libro.get("hojas") or []:
+                    h["parte"], h["ops"], h["tablas"] = None, [], []
+                    h["filtros"] = [f for f in h.get("filtros") or [] if not f.get("tabla")]
+                    for c in h.get("celdas") or []:
+                        c.pop("ss", None)
+                libro["hojas"] = [h for h in libro.get("hojas") or [] if h.get("estado") != "otra"]
+        destino = None
+        if ruta:
+            try:
+                r = str(Path(ruta).resolve())
+            except OSError:
+                r = ""
+            if r in s._rutas_planilla() and Path(r).suffix.lower() == ext:
+                destino = r
+                if o.get("huella") and not o.get("encima"):
+                    try:
+                        if planilla_archivo.huella(Path(r).read_bytes()) != o["huella"]:
+                            return {"cambiado": True}
+                    except FileNotFoundError:
+                        pass
+                    except OSError as e:
+                        return {"error": f"No pude revisar {Path(r).name}: {e.strerror or e}"}
+        if not destino:
+            if not s._window:
+                return {"error": "sin ventana"}
+            try:
+                r = s._window.create_file_dialog(webview.SAVE_DIALOG, directory=s.ws or "",
+                                                 save_filename=Path(nombre or "planilla").stem + ext,
+                                                 file_types=(planilla_archivo.TIPO_GUARDAR[formato],))
+            except Exception as e:  # noqa: BLE001
+                return {"error": str(e)}
+            if not r:
+                return {"cancel": True}
+            destino = planilla_archivo.con_extension(r[0] if isinstance(r, (list, tuple)) else str(r), formato)
+        out = planilla_archivo.escribir(destino, formato, libro, base)
+        if "path" in out:
+            s._rutas_planilla().add(str(Path(out["path"]).resolve()))
+        return out
+
     # ── editor PDF (ui/pdf): el puente sólo lee y escribe bytes ──────────
     # Todo lo del PDF (dibujar, editar, anotar) pasa en la interfaz con pdf.js
     # y pdf-lib. Acá: el diálogo, leer el archivo y escribirlo sin dejarlo a
@@ -3485,10 +3607,11 @@ class Api:
         "%PDF-1.4"… is not valid JSON»."""
         kw = {"directory": s.ws or ""}
         if tipo == "documento":
-            kw["file_types"] = ("Documentos (*.low;*.lowscene;*.pdf;*.docx;*.doc;*.odt;*.rtf;*.md;*.fountain;*.fdx;*.xlsx;*.xls;*.ods;*.csv)",
+            kw["file_types"] = ("Documentos (*.low;*.lowscene;*.pdf;*.docx;*.doc;*.odt;*.rtf;*.md;*.fountain;*.fdx;*.xlsx;*.xlsm;*.xls;*.ods;*.csv)",
                                 "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
                                 "Word y texto (*.docx;*.doc;*.odt;*.rtf;*.html;*.htm;*.md;*.txt)",
-                                "Guiones y planillas (*.fountain;*.fdx;*.xlsx;*.xls;*.ods;*.csv)",
+                                "Planillas (*.xlsx;*.xlsm;*.xls;*.ods;*.csv;*.tsv)",
+                                "Guiones (*.fountain;*.fdx)",
                                 "Todos los archivos (*.*)")
         r = s._window.create_file_dialog(webview.OPEN_DIALOG, **kw)
         if not r:
@@ -3499,6 +3622,8 @@ class Api:
         if tipo == "documento" and Path(ruta).suffix.lower() in DOC_EDITOR_DOCUMENTOS:
             # un Word (y lo que se escribe como un Word) va al editor de documentos, con su formato
             return {"path": str(Path(ruta)), "name": Path(ruta).name, "documento": s._documento_leido(ruta)}
+        if tipo == "documento" and Path(ruta).suffix.lower() in DOC_EDITOR_PLANILLAS:
+            return {"path": str(Path(ruta)), "name": Path(ruta).name, "planilla": s._planilla_leida(ruta)}
         if tipo == "documento" and Path(ruta).suffix.lower() in guion_archivo.EXT_ABRIR_DOCUMENTO:
             return s._guion_payload(ruta)
         return s._file_payload(ruta)

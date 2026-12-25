@@ -96,6 +96,8 @@ jobs:
           python tools/check_oficina_archivo.py
           python tools/check_documento_archivo.py
           python tools/check_editor_documento_backend.py
+          python tools/check_planilla_archivo.py
+          python tools/check_editor_planilla_backend.py
           python tools/check_relay_server.py
           python tools/check_app_js_budget.py
           python tools/check_safe_mode_backend.py
@@ -166,6 +168,9 @@ jobs:
           node tools/check_guion_tecnico_ui.js
           node tools/check_editor_guion_ui.js
           node tools/check_editor_documento_ui.js
+          node tools/check_planilla_formulas.js
+          node tools/check_planilla_libro.js
+          node tools/check_editor_planilla_ui.js
           node tools/check_document_tabs_ui.js
           node tools/check_papelera_ui.js
           node tools/check_save_recovery_ui.js

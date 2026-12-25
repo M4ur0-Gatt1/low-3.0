@@ -126,8 +126,8 @@ def main():
         v.respuesta = (str(base / "desglose.csv"),)
         r = b.open_dialog("documento")
         ok("*.xlsx" in v.llamadas[-1]["tipos"][0] and "*.doc;" in v.llamadas[-1]["tipos"][0], "Abrir documento ofrece Word y Excel: " + repr(v.llamadas[-1]["tipos"][0]))
-        ok("content" not in r and r.get("guion", {}).get("formato") == "planilla" and r["guion"]["hojas"][0]["filas"][1] == ["ROSA", "Hola"],
-           "Abrir documento con una planilla la manda al editor de guiones: " + repr(r)[:160])
+        ok("content" not in r and "guion" not in r and [c["t"] for c in r["planilla"]["libro"]["hojas"][0]["celdas"]][2:] == ["ROSA", "Hola"],
+           "Abrir documento con una planilla la manda al editor de planillas: " + repr(r)[:160])
         v.respuesta = (str(base / "plaza.fountain"),)
         r = b.open_dialog("documento")
         ok(r.get("guion", {}).get("texto") == FOUNTAIN, "Abrir documento con un .fountain lo manda al editor")
