@@ -32,10 +32,19 @@ Pedido de Mauro (19-dic-2026): subir un guion y que LOW arme el guion técnico y
 - **Pruebas:** `tools/run_guion_tecnico_tests.js`, `tools/check_guion_tecnico_backend.py` y `tools/check_guion_tecnico_ui.js`, en la CI.
 - **Sin probar:** el pedido a un proveedor de IA real (acá no hay clave). El pedido y la lectura de la respuesta están probados con un proveedor de prueba.
 
-## Mientras los parches no estén en main
+## Operaciones de formas (después de la 3.71.0)
 
-- No editar en main las áreas que salieron de `app.js` (están listadas en `docs/CAMINO_ESTABILIDAD.md` §3.2) ni `low2-hybrid/modules/design/engine/webgl-design3d.ts`: los parches dejarían de entrar.
-- Para integrarlos: rama nueva desde `v3.68.1`, `git am` en orden del 1 al 7, la CI, y subir la rama (por ejemplo `duet/estabilidad`) para que Mauro la revise.
+Pedido de Mauro (20-dic-2026), primera de las mejoras propuestas: unir, restar, intersecar y excluir formas, como el Buscatrazos de Illustrator.
+
+- **Dónde se usa:** Edición → «Unir formas», «Restar la de adelante», «Intersecar formas» y «Excluir la superposición»; los cuatro botones de «Formas» en la barra de la Flecha (se prenden con dos formas elegidas; a menos de 1240 px de ancho se esconden); y la fila «Formas» del inspector con varias elegidas.
+- **Cómo:** `ui/vector/operaciones-formas.js` con Paper.js 0.17.0 (MIT, en `ui/vendor/paper/`), que opera sobre Bézier: las curvas siguen siendo curvas. Paper se carga la primera vez que se usa.
+- **Estilo:** el de la forma de adelante; al restar, el de la de atrás. Se copian la pintura y la paleta (`data-stk`, `data-fil`), nunca los datos del pincel.
+- **Qué entra:** trazados, rectángulos, círculos, elipses, polígonos y polilíneas, sueltos o en grupos, con sus transformaciones. Un grupo solo opera entre sus piezas. No entran textos, imágenes, mapas de bits, piezas del rig ni algo bloqueado (se avisa y no se toca nada). Tope: 2500 piezas.
+- **Prueba:** `tools/check_operaciones_formas_ui.js`, en la CI.
+
+## En main
+
+Los parches 1 a 7 y el editor de guiones entraron a main con el PR 4, en la 3.71.0 (20-dic-2026).
 
 ## Lo que sigue en el camino
 

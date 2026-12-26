@@ -1,0 +1,6 @@
+Paper.js 0.17.0 (paper-core.min.js), licencia MIT: ver LICENSE-paper.txt.
+https://paperjs.org/ · paquete npm «paper», tal cual viene en dist/.
+
+Lo usa ui/vector/operaciones-formas.js para unir, restar, intersecar y
+excluir formas sin perder las curvas. Se carga recién la primera vez que
+se usa una operación: no pesa en el arranque.

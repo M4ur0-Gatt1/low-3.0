@@ -32,6 +32,8 @@ function dzMenuAction(act) {
     cerrar: () => closeDesign(),
     deshacer: dzUndo, rehacer: dzRedo, duplicar: dzDuplicate, borrar: dzDeleteSelected,
     agrupar: () => dzGroupSel(false), desagrupar: () => dzGroupSel(true),
+    "formas-unir": () => dzOperacionFormas("unir"), "formas-restar": () => dzOperacionFormas("restar"),
+    "formas-intersecar": () => dzOperacionFormas("intersecar"), "formas-excluir": () => dzOperacionFormas("excluir"),
     preferencias: dzPrefsModal, atajos: dzPrefsModal, "config-reset": dzConfigResetModal, "safe-mode": dzEnterSafeMode, pendebug: dzPenDebugToggle,
     zoomin: () => dzZoom(0.15), zoomout: () => dzZoom(-0.15),
     zoom100: () => dzRunAction("zoom100"), fit: () => dzFitView(),

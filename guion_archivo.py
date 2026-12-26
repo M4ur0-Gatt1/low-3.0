@@ -110,7 +110,8 @@ def leer(ruta) -> dict:
                 texto = datos.decode("cp1252", errors="replace")
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
         return {"error": f"{p.name} no se pudo leer como {ext[1:].upper()}: {e}"}
-    return {"name": p.name, "texto": texto}
+    # Un .txt de Windows trae \r\n: el guion llega siempre con \n.
+    return {"name": p.name, "texto": texto.replace("\r\n", "\n").replace("\r", "\n")}
 
 
 SISTEMA = (
