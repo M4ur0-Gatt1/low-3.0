@@ -216,6 +216,16 @@
       (window.__documentosGuardados = window.__documentosGuardados || []).push({ ruta, html, pagina, nombre, formato, path });
       return { path, name: path.split("\\").pop(), bytes: html.length };
     },
+    // EL EDITOR DE PLANILLAS (planilla_archivo.py en la app real): lo que se abre
+    // en window.__planillaArchivo; lo guardado queda en window.__planillasGuardadas.
+    // window.__planillaRespuesta (una vez) contesta otra cosa: {cambiado}, {sin_base}, {error}
+    planilla_abrir: async (ruta) => window.__planillaArchivo || { cancel: true },
+    planilla_guardar: async (ruta, libro, nombre, formato, opciones) => {
+      const path = ruta || "C:\\mock\\" + nombre, otra = window.__planillaRespuesta;
+      (window.__planillasGuardadas = window.__planillasGuardadas || []).push({ ruta, libro: JSON.parse(JSON.stringify(libro)), nombre, formato, opciones, path });
+      if (otra) { window.__planillaRespuesta = null; return otra; }
+      return { path, name: path.split("\\").pop(), bytes: 1, huella: "h" + window.__planillasGuardadas.length };
+    },
     save_binary: async (b64, nombre) => {
       (window.__binarios = window.__binarios || []).push({ nombre, b64 });
       return { path: "C:\\mock\\" + nombre, name: nombre, bytes: Math.floor((b64 || "").length * 3 / 4) };
