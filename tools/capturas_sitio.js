@@ -31,6 +31,19 @@ function cerrarNavegador(nav, perfil) {
   try { fs.rmSync(perfil, { recursive: true, force: true }); } catch (_) {}
 }
 
+/** El presupuesto de «La pelota roja» que se ve en el editor de planillas. */
+function planilla() {
+  const B = { b: true, fondo: "#1F2A37", color: "#FFFFFF" }, P = '"$"\\ #,##0';
+  const estilos = [{}, { b: true, tam: 16 }, B, { nf: P }, { b: true, nf: P, fondo: "#FFE9DF" }, { b: true, fondo: "#FFE9DF" }];
+  const filas = [["Guion y storyboard", 3, 180000], ["Animación", 12, 210000], ["Fondos y color", 6, 175000], ["Sonido y música", 4, 160000], ["Edición y exportación", 2, 150000]];
+  const celdas = [{ r: 0, c: 0, v: "La pelota roja · Presupuesto", s: 1 }];
+  ["Rubro", "Días", "Precio por día", "Total"].forEach((v, c) => celdas.push({ r: 2, c, v, s: 2 }));
+  filas.forEach(([a, d, p], i) => { const r = 3 + i; celdas.push({ r, c: 0, v: a }, { r, c: 1, v: d }, { r, c: 2, v: p, s: 3 }, { r, c: 3, f: `B${r + 1}*C${r + 1}`, v: d * p, s: 3 }); });
+  celdas.push({ r: 8, c: 0, v: "Total", s: 5 }, { r: 8, c: 1, f: "SUM(B4:B8)", v: 27, s: 5 }, { r: 8, c: 2, s: 5 }, { r: 8, c: 3, f: "SUM(D4:D8)", v: 0, s: 4 });
+  const hoja = (nombre, celdas) => ({ nombre, celdas, estado: "visible", cols: [[0, 0, { w: 230 }], [1, 1, { w: 70 }], [2, 3, { w: 130 }]], filas: [], uniones: [], congelar: [0, 0], cuad: true, zoom: 100, ancho: 64, alto: 20, filtros: [], tablas: [], cond: [], comentarios: [], ops: [] });
+  return { name: "presupuesto.xlsx", path: "C:/Proyectos/La pelota roja/presupuesto.xlsx", formato: "xlsx", libro: { activa: 0, d1904: false, nombres: [], estilos, hojas: [hoja("Presupuesto", celdas), hoja("Rodaje", []), hoja("Gastos", [])] } };
+}
+
 async function conectar(PUERTO_CDP = 9239) {
   const exe = NAVEGADORES.find((p) => fs.existsSync(p));
   if (!exe) throw Error("no encontré Edge ni Chrome");
@@ -211,6 +224,11 @@ async function main() {
     await c.ev(`LOW.editorDocumento.cargar({ name: "plan-de-produccion.docx", path: "C:/Proyectos/La pelota roja/plan-de-produccion.docx", formato: "docx", html: ${JSON.stringify(DOCUMENTO)} }); return 1`);
     await foto(c, "editor-documentos");
     await c.ev(`LOW.editorDocumento.cerrar(); return 1`);
+    // editor de planillas
+    await c.ev(`LOW.editorPlanilla.abrir(); await LOW.editorPlanilla.estado.listo; await LOW.editorPlanilla.cargar(${JSON.stringify(planilla())}); return 1`);
+    await espera(400);
+    await foto(c, "editor-planillas");
+    await c.ev(`LOW.editorPlanilla.cerrar(); return 1`);
     // editor PDF: un PDF armado acá con pdf-lib (la misma biblioteca que usa LOW)
     await c.ev(`
       await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "vendor/pdf/pdf-lib.min.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
