@@ -54,7 +54,8 @@ TUTORIALES = [
     ("tutorial-3d.html", "Estudio 3D", "i-cube", "Cajas, guías y trazos en el espacio; mandar la toma al 2D.", 7),
     ("tutorial-storyboard.html", "Storyboard", "i-templates", "Paneles, generador de tomas, animática y páginas PDF.", 6),
     ("tutorial-guiones.html", "Guiones y «Del guion al storyboard»", "i-doc", "Formato de cine, Fountain y FDX, y del guion al guion técnico.", 9),
-    ("tutorial-documentos.html", "Editor de documentos", "i-libro", "Abrir, editar y guardar Word sin Office. En la próxima versión.", 5),
+    ("tutorial-documentos.html", "Editor de documentos", "i-libro", "Abrir, editar y guardar Word sin Office.", 5),
+    ("tutorial-planillas.html", "Editor de planillas", "i-xsheet", "Abrir, editar y guardar Excel sin Office, con fórmulas en castellano.", 5),
     ("tutorial-equipo.html", "Trabajo en equipo", "i-gente", "Varias personas en el mismo proyecto, en red y en tu propio servidor.", 8),
     ("tutorial-pdf.html", "Editor de PDF e impresión", "i-image", "Leer, anotar, editar como en un programa de diseño e imprimir.", 7),
     ("tutorial-ia.html", "IA en el editor de código", "i-sparkle", "Gemini y otros proveedores: editar con diff, explicar y arreglar.", 6),
@@ -63,7 +64,7 @@ TUTORIALES = [
 
 # Lo que ya está en main pero todavía no salió en un release. Al publicar la versión:
 # sacarlo de acá, y quitar los «próxima versión» de los textos y de la tarjeta de Novedades.
-SIN_PUBLICAR = {"tutorial-documentos.html"}
+SIN_PUBLICAR = set()
 
 # El video de arriba de cada tutorial: (video, qué se ve)
 VIDEO_TUTORIAL = {
@@ -375,7 +376,8 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
           <li>Planilla de producción para seguir el corto de la idea a la exportación.</li>
           <li>Trabajo en equipo, en red, sobre el mismo proyecto.</li>
           <li>Editor de PDF para leer, anotar, editar e imprimir.</li>
-          <li>Editor de documentos que abre y guarda Word sin Office <small>(en la próxima versión)</small>.</li>
+          <li>Editor de documentos que abre y guarda Word sin Office.</li>
+          <li>Editor de planillas que abre y guarda Excel, con fórmulas en castellano.</li>
           <li>IA opcional: Gemini, Claude y otros, y agentes que manejan LOW por MCP.</li>
         </ul></div>
     </div>
@@ -875,8 +877,7 @@ paginas["tutorial-guiones.html"] = tutorial("tutorial-guiones.html", "Guiones y 
 # ─────────────────────────────── DOCUMENTOS ───────────────────────────────
 paginas["tutorial-documentos.html"] = tutorial("tutorial-documentos.html", "Editor de documentos",
   "Abrí, editá y guardá documentos de Word con su formato, sin tener Office instalado.",
-  f'''<div class="nota ojo"><p>Esto llega con la <b>próxima versión</b> de LOW. El instalador de la {VERSION} todavía no lo trae.</p></div>
-{fig("editor-documentos", "El editor de documentos de LOW con un plan de producción abierto", "Títulos, tabla y listas en una hoja A4, con la barra de formato arriba.")}
+  f'''{fig("editor-documentos", "El editor de documentos de LOW con un plan de producción abierto", "Títulos, tabla y listas en una hoja A4, con la barra de formato arriba.")}
 <h2><span class="n">01</span>Abrir un documento</h2>
 <p>Desde <b>Ventana → Editor de documentos…</b>, o con <b>Archivo → Abrir documento…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) eligiendo un Word.</p>
 <div class="tabla"><table>
@@ -909,7 +910,40 @@ paginas["tutorial-documentos.html"] = tutorial("tutorial-documentos.html", "Edit
 <div class="nota ojo"><p>LOW todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto. Si el Word los tiene, guardalo con otro nombre: antes de pisar el original, LOW pregunta.</p></div>
 
 <h2><span class="n">04</span>Si es un guion</h2>
-<p>El <a href="tutorial-guiones.html">editor de guiones</a> también va a abrir Word y Excel, y pregunta qué hacer: convertirlo a formato de cine, traer el texto tal cual o, si es un Word, abrirlo en el editor de documentos.</p>''', imagen="img/editor-documentos.png")
+<p>El <a href="tutorial-guiones.html">editor de guiones</a> también abre Word y Excel, y pregunta qué hacer: convertirlo a formato de cine, traer el texto tal cual o, abrirlo en el editor de documentos o en el <a href="tutorial-planillas.html">de planillas</a>.</p>''', imagen="img/editor-documentos.png")
+
+# ─────────────────────────────── PLANILLAS ───────────────────────────────
+paginas["tutorial-planillas.html"] = tutorial("tutorial-planillas.html", "Editor de planillas",
+  "Abrí, editá y guardá planillas de Excel, con fórmulas en castellano, sin tener Office instalado.",
+  f'''{fig("editor-planillas", "El editor de planillas de LOW con un presupuesto abierto", "Un presupuesto con sus fórmulas: la barra de fórmulas arriba y las hojas abajo.")}
+<h2><span class="n">01</span>Abrir una planilla</h2>
+<p>Desde <b>Ventana → Editor de planillas…</b>, o con <b>Archivo → Abrir documento…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) eligiendo un Excel.</p>
+<div class="tabla"><table>
+<tr><th>Formato</th><th>Abre</th><th>Guarda</th></tr>
+<tr><td>Excel <code>.xlsx</code> y <code>.xlsm</code></td><td>Con sus fórmulas y su formato</td><td>Sí</td></tr>
+<tr><td><code>.csv</code></td><td>Sí</td><td>Sí, la hoja que se ve, sin formato</td></tr>
+<tr><td>OpenDocument <code>.ods</code></td><td>Sí</td><td>Como <code>.xlsx</code></td></tr>
+<tr><td>Excel 97-2003 <code>.xls</code></td><td>Sólo los valores, sin fórmulas ni colores</td><td>Como <code>.xlsx</code></td></tr>
+</table></div>
+
+<h2><span class="n">02</span>Fórmulas</h2>
+<ul>
+<li>Empezá con <code>=</code> y escribí la función en castellano: <code>=SUMA(D4:D8)</code>, <code>=SI(B4&gt;10;"largo";"corto")</code>, <code>=BUSCARV(…)</code>. Hay 159, y mientras escribís LOW las sugiere.</li>
+<li>Las celdas se señalan con un clic o con las flechas, también en otra hoja. <kbd>F4</kbd> fija la referencia (<code>$B$2</code>).</li>
+<li><b>Σ</b> suma lo que hay arriba. Arrastrando el cuadradito de la esquina, la fórmula se copia a las celdas de al lado.</li>
+</ul>
+
+<h2><span class="n">03</span>Ordenar los datos</h2>
+<ul>
+<li><b>Formato:</b> pesos, porcentajes, fechas, decimales, colores, bordes y celdas unidas.</li>
+<li><b>Ordenar</b> hasta por tres columnas, y <b>Filtro</b> para ver sólo algunas filas.</li>
+<li><b>Inmovilizar</b> deja quietos los encabezados al bajar. <b>Filas</b> y <b>Columnas</b> insertan y quitan, y las fórmulas se acomodan solas.</li>
+<li><kbd>Ctrl</kbd>+<kbd>H</kbd> busca y reemplaza; <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace.</li>
+</ul>
+
+<h2><span class="n">04</span>Guardar, PDF e imprimir</h2>
+<p><kbd>Ctrl</kbd>+<kbd>S</kbd> guarda en el mismo archivo. LOW no rehace el Excel: cambia las celdas y deja como estaban los gráficos, los comentarios, las tablas y las macros. Si otro programa cambió el archivo mientras tanto, avisa antes de pisarlo. <b>Exportar PDF</b> e <b>Imprimir</b> ajustan la hoja al ancho del papel.</p>
+<div class="nota ojo"><p>LOW no crea gráficos, tablas dinámicas, macros ni reglas de formato condicional. Los gráficos que trae el archivo no se ven, pero se conservan al guardar.</p></div>''', imagen="img/editor-planillas.png")
 
 # ─────────────────────────────── PDF ───────────────────────────────
 paginas["tutorial-pdf.html"] = tutorial("tutorial-pdf.html", "Editor de PDF e impresión",
@@ -1049,7 +1083,8 @@ PREG = [
  ("¿La IA cuesta plata?", "<p>LOW no cobra nada. Si usás un proveedor como Gemini, Anthropic u OpenAI, pagás lo que ese proveedor cobre por su API (muchos tienen un nivel gratuito). El panel de la IA dice cuánto costó cada pedido. Con un modelo local, como Ollama, no se paga nada.</p>"),
  ("¿Mis dibujos o mis claves van a algún servidor?", "<p>No a uno de LOW: LOW no tiene servidores propios. Tus archivos quedan en tu computadora. Las claves de API se guardan en <code>%APPDATA%\\LOW\\config.json</code>. Cuando usás la IA, el pedido va directo al proveedor que elegiste.</p>"),
  ("¿Qué formatos abre y exporta?", "<p>Escenas <code>.low</code> y proyectos 3D <code>.low3d</code>. Importa imágenes (PNG, JPG, GIF, WebP, BMP), PSD y ORA por capas, personajes en SVG, AI o PDF, pinceles de otros programas, audio WAV y MP3, storyboards de Storyboarder y guiones en Fountain, FDX, Word, OpenDocument, PDF o texto. Exporta MP4, GIF, secuencia PNG, spritesheet, XML para Premiere, guiones en Fountain, FDX y PDF, y storyboards en PDF.</p>"),
- ("¿Puedo abrir archivos de Word sin tener Office?", "<p>En la próxima versión, sí: el <a href=\"tutorial-documentos.html\">editor de documentos</a> abre, edita y guarda <code>.docx</code> con su formato, y no necesita Office ni ningún otro programa. Todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto. Hoy, la 3.71 lee guiones en Word para pasarlos al storyboard.</p>"),
+ ("¿Puedo abrir archivos de Word sin tener Office?", "<p>Sí: el <a href=\"tutorial-documentos.html\">editor de documentos</a> abre, edita y guarda <code>.docx</code> con su formato, y no necesita Office ni ningún otro programa. Todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto.</p>"),
+ ("¿Y planillas de Excel?", "<p>También: el <a href=\"tutorial-planillas.html\">editor de planillas</a> abre, edita y guarda <code>.xlsx</code>, con fórmulas en castellano y sin Office. No crea gráficos, tablas dinámicas ni macros, pero conserva los que trae el archivo.</p>"),
  ("¿Puedo abrir mis archivos de Photoshop o Krita?", "<p>Sí: <b>Archivo → Importar capas (PSD, ORA)…</b> los trae con sus capas separadas. Los pinceles de Photoshop (ABR), Procreate, Krita, GIMP y MyPaint también se importan.</p>"),
  ("LOW se cerró de golpe. ¿Perdí el trabajo?", "<p>Probablemente no. LOW guarda una copia de rescate mientras trabajás, y al volver a abrirlo ofrece recuperar lo que quedó sin guardar. Si la interfaz quedó rara, <b>Ayuda → Reiniciar interfaz en modo seguro…</b> arranca con todo de fábrica.</p>"),
  ("Perdí la configuración y las claves de API", "<p>Desde la versión 3.65.1, si el archivo de configuración se rompe, LOW lo aparta y recupera la copia <code>config.json.bak</code>, con las claves. Si la configuración se había roto en una versión anterior, no hay copia: LOW arranca de fábrica y hay que volver a cargar las claves.</p>"),
@@ -1059,6 +1094,10 @@ PREG = [
 ]
 # ═══════════════════════════════ VERSIONES DESTACADAS ═══════════════════════════════
 V = [
+ ("3.72.0", "Word y Excel sin Office", "tutorial-planillas.html", """<ul>
+<li><b>Editor de planillas</b> (Ventana → Editor de planillas…): abre, edita y guarda Excel, con 159 funciones en castellano, varias hojas, formato, ordenar, filtrar e inmovilizar. Conserva los gráficos, comentarios y macros del archivo, imprime y exporta PDF.</li>
+<li><b>Editor de documentos</b> (Ventana → <a href="tutorial-documentos.html">Editor de documentos</a>…): abre, edita y guarda Word con su formato. También OpenDocument, RTF, HTML, Markdown y texto, y exporta PDF.</li>
+<li><b>El editor de guiones abre Word y Excel</b>, y pregunta antes de convertirlos a formato de cine.</li></ul>"""),
  ("3.71.0", "Editor de guiones, del guion al storyboard y más estabilidad", "tutorial-guiones.html", """<ul>
 <li><b>Editor de guiones</b> con formato de cine (Ventana → Editor de guion…): Enter pasa al elemento que sigue, Tab cambia el tipo, autocompleta personajes y lugares, muestra las páginas en vivo y tiene un navegador de escenas. Abre y guarda Fountain y Final Draft, y exporta PDF con portada.</li>
 <li><b>Del guion al storyboard:</b> subís o pegás un guion y LOW arma el guion técnico con la IA (o un desglose básico sin IA). Después crea un panel de storyboard por plano. Exporta el guion técnico en PDF y CSV y el storyboard en PDF.</li>
@@ -1220,11 +1259,7 @@ for nombre, contenido in paginas.items():
     print("✓", nombre)
 
 # ═══════════════════════════════ NOVEDADES ═══════════════════════════════
-PROXIMA = """<section class="version revelar" id="proxima"><span class="num">Próxima versión</span><h2>Word y Excel sin Office</h2><ul>
-<li><b>Editor de documentos</b> (Ventana → Editor de documentos…): abre, edita y guarda Word con su formato, sin Office. También OpenDocument, RTF, HTML, Markdown y texto, y exporta PDF.</li>
-<li><b>El editor de guiones abre Word y Excel</b>, y pregunta antes de convertirlos a formato de cine.</li></ul><p>Ya está hecho, pero todavía no está en el instalador. <a href="tutorial-documentos.html">Cómo se usa →</a></p></section>
-"""
-tarjetas = PROXIMA + "\n".join(
+tarjetas = "\n".join(
   f'<section class="version revelar" id="v{n}"><span class="num">LOW {n}</span><h2>{t}</h2>{c}<p><a href="{l}">Cómo se usa →</a></p></section>'
   for n, t, l, c in V)
 (RAIZ / "novedades.html").write_text(documento("novedades.html", "Novedades",
