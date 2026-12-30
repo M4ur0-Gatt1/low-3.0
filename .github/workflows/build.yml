@@ -85,6 +85,7 @@ jobs:
           python tools/check_gemini_provider.py
           python tools/check_editor_ia.py
           python tools/check_una_ventana.py
+          python tools/check_abrir_imagen_backend.py
           python tools/check_imprimir_recordado.py
           python tools/check_provider_contracts.py
           python tools/check_anthropic_provider.py
@@ -288,6 +289,7 @@ jobs:
           node tools/check_abrir_pdf_ui.js
           node tools/check_pdf_al_iniciar_ui.js
           node tools/check_pdf_sumar_ui.js
+          node tools/check_abrir_imagen_ui.js
           node tools/check_imprimir_panel_ui.js
           node tools/check_marioneta_ui.js
           node tools/check_sesion_larga.js 8

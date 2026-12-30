@@ -39,6 +39,7 @@
     import_capas: async () => (window.__importCapas ? window.__importCapas() : { cancel: true }),
     // Editor PDF: una prueba pone el PDF en window.__pdfAbrir; lo guardado
     // queda en window.__pdfGuardado (base64) para verificarlo.
+    imagen_abrir: async (ruta) => (window.__imagenAbrir ? window.__imagenAbrir(ruta) : { error: "no existe " + ruta }),
     pdf_abrir: async (ruta) => (window.__pdfAbrir ? window.__pdfAbrir(ruta) : { cancel: true }),
     pdf_guardar: async (ruta, data) => { window.__pdfGuardado = { ruta, data }; return { ok: true, name: String(ruta).split(/[\\/]/).pop(), path: ruta }; },
     // Imprimir: el diálogo de Windows no existe acá; se cuenta el pedido.
