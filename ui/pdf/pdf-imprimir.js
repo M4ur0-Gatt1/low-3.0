@@ -50,6 +50,7 @@
   }
 
   let abierto = null;
+  let cancelar = () => {};   // cierra el panel abierto sin imprimir
   /**
    * Abre el panel. `doc`: {n, actual, w, h} (páginas, la actual desde 0, tamaño
    * de la primera en puntos; `nombre`, para el PDF). Resuelve con las opciones para api.pdf_imprimir,
@@ -106,7 +107,8 @@
 
     return new Promise((resolver) => {
       abierto = fondo;
-      const terminar = (r) => { fondo.remove(); abierto = null; document.removeEventListener("keydown", teclas, true); resolver(r); };
+      const terminar = (r) => { fondo.remove(); abierto = null; cancelar = () => {}; document.removeEventListener("keydown", teclas, true); resolver(r); };
+      cancelar = () => terminar(null);
       function teclas(e) {
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); terminar(null); }
         else e.stopPropagation();   // que no lleguen al editor PDF ni a LOW
@@ -148,5 +150,5 @@
 
   global.LOW = global.LOW || {};
   global.LOW.pdf = global.LOW.pdf || {};
-  global.LOW.pdf.imprimir = { pedir, nombrePapel, rangoValido, PAPELES, PDF };
+  global.LOW.pdf.imprimir = { cancelar: () => cancelar(), pedir, nombrePapel, rangoValido, PAPELES, PDF };
 })(typeof window !== "undefined" ? window : globalThis);

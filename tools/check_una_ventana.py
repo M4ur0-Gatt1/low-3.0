@@ -98,6 +98,26 @@ chequear(avisos == [1], "con la interfaz lista, se le avisa")
 chequear(a.archivos_pendientes() == hojas[1:], "la interfaz recibe los encolados, en orden")
 chequear(a.archivos_pendientes() == [], "y una sola vez")
 
+# al avisar, primero la ventana al frente y después la interfaz (que espera si
+# hay un diálogo abierto); y nunca restore() en Windows: achica la maximizada
+class Ventana:
+    class native:
+        class Handle:
+            ToInt64 = staticmethod(lambda: 1234)
+    restore = staticmethod(lambda: orden.append("restore"))
+    evaluate_js = staticmethod(lambda js: orden.append("interfaz"))
+orden = []
+real, U.traer_al_frente = U.traer_al_frente, lambda h: orden.append("frente %d" % h)
+b = main.Api(); b._window = Ventana
+b._avisar_pendientes()
+chequear(orden == (["frente 1234"] if sys.platform == "win32" else ["restore"]) + ["interfaz"], "al frente y después avisar: %r" % orden)
+def sin_foco(h): raise OSError("no")
+orden.clear(); U.traer_al_frente = sin_foco
+b._avisar_pendientes()
+chequear(orden[-1] == "interfaz", "si no puede ponerse al frente, el archivo se abre igual")
+U.traer_al_frente = real
+chequear(real(0) is False, "sin ventana no hace nada")
+
 # con 47141 tomado, cada LOW extra pide un puerto libre de verdad (no 42001 compartido)
 p1, p2 = main._puerto_al_azar(), main._puerto_al_azar()
 chequear(p1 != 42001 and main._puerto_libre(p1), "el puerto de reserva está libre: %d" % p1)

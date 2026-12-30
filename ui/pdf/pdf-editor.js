@@ -190,8 +190,19 @@
     barra.innerHTML = P.lista.map((t, i) => `<div class="pdfv-pest${i === P.activa ? " activa" : ""}" data-pest="${i}" title="${esc(t.ruta || t.nombre)}">` +
       `<span>${t.sucio ? "● " : ""}${esc(t.nombre)}</span><button data-cerrar-pest="${i}" title="Cerrar este PDF">✕</button></div>`).join("");
   }
+  /** Antes de cambiar de documento: se confirma el texto a medio escribir (iba
+   *  a parar al PDF NUEVO), se cierra el panel de imprimir (imprimía el nuevo) y
+   *  se espera a que termine lo que se esté haciendo con el de ahora. */
+  async function dejarListo() {
+    global.LOW.pdf.imprimir?.cancelar?.();
+    const ae = document.activeElement; if (ae && ae !== document.body && E.raiz?.contains(ae)) ae.blur();
+    while (E.ocupado || E.preparando) await new Promise((r) => setTimeout(r, 40));
+  }
   async function irAPestana(i) {
-    if (i === P.activa || !P.lista[i] || E.ocupado) return;
+    const destino = P.lista[i];
+    if (i === P.activa || !destino) return;
+    await dejarListo();
+    i = P.lista.indexOf(destino); if (i < 0 || i === P.activa) return;
     guardarActiva();
     P.activa = i;
     const t = P.lista[i];
@@ -221,21 +232,40 @@
   // De a uno: si llegan varios a la vez (las 4 hojas de un plano), cada
   // apertura espera a la anterior en vez de pisarle el estado.
   let cola = Promise.resolve();
-  function abrir(ruta) { const p = cola.then(() => abrirAhora(ruta)); cola = p.catch(() => {}); return p; }
+  function abrir(ruta) {
+    const p = cola.then(() => abrirAhora(ruta)).catch((e) => fallo(ruta, e && e.message || e));
+    cola = p; return p;
+  }
+  // El resultado de cada apertura queda en low.log: sin esto no se sabía si el
+  // PDF que llegó de otro LOW se había visto o no.
+  const anotar = (t) => { try { api.log_js?.(t); } catch (e) { /* sin puente */ } };
+  function fallo(ruta, motivo) {
+    mostrar();
+    const n = String(ruta || "el PDF").split(/[\\/]/).pop();
+    avisar("No pude abrir «" + n + "»: " + motivo);
+    anotar("pdf: no se abrió " + (ruta || "") + " (" + motivo + ")");
+    return false;
+  }
   async function abrirAhora(ruta) {
     if (typeof api === "undefined" || typeof api.pdf_abrir !== "function") return alert("Esta versión de LOW no puede abrir PDF: reiniciá la app");
     const ya = ruta ? P.lista.findIndex((t) => t.ruta && t.ruta.toLowerCase() === String(ruta).toLowerCase()) : -1;
-    if (ya >= 0) { mostrar(); return irAPestana(ya); }   // ya abierto: se va a su pestaña
+    if (ya >= 0) { mostrar(); await irAPestana(ya); anotar("pdf: ya estaba abierto, a su pestaña: " + ruta); return true; }   // ya abierto: se va a su pestaña
     const r = await api.pdf_abrir(ruta || null);
     if (!r || r.cancel) return;
-    if (r.error) { mostrar(); avisar("No pude abrir el PDF: " + r.error); return; }
-    await abrirBytes(base64ABytes(r.data), r.name, r.path);
+    if (r.error) return fallo(ruta, r.error);
+    const error = await abrirBytes(base64ABytes(r.data), r.name, r.path);
+    if (error) return fallo(r.path || r.name, error);
+    anotar("pdf: abierto " + (r.path || r.name) + " · " + P.lista.length + (P.lista.length === 1 ? " pestaña" : " pestañas"));
+    return true;
   }
+  /** Devuelve "" si se abrió, o por qué no. */
   async function abrirBytes(bytes, nombre, ruta) {
-    armar(); mostrar();
+    armar(); await dejarListo(); mostrar();
     avisar("Abriendo " + (nombre || "PDF") + "…");
-    try { await cargarLibs(); } catch (e) { avisar(e.message); return; }
+    try { await cargarLibs(); } catch (e) { avisar(e.message); return e.message; }
+    await dejarListo();   // mientras cargaba se pudo seguir editando
     guardarActiva();
+    const previa = P.lista[P.activa];
     // En orden de nombre («hoja 1 de 4» antes que «hoja 2 de 4», y 10 después
     // de 9): las hojas de un plano llegan en cualquier orden.
     const nom = nombre || "documento.pdf";
@@ -254,12 +284,15 @@
     const ok = await cargarVista(bytes, true);
     if (!ok) {   // no se pudo leer: se saca su pestaña y se vuelve a la anterior
       P.lista.splice(P.activa, 1); P.activa = -1;
-      if (P.lista.length) await irAPestana(P.lista.length - 1); else pintarPestanas();
-      return;
+      const error = E.errorVista || "no se pudo leer";
+      if (P.lista.length) await irAPestana(Math.max(0, P.lista.indexOf(previa))); else pintarPestanas();
+      avisar("No pude abrir «" + nom + "»: " + error);   // si no, lo tapaba el aviso de la pestaña a la que se vuelve
+      return error;
     }
     ajustar("ancho");
     actualizarBarra(); pintarProps(); pintarPestanas();
     avisar(E.pags.length + (E.pags.length === 1 ? " página" : " páginas"));
+    return "";
   }
   function mostrar() {
     armar();
@@ -308,7 +341,7 @@
     };
     let pdf;
     try { pdf = await tarea.promise; }
-    catch (e) { avisar("No pude leer el PDF: " + (e && e.message || e)); if (nuevo) { E.tarea = E.pdf = null; pantallaVacia(); } return false; }
+    catch (e) { E.errorVista = String(e && e.message || e); avisar("No pude leer el PDF: " + (e && e.message || e)); if (nuevo) { E.tarea = E.pdf = null; pantallaVacia(); } return false; }
     E.tarea = tarea; E.pdf = pdf; E.version++;
     if (viejo) viejo.destroy().catch(() => {});
     E.anots.clear(); E.campos = null;
@@ -617,13 +650,15 @@
   async function imprimir() {
     if (!E.pdf || E.imprimiendo) return;
     // El panel con lo de la última vez (pdf-imprimir.js); sin él, el diálogo de Windows.
-    const p0 = E.pags[0] || { w: 595, h: 842 };
+    const p0 = E.pags[0] || { w: 595, h: 842 }, pdf0 = E.pdf;
     const o = global.LOW.pdf.imprimir ? await global.LOW.pdf.imprimir.pedir({ n: E.pags.length, actual: E.actual, w: p0.w, h: p0.h, nombre: (E.nombre || "documento").replace(/\.pdf$/i, "") + " (impreso)" }) : { sistema: true };
     if (!o) return;
-    E.imprimiendo = true; actualizarBarra();
+    if (E.pdf !== pdf0) return avisar("Se abrió otro PDF: no se imprimió nada. Volvé a la pestaña que querías y tocá Imprimir.");
+    E.imprimiendo = E.preparando = true; actualizarBarra();
     try {
       const hojas = await hojasParaImprimir((i, n) => avisar("Preparando la impresión: página " + i + " de " + n + "…"));
       await armarImpresion(hojas, o);
+      E.preparando = false;   // las hojas ya están armadas: se puede cambiar de pestaña
       const aArchivo = o.impresora === global.LOW.pdf.imprimir?.PDF;
       avisar(o.sistema ? "" : aArchivo ? "Guardando como PDF…" : "Imprimiendo en " + o.impresora + "…");
       let r = null;
@@ -635,7 +670,7 @@
       else window.print();          // sin el puente: el diálogo del navegador (también ofrece el de Windows)
     } catch (e) {
       avisar("No se pudo preparar la impresión: " + (e && e.message || e));
-    } finally { E.imprimiendo = false; if (E.raiz) actualizarBarra(); }
+    } finally { E.imprimiendo = E.preparando = false; if (E.raiz) actualizarBarra(); }
   }
 
   /* ── coordenadas: pantalla (px de la página) ↔ PDF ────────────────────── */
