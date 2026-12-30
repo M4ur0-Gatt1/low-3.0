@@ -1273,16 +1273,24 @@ class Api:
         w = s._window
         if not w:
             return
+        # Primero al frente: si hay un diálogo abierto, evaluate_js espera a que
+        # se cierre. (w.on_top desde este hilo CUELGA con WebView2, y
+        # w.restore() achica la ventana maximizada: no se usan.)
+        if sys.platform == "win32":
+            try:
+                import una_ventana
+                una_ventana.traer_al_frente(int(w.native.Handle.ToInt64()))
+            except Exception as e:  # noqa: BLE001 — sin foco, el archivo se abre igual
+                log("no pude traer la ventana al frente: %s" % e)
+        else:
+            try:
+                w.restore()
+            except Exception:
+                pass
         try:
             w.evaluate_js("void(window.lowAbrirPendientes && window.lowAbrirPendientes())")
         except Exception as e:
             log("no pude avisar a la interfaz de los archivos nuevos: %s" % e)
-        # Si estaba minimizada, que vuelva. (w.on_top desde este hilo CUELGA
-        # con WebView2: medido. No se usa.)
-        try:
-            w.restore()
-        except Exception:
-            pass
 
     def archivos_pendientes(s):
         """Los archivos que pasaron otros LOW, UNA vez cada uno."""

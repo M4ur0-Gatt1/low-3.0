@@ -15,6 +15,7 @@ pero no se le abre cualquier cosa a cualquiera que escriba en él.
 import json
 import os
 import socket
+import sys
 import threading
 
 PUERTO = 47143
@@ -86,11 +87,52 @@ def dejar_de_escuchar(srv):
     srv.close()
 
 
+def ceder_el_frente():
+    """El LOW que llega (lo arrancó un doble clic) puede ponerse adelante; el
+    que ya estaba abierto, no: Windows sólo lo deja si éste se lo cede."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(ctypes.c_uint32(0xFFFFFFFF))   # ASFW_ANY
+    except (AttributeError, OSError):
+        pass
+
+
+def traer_al_frente(hwnd):
+    """Pone la ventana adelante, desde cualquier hilo y sin cambiarle el tamaño.
+
+    Antes se usaba restore() de pywebview: achicaba la ventana maximizada y no
+    la traía adelante. El PDF se abría DETRÁS del Explorador y parecía que LOW
+    no había hecho nada (Mauro, 30-dic-2026)."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    import ctypes
+    from ctypes import wintypes as W
+    u = ctypes.WinDLL("user32")
+    u.IsIconic.argtypes = u.SetForegroundWindow.argtypes = [W.HWND]
+    u.ShowWindowAsync.argtypes = [W.HWND, ctypes.c_int]
+    u.SetWindowPos.argtypes = [W.HWND, W.HWND] + [ctypes.c_int] * 4 + [W.UINT]
+    u.GetForegroundWindow.restype = W.HWND
+    if u.IsIconic(hwnd):
+        u.ShowWindowAsync(hwnd, 9)   # SW_RESTORE: si estaba maximizada, vuelve maximizada
+    u.SetForegroundWindow(hwnd)
+    if u.GetForegroundWindow() == hwnd:
+        return True
+    # Windows no le dio el foco: que al menos se VEA. Se sube y se suelta (no
+    # queda siempre encima). Asíncrono: no espera al hilo de la ventana.
+    banderas = 0x0001 | 0x0002 | 0x0010 | 0x4000   # NOSIZE|NOMOVE|NOACTIVATE|ASYNCWINDOWPOS
+    u.SetWindowPos(hwnd, W.HWND(-1), 0, 0, 0, 0, banderas)   # HWND_TOPMOST
+    u.SetWindowPos(hwnd, W.HWND(-2), 0, 0, 0, 0, banderas)   # HWND_NOTOPMOST
+    return False
+
+
 def pasar_a_la_abierta(rutas, puerto=PUERTO):
     """¿Había un LOW abierto que se quedó con los archivos? Si contesta otra
     cosa que LOW, o nadie, devuelve False y este LOW abre su propia ventana."""
     try:
         with socket.create_connection(("127.0.0.1", puerto), timeout=2) as c:
+            ceder_el_frente()
             c.sendall((json.dumps({"marca": _MARCA, "abrir": rutas}) + "\n").encode("utf-8"))
             c.settimeout(8)
             r = json.loads(c.makefile("r", encoding="utf-8").readline(4096) or "{}")
