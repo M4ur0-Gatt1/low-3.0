@@ -1724,8 +1724,8 @@ function dzToolsBarFit(rail, primarias, secundarias, more, drawer) {
     : rail.clientHeight;
   if (!alto) return;
   const util = alto - (grip ? grip.offsetHeight + 3 : 0) - paso - 10;   // grip + "⋯" + padding
-  const porColumna = Math.max(3, Math.floor(util / paso)), columnas = rail.classList.contains("dz-tools-float") ? 1 : Math.min(3, Math.max(1, Math.ceil(primarias.length / porColumna)));   // ANTES DE ESCONDER, PARTIR EN COLUMNAS: con la ventana baja —o la timeline abierta, que come la mitad del alto— quedaban SEIS herramientas a la vista. Photoshop, Moho y OpenToonz parten el riel; esconder es el ultimo recurso.
-  rail.classList.toggle("dz-cols-2", columnas === 2); rail.classList.toggle("dz-cols-3", columnas >= 3); const entran = Math.min(primarias.length, porColumna * columnas);
+  const porColumna = Math.max(3, Math.floor(util / (paso - 3 + (parseFloat(getComputedStyle(rail).rowGap) || 2)))), columnas = rail.classList.contains("dz-tools-float") ? 1 : Math.min(3, Math.max(1, Math.ceil(primarias.length / porColumna)));   // ANTES DE ESCONDER, PARTIR EN COLUMNAS: con la ventana baja —o la timeline abierta, que come la mitad del alto— quedaban SEIS herramientas a la vista. Photoshop, Moho y OpenToonz parten el riel; esconder es el ultimo recurso.
+  rail.classList.toggle("dz-cols-2", columnas === 2); rail.classList.toggle("dz-cols-3", columnas >= 3); const flota = rail.classList.contains("dz-tools-float"), entran = flota ? Math.min(primarias.length, porColumna) : porColumna * columnas;
   DZ_TOOLS_FITTING = true;
   // Lo que el usuario fijó va primero y no lo saca ningún cálculo; lo que
   // mandó al cajón no vuelve solo aunque sobre lugar.
@@ -1735,14 +1735,14 @@ function dzToolsBarFit(rail, primarias, secundarias, more, drawer) {
   const ocultas = new Set(estado.ocultas || []);
   const todas = [...primarias, ...secundarias];
   const ancladas = todas.filter((n) => fijadas.has(idDe(n)));
-  const candidatas = primarias.filter((n) => !fijadas.has(idDe(n)) && !ocultas.has(idDe(n)));
+  // el lugar que sobra se llena con las del cajón, en su orden: con 14 principales quedaba media barra vacía y el resto escondido (Mauro, dic-2026)
+  const esHerramienta = (n) => n.matches(".ibtn,[data-tool]") && !n.hidden && getComputedStyle(n).display !== "none", candidatas = (flota ? primarias : [...primarias, ...secundarias.filter(esHerramienta)]).filter((n) => !fijadas.has(idDe(n)) && !ocultas.has(idDe(n)));
   const cupo = Math.max(0, entran - ancladas.length);
   const enRiel = [...ancladas, ...candidatas.slice(0, cupo)];
   const alCajon = todas.filter((n) => !enRiel.includes(n));
   enRiel.forEach(node => rail.insertBefore(node, more));
   alCajon.forEach(node => drawer.appendChild(node));
-  more.hidden = !drawer.children.length;
-  DZ_TOOLS_FITTING = false;
+  more.hidden = !alCajon.some(esHerramienta); DZ_TOOLS_FITTING = false;
 }
 
 function dzStudioHierarchyInit() {
@@ -1992,7 +1992,7 @@ if (window.LOW && LOW.workspace && LOW.workspace.panels) {
 if (window.LOW?.ai?.commands) {
   const commands = LOW.ai.commands;
   commands.define("insert_frames", { required: ["at", "count"] }, async ({ count, blank = true }) => {
-    for (let i = 0; i < Math.max(1, Math.min(120, +count || 1)); i++) await dzFrameInsert(!!blank);
+    for (let i = 0; i < Math.max(1, Math.min(120, +count || 1)); i++) await dzFrameInsert(!!blank, true);
     return { frames: +count || 1 };
   });
   commands.define("duplicate_exposure", { required: ["level", "frame"] }, async () => dzFrameAdd());
@@ -4683,16 +4683,16 @@ async function dzThumbInto(chip, f, i) {
 }
 
 /* ══ insertar cuadro DESPUÉS del actual (⎀) — Shift: en blanco ══ */
-async function dzFrameInsert(blank) {
+async function dzFrameInsert(blank, suelto) {
   // Modelo nuevo: insertar una celda (vacía o copia del dibujo actual).
   if (DZ.doc) {
     const ly = DZ.doc.layer;
     if (!ly || ly.locked) return dzSetStatus("Capa bloqueada o sin capa activa");
     const f = DZ.doc.frame;
-    const actual = ly.cellAt(f);
-    DZ.doc.apply("insert", f + 1, 1); DZ.doc.goTo(f + 1);   // DESPUÉS del actual, como dicen el botón y el atajo: antes insertaba ANTES y te dejaba parado en la celda vacía
-    if (!blank && actual != null) DZ.doc.createBlankDrawing(true, actual);   // una COPIA de verdad: antes re-exponía el mismo dibujo y retocar uno cambiaba el otro
-    dzSetStatus(blank ? " Cuadro vacío en el " + (f + 1) + " · dibujá" : " Copia del cuadro " + f + " en el " + (f + 1) + " · retocala sin tocar el original");
+    // con el RITMO de la capa (a doses, el nuevo dura dos): ui/animation/ritmo.js
+    // `suelto` lo pide quien cuenta CUADROS y no dibujos (insert_frames de la IA)
+    if (!suelto) { const r = LOW.animation.ritmo.insertar(DZ.doc, !blank); if (r) dzSetStatus(LOW.animation.ritmo.aviso(r, f)); return; }
+    const actual = ly.cellAt(f); DZ.doc.apply("insert", f + 1, 1); DZ.doc.goTo(f + 1); if (!blank && actual != null) DZ.doc.createBlankDrawing(true, actual);
     return;
   }
   if (!DZ.anim) return;
