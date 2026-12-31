@@ -58,7 +58,12 @@ async function main() {
     const cajon = document.querySelector('#dzToolsDrawer');
     return { donde: "${donde}", visible: caja.width > 0 && caja.height > 0,
       alto: Math.round(caja.height), ancho: Math.round(caja.width), enRiel,
-      escondidas: cajon ? cajon.children.length : 0,
+      // cuántas filas enteras más entrarían, y qué quedó escondido pudiendo verse
+      libres: (() => { const b = riel.querySelector('.ibtn').getBoundingClientRect().height + 3, m = document.querySelector('#dzToolsMore');
+        const ult = [...riel.children].filter(n => n !== m && n.offsetParent).pop().getBoundingClientRect().bottom;
+        return Math.floor((caja.bottom - ult - (m.hidden ? 0 : m.getBoundingClientRect().height + 4) - 10) / b); })(),
+      cabe: [...riel.children].filter(n => n.offsetParent).every(n => n.getBoundingClientRect().bottom <= caja.bottom + 1),
+      escondidas: cajon ? [...cajon.children].filter(n => n.matches(".ibtn,[data-tool]") && !n.hidden && getComputedStyle(n).display !== "none").length : 0,
       espacio: LOW.workspace?.workspaces?.activeId }; })()`);
 
   const dibujo = await foto("Dibujo");
@@ -72,7 +77,9 @@ async function main() {
   const animacion = await foto("Animación");
 
   // LO QUE SE PERSIGUE: entrar a Animación no puede COSTAR herramientas.
-  const perdidas = dibujo.enRiel.filter(t => !animacion.enRiel.includes(t));
+  // (las PRINCIPALES: las que sólo llenaban el espacio libre pueden volver al cajón)
+  const principales = ["select", "direct", "nodes", "brush", "pencil", "eraser", "bucket", "dropper", "pen", "dzShapePicker", "dzAddText", "dzAddLine", "ruler", "hand"];
+  const perdidas = dibujo.enRiel.filter(t => principales.includes(t) && !animacion.enRiel.includes(t));
   if (perdidas.length)
     mal("entrar al espacio de Animación esconde herramientas que estaban a la vista: " +
       "el riel reparte por alto y la timeline le come la mitad", { perdidas, dibujo, animacion });
@@ -84,6 +91,23 @@ async function main() {
     mal("en Animación faltan herramientas básicas del riel: se fueron al cajón «⋯» y " +
       "para el dibujante «no se ven las herramientas»", { faltan, animacion });
 
+  // NI ESCONDER HABIENDO LUGAR (Mauro, dic-2026: «entran más herramientas que las
+  // que se muestran»): con dos columnas quedaba media barra vacía y el resto en «⋯».
+  const medidas = [dibujo, animacion];
+  for (const [ancho, alto] of [[1366, 768], [1536, 730], [1920, 1040]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width: ancho, height: alto, deviceScaleFactor: 1, mobile: false });
+    let m; for (let i = 0; i < 12; i++) { await w(400); m = await foto("Animación " + ancho + "x" + alto); if (m.cabe && !(m.escondidas && m.libres >= 1)) break; }
+    medidas.push(m);
+  }
+  for (const m of medidas) {
+    if (!m.cabe) mal("hay herramientas por debajo del borde de la barra", m);
+    if (m.escondidas && m.libres >= 1) mal("sobra lugar en la barra y hay herramientas escondidas en «⋯»", m);
+  }
+  // lo que el usuario mandó al cajón no vuelve aunque sobre lugar
+  const vuelve = await ev(`(async()=>{ dzToolsBarSave({ ...dzToolsBarState(), ocultas: ["hand"] }); DZ_TOOLS_FIT(); await new Promise(r => setTimeout(r, 400));
+    return !!document.querySelector('.dz-tools > [data-tool="hand"]'); })()`);
+  if (vuelve) mal("una herramienta mandada al cajón volvió sola a la barra", {});
+
   ws.close();
   try { await fetch(endpoint + "/json/close/" + target.id); } catch (_) { }
   const graves = errores.filter(e => !/ResizeObserver/.test(String(e)));
@@ -91,6 +115,7 @@ async function main() {
 
   console.log("E2E riel OK " + JSON.stringify({
     dibujo: dibujo.enRiel.length + " a la vista en " + dibujo.ancho + "px",
+    ventanas: medidas.map(m => m.donde + ": " + m.enRiel.length + " a la vista, " + m.escondidas + " en el cajón").join(" · "),
     animacion: animacion.enRiel.length + " a la vista en " + animacion.ancho + "px · alto " + animacion.alto
   }));
 }

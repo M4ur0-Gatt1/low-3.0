@@ -57,18 +57,20 @@
   /** Frames de los N dibujos distintos anteriores/posteriores a `frame`.
    *  Devuelve los frames DONDE EMPIEZA cada exposición, para que el dibujo que
    *  se muestre sea el de la exposición completa y no una repetición. */
-  function neighbours(layer, frame, count, dir) {
+  function neighbours(layer, frame, count, dir, vacio) {
     const out = [];
     if (!layer || count <= 0) return out;
     let f = frame;
     let actual = layer.cellAt(layer.holdStart(frame));
-    for (let i = 0; i < count; i++) {
+    while (out.length < count) {
       const sig = animation.exposures.nextDrawingFrame(layer, f, dir);
       if (sig == null) break;
       const inicio = layer.holdStart(sig);
       const num = layer.cellAt(inicio);
-      if (num == null || num === actual) { f = sig; continue; }
-      out.push({ frame: inicio, drawingNumber: num, distancia: i + 1 });
+      // un dibujo todavía vacío no ocupa lugar: si no, dejar preparados los
+      // huecos a doses tapaba al último dibujo de verdad
+      if (num == null || num === actual || (vacio && vacio(num))) { f = sig; continue; }
+      out.push({ frame: inicio, drawingNumber: num, distancia: out.length + 1 });
       actual = num;
       f = sig;
     }
@@ -96,6 +98,7 @@
       const level = layer && scene.level(layer.levelId);
       if (!layer || !level) return [];
 
+      const vacio = (n) => { const d = level.byNumber(n); return !d || d.isEmpty(); };
       const salida = [];
       const agregar = (info, color, tipo) => {
         const d = level.byNumber(info.drawingNumber);
@@ -107,8 +110,8 @@
         salida.push({ drawing: d, frame: info.frame, color, opacity: Math.max(0.01, op), tipo });
       };
 
-      neighbours(layer, frame, visibleCount(c, "before"), -1).forEach((i) => agregar(i, c.colorBefore, "before"));
-      neighbours(layer, frame, visibleCount(c, "after"), +1).forEach((i) => agregar(i, c.colorAfter, "after"));
+      neighbours(layer, frame, visibleCount(c, "before"), -1, vacio).forEach((i) => agregar(i, c.colorBefore, "before"));
+      neighbours(layer, frame, visibleCount(c, "after"), +1, vacio).forEach((i) => agregar(i, c.colorAfter, "after"));
 
       // FIJOS: se muestran siempre, sin importar dónde estés parado. Se pintan
       // con el color según queden antes o después del frame actual.

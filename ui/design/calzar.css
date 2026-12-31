@@ -1,0 +1,20 @@
+/* ══ CALZAR LOS DIBUJOS VECINOS (animation/calzar.js) ═══════════════════════ */
+.dz-calzar {
+  position: fixed; z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 6px 8px 6px 12px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.12));
+  background: var(--panel, #17181c); color: var(--fg, #e6e9f0); font: 500 12px Figtree, sans-serif;
+  box-shadow: 0 6px 20px rgba(0,0,0,.35); white-space: nowrap;
+}
+.dz-calzar[hidden] { display: none; }
+.dz-calzar button {
+  height: 26px; padding: 0 9px; border-radius: 5px; border: 1px solid var(--line, rgba(255,255,255,.12));
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.dz-calzar button:hover { border-color: var(--accent, #F0450E); }
+.dz-calzar button:focus-visible { outline: 2px solid var(--accent, #F0450E); outline-offset: 1px; }
+.dz-calzar .calzar-lados { display: flex; gap: 4px; }
+.dz-calzar button.on, .dz-calzar .calzar-listo { background: var(--accent, #F0450E); border-color: transparent; color: #fff; }
+.dz-calzar label { display: flex; align-items: center; gap: 6px; }
+.dz-calzar input[type=range] { width: 96px; }
+.dz-calzar output { min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+#dzCanvas.calzando, #dzCanvas.calzando * { cursor: move !important; }

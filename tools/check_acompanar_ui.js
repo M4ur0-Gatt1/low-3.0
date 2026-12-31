@@ -35,7 +35,8 @@ async function main() {
   const P = (x, y) => ev(`(()=>{ const q = dzToScreen(${x}, ${y}), r = document.querySelector("#dzCanvas").getBoundingClientRect(); return [q.x + r.left, q.y + r.top]; })()`);
   const clicXY = async ([x, y], mods = 0) => { await mouse("mouseMoved", x, y, { modifiers: mods }); await mouse("mousePressed", x, y, { buttons: 1, clickCount: 1, modifiers: mods }); await wait(30); await mouse("mouseReleased", x, y, { buttons: 0, clickCount: 1, modifiers: mods }); await wait(350); };
   const clicEl = async (expr, nombre) => {
-    const c = await ev(`(()=>{ const e = (${expr}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    const c = await ev(`(()=>{ const e = (${expr}); if (!e) return null; e.scrollIntoView({ block: "nearest" });   // en 768 de alto el menú se desplaza
+      const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
     assert.ok(c, "no se ve: " + nombre); await clicXY(c);
   };
   const menuAnimacion = async (act) => {

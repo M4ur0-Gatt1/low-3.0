@@ -129,24 +129,24 @@ async function main() {
     assert.ok(s.panel && !s.menu, "el botón lateral mandado como clic del mouse (lápiz flotando) no abrió el panel: " + JSON.stringify(s));
     await ev(`LOW.drawing.pincelRapido.cerrar()`);
 
-    // ── 7b. LAS FORMAS REALES DEL BOTÓN LATERAL (v3.36.1: con la lapicera de
-    //    Mauro «no hace nada»). Con el Pincel y lejos de lo dibujado:
+    // ── 7b. LA PUNTA APOYADA SÓLO DIBUJA (pedido de Mauro, dic-2026: «la presión
+    //    al dibujar debe ser para dibujar, no para otras tareas»). Desde la 3.36.1
+    //    los tres primeros casos abrían el panel y borraban lo dibujado.
     await ev('(()=>{ dzSetTool("brush"); LOW.drawing.pincelRapido.cerrar(); return true; })()'); await wait(800);
     const hay = () => ev(`document.querySelectorAll("#dzCanvas > svg [data-low-brush-points]").length`);
     const n0 = await hay();
-    //  b1. BOTÓN + TOCAR: un toque corto y, al levantar, el clic derecho de Windows
+    //  b1. un toque corto y, al levantar, el clic derecho de Windows: queda el punto
     const T = [c[0] + 240, c[1] + 40];
     await pen("mouseMoved", T[0], T[1], 0); await wait(40);
-    await pen("mousePressed", T[0], T[1], .5, { buttons: 1, clickCount: 1 }); await wait(60);
+    await pen("mousePressed", T[0], T[1], .5, { buttons: 1, clickCount: 1 }); await wait(60); await pen("mouseMoved", T[0] + 1, T[1], .5, { buttons: 1 });
     await pen("mouseReleased", T[0], T[1], 0, { buttons: 0, clickCount: 1 }); await wait(30);
     await ev(`(()=>{ const el = document.elementFromPoint(${T[0]}, ${T[1]}); el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: ${T[0]}, clientY: ${T[1]}, button: 2 })); return true; })()`); await wait(250);
     s = await estado();
-    assert.ok(s.panel && !s.menu, "BOTÓN + TOCAR (un toque y el clic derecho al levantar) no abrió el panel: " + JSON.stringify(s));
-    assert.strictEqual(await hay(), n0, "el toque del botón lateral dejó un trazo");
+    assert.ok(!s.panel && !s.menu, "un toque de la punta y el clic derecho de Windows abrieron opciones: " + JSON.stringify(s));
+    assert.strictEqual(await hay(), n0 + 1, "el punto dibujado con un toque se perdió");
     await ev(`LOW.drawing.pincelRapido.cerrar()`); await wait(800);
-    //  b1'. LO QUE MANDA LA LAPICERA DE MAURO (medido en la app real): todo es
-    //  button 0; el botón sólo se nota en el clic derecho «de lapicera» que
-    //  Windows manda al levantar tras ~700 ms con la punta QUIETA
+    //  b1'. la punta QUIETA y apretada ~700 ms, con el clic derecho «de lapicera»
+    //  que Windows manda al levantar (medido con la Huion de Mauro)
     const Q = [c[0] + 200, c[1] + 140];
     await pen("mouseMoved", Q[0], Q[1], 0); await wait(40);
     await pen("mousePressed", Q[0], Q[1], .3, { buttons: 1, clickCount: 1 });
@@ -154,18 +154,19 @@ async function main() {
     await pen("mouseReleased", Q[0] + 1, Q[1], 0, { buttons: 0, clickCount: 1 }); await wait(5);
     await ev(`(()=>{ const el = document.elementFromPoint(${Q[0]}, ${Q[1]}); el.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, clientX: ${Q[0]}, clientY: ${Q[1]}, pointerType: "pen", button: -1 })); return true; })()`); await wait(300);
     s = await estado();
-    assert.ok(s.panel && !s.menu, "la lapicera de Mauro (punta quieta ~700 ms y el clic derecho al levantar) no abrió el panel: " + JSON.stringify(s));
-    assert.strictEqual(await hay(), n0, "el toque quieto del botón dejó un punto en la hoja");
+    assert.ok(!s.panel && !s.menu, "apretar la punta quieta (~700 ms y el clic derecho al levantar) abrió opciones: " + JSON.stringify(s));
+    assert.strictEqual(await hay(), n0 + 2, "lo dibujado apretando la punta quieta se perdió");
     await ev(`LOW.drawing.pincelRapido.cerrar()`); await wait(800);
-    //  b2. BOTÓN APRETADO CON LA PUNTA APOYADA: button 0 con el bit del botón lateral (buttons 3)
+    //  b2. el botón lateral rozado con la punta apoyada (button 0, buttons 3), y Shift+B a mitad del trazo
     const U = [c[0] + 260, c[1] - 60];
     await pen("mouseMoved", U[0], U[1], 0); await wait(40);
-    await pen("mousePressed", U[0], U[1], .5, { buttons: 3, clickCount: 1 }); await wait(60);
+    await pen("mousePressed", U[0], U[1], .5, { buttons: 1, clickCount: 1 }); await wait(60);
     await pen("mouseMoved", U[0] + 20, U[1], .5, { buttons: 3 }); await wait(30);
+    assert.strictEqual(await ev("LOW.drawing.pincelRapido.abrirAqui()"), false, "Shift+B abrió el panel con la punta apoyada");
     await pen("mouseReleased", U[0] + 20, U[1], 0, { buttons: 0, clickCount: 1 }); await wait(250);
     s = await estado();
-    assert.ok(s.panel && !s.menu, "el botón lateral apretado con la punta apoyada (buttons 3) no abrió el panel: " + JSON.stringify(s));
-    assert.strictEqual(await hay(), n0, "el botón lateral con la punta apoyada dibujó");
+    assert.ok(!s.panel && !s.menu, "rozar el botón lateral con la punta apoyada abrió opciones: " + JSON.stringify(s));
+    assert.strictEqual(await hay(), n0 + 3, "rozar el botón lateral con la punta apoyada cortó el trazo");
     await ev(`LOW.drawing.pincelRapido.cerrar()`); await wait(800);
     //  b3. BOTÓN CON LA PUNTA EN EL AIRE: un movimiento del lápiz con el bit 2
     const V = [c[0] - 260, c[1] - 60];

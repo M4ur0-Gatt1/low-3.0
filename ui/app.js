@@ -270,7 +270,7 @@ function showCtxMenu(e, items) {
     item.onclick = () => { closeCtxMenu(); if (!entry.disabled) entry.action?.(); };
     ctxMenu.appendChild(item);
   }
-  document.body.appendChild(ctxMenu);
+  document.body.appendChild(ctxMenu); ctxMenu.abierto = performance.now();
   const box = ctxMenu.getBoundingClientRect(), gap = 8;
   ctxMenu.style.left = Math.max(gap, Math.min(e.clientX, innerWidth - box.width - gap)) + "px";
   ctxMenu.style.top = Math.max(gap, Math.min(e.clientY, innerHeight - box.height - gap)) + "px";
@@ -288,7 +288,7 @@ document.addEventListener("contextmenu", (e) => {
     action:() => navigator.clipboard.writeText(text).catch(() => {}) }]);
 });
 document.addEventListener("click", closeCtxMenu);
-document.addEventListener("scroll", closeCtxMenu, true);
+document.addEventListener("scroll", () => { if (ctxMenu && performance.now() - ctxMenu.abierto > 200) closeCtxMenu(); }, true);   // el aviso de un scroll ANTERIOR al clic llega tarde y cerraba el menú recién abierto
 window.addEventListener("blur", closeCtxMenu);
 
 window.addEventListener("pywebviewready", () =>
@@ -1270,7 +1270,7 @@ $("#dzDiscBtn").onclick = () => dzDiscToggle();
       if (!DZ.keyrev) dzKeysLoad();
       const k = typeof dzAtajoDe === "function" ? dzAtajoDe(e) : (e.key.length === 1 ? e.key.toLowerCase() : null), act = k && DZ.keyrev[k];
       // con la pluma abierta, Enter cierra el trazado: eso manda
-      if (act && !(k === "enter" && PEN)) { e.preventDefault(); dzRunAction(act); if (DZ_KEY_LABELS[act]) dzSetStatus(DZ_KEY_LABELS[act] + " · lo pidio la tecla «" + (typeof dzAtajoEtiqueta === "function" ? dzAtajoEtiqueta(k) : k.toUpperCase()) + "» (cambiala en Preferencias → atajos)"); }   /* DE DONDE VINO: «se activa sola una herramienta pincel sin que nadie la elija». Una tecla suelta cambia de herramienta, y las ExpressKeys de una tableta mandan teclas: si vino del teclado, que lo diga. */
+      if (act && !(k === "enter" && PEN)) { e.preventDefault(); DZ.aviso = ""; dzRunAction(act); const tecla = "«" + (typeof dzAtajoEtiqueta === "function" ? dzAtajoEtiqueta(k) : k.toUpperCase()) + "»"; if (DZ_KEY_LABELS[act]) dzSetStatus(DZ.aviso ? DZ.aviso + " · tecla " + tecla : DZ_KEY_LABELS[act] + " · lo pidió la tecla " + tecla + " (cambiala en Preferencias → atajos)"); }   /* DE DONDE VINO: «se activa sola una herramienta pincel sin que nadie la elija». Una tecla suelta cambia de herramienta, y las ExpressKeys de una tableta mandan teclas: si vino del teclado, que lo diga. */
     }
     if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); dzUndo(); }
     if (e.ctrlKey && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); dzRedo(); }
@@ -1724,8 +1724,8 @@ function dzToolsBarFit(rail, primarias, secundarias, more, drawer) {
     : rail.clientHeight;
   if (!alto) return;
   const util = alto - (grip ? grip.offsetHeight + 3 : 0) - paso - 10;   // grip + "⋯" + padding
-  const porColumna = Math.max(3, Math.floor(util / paso)), columnas = rail.classList.contains("dz-tools-float") ? 1 : Math.min(3, Math.max(1, Math.ceil(primarias.length / porColumna)));   // ANTES DE ESCONDER, PARTIR EN COLUMNAS: con la ventana baja —o la timeline abierta, que come la mitad del alto— quedaban SEIS herramientas a la vista. Photoshop, Moho y OpenToonz parten el riel; esconder es el ultimo recurso.
-  rail.classList.toggle("dz-cols-2", columnas === 2); rail.classList.toggle("dz-cols-3", columnas >= 3); const entran = Math.min(primarias.length, porColumna * columnas);
+  const porColumna = Math.max(3, Math.floor(util / (paso - 3 + (parseFloat(getComputedStyle(rail).rowGap) || 2)))), columnas = rail.classList.contains("dz-tools-float") ? 1 : Math.min(3, Math.max(1, Math.ceil(primarias.length / porColumna)));   // ANTES DE ESCONDER, PARTIR EN COLUMNAS: con la ventana baja —o la timeline abierta, que come la mitad del alto— quedaban SEIS herramientas a la vista. Photoshop, Moho y OpenToonz parten el riel; esconder es el ultimo recurso.
+  rail.classList.toggle("dz-cols-2", columnas === 2); rail.classList.toggle("dz-cols-3", columnas >= 3); const flota = rail.classList.contains("dz-tools-float"), entran = flota ? Math.min(primarias.length, porColumna) : porColumna * columnas;
   DZ_TOOLS_FITTING = true;
   // Lo que el usuario fijó va primero y no lo saca ningún cálculo; lo que
   // mandó al cajón no vuelve solo aunque sobre lugar.
@@ -1735,14 +1735,14 @@ function dzToolsBarFit(rail, primarias, secundarias, more, drawer) {
   const ocultas = new Set(estado.ocultas || []);
   const todas = [...primarias, ...secundarias];
   const ancladas = todas.filter((n) => fijadas.has(idDe(n)));
-  const candidatas = primarias.filter((n) => !fijadas.has(idDe(n)) && !ocultas.has(idDe(n)));
+  // el lugar que sobra se llena con las del cajón, en su orden: con 14 principales quedaba media barra vacía y el resto escondido (Mauro, dic-2026)
+  const esHerramienta = (n) => n.matches(".ibtn,[data-tool]") && !n.hidden && getComputedStyle(n).display !== "none", candidatas = (flota ? primarias : [...primarias, ...secundarias.filter(esHerramienta)]).filter((n) => !fijadas.has(idDe(n)) && !ocultas.has(idDe(n)));
   const cupo = Math.max(0, entran - ancladas.length);
   const enRiel = [...ancladas, ...candidatas.slice(0, cupo)];
   const alCajon = todas.filter((n) => !enRiel.includes(n));
   enRiel.forEach(node => rail.insertBefore(node, more));
   alCajon.forEach(node => drawer.appendChild(node));
-  more.hidden = !drawer.children.length;
-  DZ_TOOLS_FITTING = false;
+  more.hidden = !alCajon.some(esHerramienta); DZ_TOOLS_FITTING = false;
 }
 
 function dzStudioHierarchyInit() {
@@ -1992,7 +1992,7 @@ if (window.LOW && LOW.workspace && LOW.workspace.panels) {
 if (window.LOW?.ai?.commands) {
   const commands = LOW.ai.commands;
   commands.define("insert_frames", { required: ["at", "count"] }, async ({ count, blank = true }) => {
-    for (let i = 0; i < Math.max(1, Math.min(120, +count || 1)); i++) await dzFrameInsert(!!blank);
+    for (let i = 0; i < Math.max(1, Math.min(120, +count || 1)); i++) await dzFrameInsert(!!blank, true);
     return { frames: +count || 1 };
   });
   commands.define("duplicate_exposure", { required: ["level", "frame"] }, async () => dzFrameAdd());
@@ -4628,7 +4628,7 @@ function dzTlFramesRender() {
     box.appendChild(c);
     if (num != null) dzTlThumbFromDoc(c, i);
   }
-  $("#tlInfo").textContent = total + " cuadro(s)";
+  $("#tlInfo").textContent = LOW.animation.contadoresDeCuadro.texto(sc.lastFrame() || 1);   // no `total`: suma seis casilleros vacíos
   dzTimelineBadges();
   dzSbFrame();
   dzXsRender();
@@ -4683,16 +4683,16 @@ async function dzThumbInto(chip, f, i) {
 }
 
 /* ══ insertar cuadro DESPUÉS del actual (⎀) — Shift: en blanco ══ */
-async function dzFrameInsert(blank) {
+async function dzFrameInsert(blank, suelto) {
   // Modelo nuevo: insertar una celda (vacía o copia del dibujo actual).
   if (DZ.doc) {
     const ly = DZ.doc.layer;
     if (!ly || ly.locked) return dzSetStatus("Capa bloqueada o sin capa activa");
     const f = DZ.doc.frame;
-    const actual = ly.cellAt(f);
-    DZ.doc.apply("insert", f + 1, 1); DZ.doc.goTo(f + 1);   // DESPUÉS del actual, como dicen el botón y el atajo: antes insertaba ANTES y te dejaba parado en la celda vacía
-    if (!blank && actual != null) DZ.doc.createBlankDrawing(true, actual);   // una COPIA de verdad: antes re-exponía el mismo dibujo y retocar uno cambiaba el otro
-    dzSetStatus(blank ? " Cuadro vacío en el " + (f + 1) + " · dibujá" : " Copia del cuadro " + f + " en el " + (f + 1) + " · retocala sin tocar el original");
+    // con el RITMO de la capa (a doses, el nuevo dura dos): ui/animation/ritmo.js
+    // `suelto` lo pide quien cuenta CUADROS y no dibujos (insert_frames de la IA)
+    if (!suelto) { const r = LOW.animation.ritmo.insertar(DZ.doc, !blank); if (r) dzSetStatus(LOW.animation.ritmo.aviso(r, f)); return; }
+    const actual = ly.cellAt(f); DZ.doc.apply("insert", f + 1, 1); DZ.doc.goTo(f + 1); if (!blank && actual != null) DZ.doc.createBlankDrawing(true, actual);
     return;
   }
   if (!DZ.anim) return;
@@ -7531,7 +7531,7 @@ function dzSerialize(svg) {
 function dzSetStatus(txt) {
   const el = $("#dzStatus");
   const sb = $("#sbHint");
-  if (sb) sb.textContent = txt || "";
+  if (sb) sb.textContent = txt || ""; DZ.aviso = txt || "";   // lo último que se dijo: el atajo no lo pisa con su cartel genérico
   if (!txt) { el.hidden = true; el.textContent = ""; return; }
   el.hidden = false; el.textContent = txt;
 }
