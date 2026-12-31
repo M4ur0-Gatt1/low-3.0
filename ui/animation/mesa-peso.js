@@ -150,7 +150,7 @@
         <button type="button" data-a="proponer" title="Pone el punto en el centro de cada dibujo. En una pelota, también dónde toca">Proponer</button></div>
       <button type="button" class="mp-marcar" data-a="marcar" title="Clic en la hoja: marca el punto y pasa al dibujo siguiente. Con Shift, además marca que toca el piso"></button>
       <div class="mp-tira" role="group" aria-label="Dibujos: arriba el punto, abajo el piso"></div>
-      <p class="mp-ayuda">Arrastrá sobre la fila de abajo para marcar dónde toca el piso.</p>
+      <p class="mp-ayuda">Arrastrá sobre la fila de abajo para marcar dónde toca el piso. Ctrl+Z deshace la marca; el botón Deshacer, el dibujo.</p>
       <div class="mp-fila"><label><input type="checkbox" data-c="arranca"> Arranca en el aire</label><label><input type="checkbox" data-c="termina"> Termina en el aire</label></div>
       <div class="mp-lista" aria-live="polite"></div>`;
     panel.addEventListener("click", alClic);

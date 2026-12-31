@@ -1804,7 +1804,7 @@ LOW_I18N.registrar("pt", "Português", {
  "Termina en el aire": "Termina no ar",
  "Marcar el punto": "Marcar o ponto",
  "Clic en la hoja: corregir el punto": "Clique na folha: corrigir o ponto",
- "Arrastrá sobre la fila de abajo para marcar dónde toca el piso.": "Arraste na linha de baixo para marcar onde toca o chão.",
+ "Arrastrá sobre la fila de abajo para marcar dónde toca el piso. Ctrl+Z deshace la marca; el botón Deshacer, el dibujo.": "Arraste na linha de baixo para marcar onde toca o chão. Ctrl+Z desfaz a marca; o botão Desfazer, o desenho.",
  "Marcá el mismo punto en cada dibujo y dónde toca el piso.": "Marque o mesmo ponto em cada desenho e onde toca o chão.",
  "No vi nada raro en la caída.": "Não vi nada estranho na queda.",
  "Volver a mostrar los descartados": "Mostrar de novo os descartados",

@@ -1827,7 +1827,7 @@ LOW_I18N.registrar("en", "English", {
  "Termina en el aire": "Ends in the air",
  "Marcar el punto": "Mark the point",
  "Clic en la hoja: corregir el punto": "Click the sheet: fix the point",
- "Arrastrá sobre la fila de abajo para marcar dónde toca el piso.": "Drag along the lower row to mark where it touches the ground.",
+ "Arrastrá sobre la fila de abajo para marcar dónde toca el piso. Ctrl+Z deshace la marca; el botón Deshacer, el dibujo.": "Drag along the lower row to mark where it touches the ground. Ctrl+Z undoes the mark; the Undo button, the drawing.",
  "Marcá el mismo punto en cada dibujo y dónde toca el piso.": "Mark the same point on each drawing and where it touches the ground.",
  "No vi nada raro en la caída.": "Nothing odd in the fall.",
  "Volver a mostrar los descartados": "Show dismissed ones again",
