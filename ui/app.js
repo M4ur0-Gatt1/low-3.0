@@ -270,7 +270,7 @@ function showCtxMenu(e, items) {
     item.onclick = () => { closeCtxMenu(); if (!entry.disabled) entry.action?.(); };
     ctxMenu.appendChild(item);
   }
-  document.body.appendChild(ctxMenu);
+  document.body.appendChild(ctxMenu); ctxMenu.abierto = performance.now();
   const box = ctxMenu.getBoundingClientRect(), gap = 8;
   ctxMenu.style.left = Math.max(gap, Math.min(e.clientX, innerWidth - box.width - gap)) + "px";
   ctxMenu.style.top = Math.max(gap, Math.min(e.clientY, innerHeight - box.height - gap)) + "px";
@@ -288,7 +288,7 @@ document.addEventListener("contextmenu", (e) => {
     action:() => navigator.clipboard.writeText(text).catch(() => {}) }]);
 });
 document.addEventListener("click", closeCtxMenu);
-document.addEventListener("scroll", closeCtxMenu, true);
+document.addEventListener("scroll", () => { if (ctxMenu && performance.now() - ctxMenu.abierto > 200) closeCtxMenu(); }, true);   // el aviso de un scroll ANTERIOR al clic llega tarde y cerraba el menú recién abierto
 window.addEventListener("blur", closeCtxMenu);
 
 window.addEventListener("pywebviewready", () =>
