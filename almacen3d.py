@@ -142,7 +142,7 @@ class AlmacenRescate:
 
     def _ruta(self, clave):
         clave = str(clave)
-        if not clave.startswith(PREFIJOS_RESCATE) or len(clave) > 600:
+        if not clave.startswith(PREFIJOS_RESCATE) or len(clave) > 8000:   # la clave trae la ruta con cada acento en 6 letras; el archivo se llama por su hash
             raise ValueError("clave de rescate desconocida")
         import hashlib
         return self.carpeta / (hashlib.sha1(clave.encode("utf-8")).hexdigest() + ".json")

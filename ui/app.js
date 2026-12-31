@@ -6981,22 +6981,22 @@ async function dzSceneSave(comoNuevo) {
   // sigue siendo "lowscene": eso no es la extension, es el contenido, y lo lee
   // tambien el punto de recuperacion.
   const nombre = (DZ.doc.scene.name || "escena").replace(/[^\w\-.]+/g, "_") + ".low";
-  const tabBefore = dzDocumentTabCurrent();
-  const recoveryBefore = dzSceneRecoveryIdentity(DZ.doc, tabBefore);
+  const doc = DZ.doc, tab = dzDocumentTabCurrent();   // el resultado es de ESTE documento: mientras el disco contesta se puede cambiar de solapa
+  const recoveryBefore = dzSceneRecoveryIdentity(doc, tab);
   try {
     const r = await api.save_file(comoNuevo ? "" : (DZ.doc.path || ""), json, nombre);
     if (dzSaveOk(r)) {
-      DZ.doc.path = r.path;
-      DZ.doc.dirty = false; DZ.dirty = false;
-      const tab = dzDocumentTabCurrent();
+      doc.path = r.path;
+      doc.dirty = false;
+      if (DZ.doc === doc) DZ.dirty = false;
       if (tab) { tab.path = r.path; tab.name = dzDocumentTabName(r.path, r.name || tab.name); tab.dirty = false; dzDocumentTabsRender(); }
       window.LOW?.workspace?.sceneRecovery?.clear?.(recoveryBefore);
-      dzSceneRecoveryClear(DZ.doc, tab);
+      dzSceneRecoveryClear(doc, tab);
       dzSetStatus(" Escena guardada: " + (r.name || r.path));
       return true;
     }
     if (r && r.error) {
-      DZ.doc.dirty = true;
+      doc.dirty = true;
       sysMsg(" Guardado incompleto: " + r.error +
         ". La versión guardada anterior sigue intacta. Podés reintentar o usar Guardar como.");
     }
@@ -7010,7 +7010,7 @@ async function dzSceneSave(comoNuevo) {
  *  en cuanto uno de los dos cambia. */
 async function dzSceneOpen(ruta, leido) {   // leido: lo ya leído (el rescate de la pantalla inicial). Lo del disco pasa por dzEscenaConRescate: si quedaron cambios sin guardar, pregunta (workspace/rescate-escena.js)
   try {
-    const crudo = leido || (ruta && /\.pdf$/i.test(ruta) ? { path: ruta, pdf: true } : ruta ? await api.open_file(ruta) : await api.open_dialog("documento")); if (LOW.pdf?.abrirSiEsPdf?.(crudo)) return true; const r = leido || await (window.dzEscenaConRescate || (x => x))(crudo);   // un PDF no es un .low: lo abre el editor PDF (pdf-editor.js)
+    const crudo = leido || (ruta && /\.pdf$/i.test(ruta) ? { path: ruta, pdf: true } : LOW.imagen?.es(ruta) ? { path: ruta, imagen: true } : ruta ? await api.open_file(ruta) : await api.open_dialog("documento")); const ajeno = LOW.pdf?.abrirSiEsPdf?.(crudo); if (ajeno) return ajeno; const r = leido || await (window.dzEscenaConRescate || (x => x))(crudo);   // un PDF no es un .low: lo abre el editor PDF (pdf-editor.js)
     if (!r || r.error) { if (r && r.error) dzNotice("No pude abrir el documento: " + r.error); return false; }   // en el ESTUDIO: sysMsg escribe en el chat de IA, que desde el 2D no se ve
     if (!r.content) return false;
     const doc = LOW.animation.LowDoc.fromJSON(r.content); if (!$("#dzWorkspaces")?.children.length) dzWsInit();   // las pestañas de espacios las montaba openDesign, y esto no pasa por ahi
