@@ -11,7 +11,12 @@
    MEJOR CALLAR QUE MOLESTAR. Una mano nunca pone el punto exacto. Se supone que
    le erra hasta `temblor` píxeles (3 si no se dice), se calcula cuánto puede
    ensuciar eso cada medida y sólo se avisa si lo raro lo supera con holgura.
-   Con pocos dibujos en el aire no se puede saber: se dice que no se sabe.
+   Callar no es aprobar: si con esos dibujos tampoco se habría notado un
+   movimiento mal hecho, se dice que no alcanza para saberlo.
+
+   EL AIRE VA ENTRE DOS CONTACTOS. Lo de antes del primero puede ser la agachada
+   y lo de después del último la recuperación: no se miran, salvo que se diga que
+   arranca o que termina en el aire.
 
    SIN ESCALA. Que la caída acelere no depende de cuántos píxeles son un metro.
    La escala sale como dato, nunca como error.
@@ -48,7 +53,7 @@
   /** Valor y error de una combinación lineal de los coeficientes. */
   const combinar = (a, w, sd) => ({ v: w.reduce((s, k, i) => s + k * a.c[i], 0),
     e: sd * Math.sqrt(Math.max(0, w.reduce((s, k, i) => s + k * w.reduce((q, m, j) => q + m * a.cov[i][j], 0), 0))) });
-  const CUADRATICA = [() => 1, (t) => t, (t) => t * t], CUBICA = [...CUADRATICA, (t) => t ** 3];
+  const CUADRATICA = [() => 1, (t) => t, (t) => t * t], CUBICA = [...CUADRATICA, (t) => t ** 3], CUARTA = [...CUBICA, (t) => t ** 4];
 
   /** ¿La segunda explicación es claramente mejor, más allá del pulso? */
   const mejora = (simple, otra, sd) => simple.resto - otra.resto > (HOLGURA + 1) ** 2 * sd * sd;
@@ -92,6 +97,47 @@
     const l = Math.log(s.v / b.v), e = Math.hypot(s.e / s.v, b.e / b.v);
     return Math.abs(l) > Math.log(2) + HOLGURA * e ? { veces: Math.exp(Math.abs(l)), subida: l > 0 } : null;
   }
+  /** Sube y baja, pero el tirón hacia abajo no es parejo: arriba casi no hay
+   *  («flota») o está todo arriba y los costados van derecho («parejo»). */
+  function forma(ps, fps, sd) {
+    if (ps.length < 7) return null;
+    const ts = conTiempo(ps, fps), ys = ps.map((p) => p.y), q = ajustar(ts, ys, CUADRATICA), c = ajustar(ts, ys, CUARTA);
+    if (!q || !c || !(q.c[2] > 0) || !mejora(q, c, sd)) return null;
+    const tira = (t) => combinar(c, [0, 0, 2, 6 * t, 12 * t * t], 0).v / (2 * q.c[2]), fin = ts[ts.length - 1];
+    const arriba = Math.max(-fin * .6, Math.min(fin * .6, -q.c[1] / (2 * q.c[2])));
+    if (tira(arriba) < .5) return "flota";
+    return tira(-fin) < .3 && tira(fin) < .3 ? "parejo" : null;
+  }
+  /** Baja, se da vuelta de golpe y sube: en el aire eso no pasa, tocó algo. */
+  function toque(ps, temblor) {
+    let mejor = null;
+    for (let i = 2; i < ps.length - 2; i++) {
+      const y = ps[i].y; if (y < ps[i - 1].y || y < ps[i + 1].y) continue;
+      if (ps[i - 1].y - ps[i - 2].y <= temblor || ps[i + 1].y - ps[i + 2].y <= temblor) continue;   // un dibujo corrido vuelve al camino; un bote sigue subiendo
+      const cae = y - ps[i - 2].y, sube = y - ps[i + 2].y;
+      if (Math.min(cae, sube) > 6 * temblor && (!mejor || cae + sube > mejor.fuerza)) mejor = { cuadro: ps[i].cuadro, fuerza: cae + sube };
+    }
+    return mejor;
+  }
+  /** Qué tiene de raro un tramo de aire, o null. */
+  function rareza(t, fps, sd, temblor, despues) {
+    const alto = t.reduce((m, p, i) => (p.y < t[m].y ? i : m), 0), baja = t.slice(alto), sube = t.slice(0, alto + 1), entero = { desde: t[0].cuadro, hasta: t[t.length - 1].cuadro };
+    if (despues && baja.length >= MINIMO && frena(baja, fps, sd)) return { tipo: "frena", desde: baja[0].cuadro, hasta: entero.hasta };
+    for (const parte of [sube, baja]) if (parte.length >= MINIMO && parejo(parte, fps, sd, temblor)) return { tipo: "parejo", desde: parte[0].cuadro, hasta: parte[parte.length - 1].cuadro };
+    if (alto < 2 || alto > t.length - 3) return null;
+    const m = mitades(t, fps, sd); if (m) return { tipo: "mitades", ...entero, ...m };
+    const f = forma(t, fps, sd); return f && { tipo: f, ...entero };
+  }
+  /** Con estos mismos cuadros y esta altura, ¿se habría notado uno mal hecho?
+   *  Se prueban los errores de verdad: ir parejo y, si sube y baja, quedarse
+   *  arriba un cuarto del tiempo. Con el pulso un poco peor, para no prometer. */
+  function alcanza(t, fps, sd, temblor, despues) {
+    const ys = t.map((p) => p.y), min = Math.min(...ys), alto = ys.indexOf(min), a = t[0].cuadro, b = t[t.length - 1].cuadro, sale = ys[0] - min, llega = ys[ys.length - 1] - min;
+    const va = (y) => !!rareza(t.map((p) => ({ cuadro: p.cuadro, x: p.x, y: y((p.cuadro - a) / (b - a)) })), fps, sd * 1.4, temblor, despues);
+    if (alto < 2 || alto > t.length - 3) return va((u) => ys[0] + (ys[ys.length - 1] - ys[0]) * u);
+    const h = Math.max(sale, llega);
+    return va((u) => h * Math.abs(2 * u - 1)) && va((u) => h * (Math.max(0, Math.abs(2 * u - 1) - .25) / .75) ** 2);
+  }
   /** Un dibujo solo fuera del camino que marcan los demás. */
   function salto(ps, fps, sd) {
     if (ps.length < 7) return null;
@@ -113,6 +159,8 @@
   const TEXTOS = {
     parejo: "Va siempre a la misma velocidad en el aire. ¿Es algo que flota?",
     frena: "Frena antes de llegar al piso. ¿Algo lo sostiene?",
+    flota: "Se queda arriba más de lo que da la caída. ¿Es a propósito?",
+    toque: "¿Acá toca el piso? No está marcado.",
     mitades: "Tarda muy distinto en subir que en bajar. ¿Lo buscaste así?",
     rebote: "Rebota más alto de lo que cayó. ¿Algo lo empuja?",
     salto: "Este dibujo se sale del camino de los demás. ¿Es a propósito?",
@@ -122,8 +170,11 @@
    *  contactos: cuadros en que toca el piso. Ese dibujo se usa para partir los
    *  tramos y saber dónde está el piso, no para medir: suele correrse a propósito.
    *  cosa: clave de peso.COSAS, o { liviana: true }; sin eso se la supone pesada.
-   *  → { avisos: [{ tipo, desde, hasta, texto }], callados: [{ desde, hasta,
-   *  motivo }], tramos: [{ desde, hasta, pixelesPorMetro }] } */
+   *  arrancaEnAire, terminaEnAire: lo de antes del primer contacto, o de después
+   *  del último, también es aire (la pelota que se suelta).
+   *  → tres respuestas por tramo: avisos [{ tipo, desde, hasta, texto }] pregunta;
+   *  callados [{ desde, hasta, motivo }] no se puede saber; y en tramos [{ desde,
+   *  hasta, pixelesPorMetro, bien }] `bien` es que se miró y no hay nada raro. */
   function revisar(puntos, op = {}) {
     const fps = Number(op.fps) > 0 ? Number(op.fps) : 24, temblor = Number(op.temblor) >= 0 && op.temblor != null ? Math.max(.5, Number(op.temblor)) : 3;
     const vistos = new Set();
@@ -136,24 +187,33 @@
     const avisar = (tipo, desde, hasta, mas) => avisos.push({ tipo, desde, hasta, texto: TEXTOS[tipo], ...mas });
     let aire = [], antes = null;
     const cerrar = (despues) => {
-      const t = aire; aire = []; if (!t.length) return;
+      const t = aire; aire = [];
+      // el piso es lo más bajo: si el dibujo de al lado está más abajo que el contacto
+      // marcado, el golpe fue ahí (se marcó un cuadro corrido) y ése no es aire
+      if (antes && t.length && t[0].y > antes.y) t.shift();
+      if (despues && t.length && t[t.length - 1].y > despues.y) t.pop();
+      if (!t.length) return;
       const desde = t[0].cuadro, hasta = t[t.length - 1].cuadro;
-      if (!antes && !despues) { callados.push({ desde, hasta, motivo: "Marcá en qué dibujo toca el piso." }); return; }
+      if (!antes && !despues && !(op.arrancaEnAire && op.terminaEnAire)) { callados.push({ desde, hasta, motivo: "Marcá en qué dibujo toca el piso." }); return; }
+      if (!antes && !op.arrancaEnAire) { callados.push({ desde, hasta, motivo: "Es antes del primer contacto: si ya está en el aire, decilo." }); return; }
+      if (!despues && !op.terminaEnAire) { callados.push({ desde, hasta, motivo: "Es después del último contacto: si sigue en el aire, decilo." }); return; }
+      const sinMarcar = toque(t, temblor); if (sinMarcar) { avisar("toque", sinMarcar.cuadro, sinMarcar.cuadro); return; }
       if (t.length < MINIMO) { callados.push({ desde, hasta, motivo: "Hay pocos dibujos en el aire para saberlo." }); return; }
-      const ts = conTiempo(t, fps), cub = ajustar(ts, t.map((p) => p.y), CUBICA);
-      // si la mano tembló más de lo supuesto, se le cree al dibujo y se avisa menos
-      const sd = Math.max(sdMano, cub && t.length > 6 ? Math.sqrt(cub.resto / (t.length - 4)) : 0);
+      const ts = conTiempo(t, fps), libre = t.length > 7 && ajustar(ts, t.map((p) => p.y), CUARTA);
+      // si la mano tembló más de lo supuesto, se le cree al dibujo y se avisa menos;
+      // se mide contra la curva más libre: con otra, una pausa arriba parecía temblor
+      const sd = Math.max(sdMano, libre ? Math.sqrt(libre.resto / (t.length - 5)) : 0);
       const q = ajustar(ts, t.map((p) => p.y), CUADRATICA);
       if (!q) return;
       const ac = combinar(q, [0, 0, 2], sd), firme = ac.v > HOLGURA * ac.e;
-      tramos.push({ desde, hasta, pixelesPorMetro: firme && !liviana ? ac.v / animation.peso.GRAVEDAD : null });
+      const tramo = { desde, hasta, pixelesPorMetro: firme && !liviana ? ac.v / animation.peso.GRAVEDAD : null, bien: false }; tramos.push(tramo);
       arcos.push({ t, q, ac, firme, antes, despues, desde, hasta, sd });
       const s = salto(t, fps, sdMano); if (s) { avisar("salto", s.cuadro, s.cuadro, { pixeles: s.pixeles }); return; }
-      if (liviana) return;
-      const alto = t.reduce((m, p, i) => (p.y < t[m].y ? i : m), 0), baja = t.slice(alto), sube = t.slice(0, alto + 1);
-      if (despues && baja.length >= MINIMO && frena(baja, fps, sd)) { avisar("frena", baja[0].cuadro, hasta); return; }
-      for (const parte of [sube, baja]) if (parte.length >= MINIMO && parejo(parte, fps, sd, temblor)) { avisar("parejo", parte[0].cuadro, parte[parte.length - 1].cuadro); return; }
-      const m = alto > 1 && alto < t.length - 2 && mitades(t, fps, sd); if (m) avisar("mitades", desde, hasta, m);
+      if (liviana) { callados.push({ desde, hasta, motivo: "Es liviano: lo lleva el aire y puede flotar." }); return; }
+      const r = rareza(t, fps, sd, temblor, despues);
+      if (r) { avisar(r.tipo, r.desde, r.hasta, r.veces && { veces: r.veces, subida: r.subida }); return; }
+      tramo.bien = alcanza(t, fps, sd, temblor, despues);
+      if (!tramo.bien) callados.push({ desde, hasta, motivo: "Con estos dibujos no alcanza para saberlo." });
     };
     for (const p of ps) { if (toca.has(p.cuadro)) { cerrar(p); antes = p; } else aire.push(p); }
     cerrar(null);

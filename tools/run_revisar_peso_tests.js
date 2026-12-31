@@ -13,7 +13,7 @@ const mano = (ps, px) => ps.map((p) => ({ cuadro: p.cuadro, x: Math.round(p.x + 
 const tipos = (r) => r.avisos.map((a) => a.tipo).join(",");
 
 // ── CONTROL NEGATIVO: lo bien hecho no recibe ningún aviso
-const falsos = {}; let casos = 0, opinados = 0;
+const falsos = {}; let casos = 0, opinados = 0, bien = 0, mudos = 0;
 for (let i = 0; i < N; i++) {
   const cosa = Object.keys(COSAS)[i % 8], cada = 1 + Math.floor(azar(0, 3)), fps = azar() < .8 ? 24 : 12, escala = azar(60, 500), px = azar(0, 3);
   const alto = azar(.3, 3), t = trayectoria(cosa, { fps, cada, escala, cuadros: fps * 3, desde: { x: 0, y: 0 }, piso: (alto + COSAS[cosa].radio) * escala,
@@ -22,37 +22,67 @@ for (let i = 0; i < N; i++) {
   const puntos = mano(t, px).map((p, j) => { if (!t[j].contacto) return p; toques.push(p.cuadro); return { ...p, y: Math.round(alto * escala) }; });   // el contacto se dibuja EN el piso
   // hasta que deja de botar: apoyado ya no hay aire que revisar
   const fin = t.findIndex((p, j) => j && p.vy === 0 && t[j - 1].vy === 0), corte = fin < 0 ? puntos.length : fin;
-  const r = revisar(puntos.slice(0, corte), { fps, contactos: toques, cosa });
-  casos++; opinados += r.tramos.length;
+  const r = revisar(puntos.slice(0, corte), { fps, contactos: toques, cosa, arrancaEnAire: true, terminaEnAire: true });
+  casos++; opinados += r.tramos.length; bien += r.tramos.filter((q) => q.bien).length;
+  for (const q of r.tramos) if (!q.bien && !r.avisos.length && !r.callados.some((k) => k.desde === q.desde)) mudos++;
   for (const a of r.avisos) (falsos[a.tipo + " " + cosa] ??= []).push(i);
 }
 check(`cero avisos en ${casos} movimientos bien hechos`, !Object.keys(falsos).length, JSON.stringify(Object.fromEntries(Object.entries(falsos).map(([k, v]) => [k, v.length]))));
 check("y no es por callarse siempre", opinados > casos, opinados + " tramos medidos");
+check("a varios les dice que están bien", bien > casos / 10, bien + " de " + opinados);
+check("ningún silencio sin motivo", mudos === 0, mudos);
 
 // ── LO RARO, dibujado a mano con 2 px de temblor, a unos y a doses
 const arma = (y, { n = 25, cada = 1, x = 6 } = {}) => { const ps = []; for (let c = 0; c < n; c += cada) ps.push({ cuadro: c + 1, x: c * x, y: y(c / (n - 1)) }); return ps; };
-const raro = (nombre, tipo, y, op = {}) => { for (const cada of [1, 2]) { let si = 0; for (let i = 0; i < 100; i++) { const ps = mano(arma(y, { ...op, cada }), 2); if (tipos(revisar(ps, { contactos: op.contactos || [ps[ps.length - 1].cuadro] })) === tipo) si++; } check(`${nombre}, cada ${cada}`, si >= 95, si + " de 100"); } };
+const raro = (nombre, tipo, y, op = {}) => { for (const cada of [1, 2]) { let si = 0; for (let i = 0; i < 100; i++) { const ps = mano(arma(y, { ...op, cada }), 2); if (tipos(revisar(ps, { arrancaEnAire: !op.contactos, contactos: op.contactos || [ps[ps.length - 1].cuadro] })) === tipo) si++; } check(`${nombre}, cada ${cada}`, si >= 95, si + " de 100"); } };
 raro("cae siempre a la misma velocidad", "parejo", (t) => 600 * t);
 raro("frena antes del piso", "frena", (t) => 300 * (1 - Math.cos(Math.PI * t)));
 raro("sube rápido y baja flotando", "mitades", (t) => (t < .28 ? 500 * ((t - .28) / .28) ** 2 : 500 * ((t - .28) / .72) ** 2));
 raro("un dibujo corrido", "salto", (t) => 600 * t * t + (Math.abs(t - .5) < .01 ? 70 : 0));
 for (const cada of [1, 2]) {
   const ps = mano(arma((t) => (t <= .5 ? 400 * (t / .5) ** 2 : 400 - 700 * (1 - ((t - .75) / .25) ** 2)), { n: 49, cada }), 2);
-  check("rebota más alto de lo que cayó, cada " + cada, tipos(revisar(ps, { contactos: [25] })) === "rebote", tipos(revisar(ps, { contactos: [25] })));
+  check("rebota más alto de lo que cayó, cada " + cada, tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true })) === "rebote", tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true })));
 }
+
+// ── QUEDARSE COLGADO ARRIBA, de varias alturas y largos; y el mismo salto bien hecho
+const colgado = (n, pausa, alto) => (t) => { const c = t * (n - 1), m = (n - 1 - pausa) / 2, u = c < m ? c / m - 1 : c <= m + pausa ? 0 : (c - m - pausa) / m; return alto * u * u; };
+for (const [n, pausa, alto] of [[23, 6, 120], [23, 6, 300], [31, 8, 200], [41, 10, 500]]) {
+  raro(`colgado ${pausa} de ${n} cuadros, ${alto} px`, "flota", colgado(n, pausa, alto), { n, contactos: [1, n] });
+}
+for (const [n, alto] of [[13, 60], [19, 120], [25, 250], [41, 600]]) for (const cada of [1, 2]) for (const cadera of [-.12, .12]) {
+  let avisos = 0; for (let i = 0; i < 200; i++) avisos += revisar(mano(arma((t) => alto * ((2 * t - 1) ** 2 + cadera * Math.sin(Math.PI * t)), { n, cada }), 3), { contactos: [1, n] }).avisos.length;
+  check(`salto bueno de ${alto} px, cadera ${cadera}, cada ${cada}`, avisos === 0, avisos);
+}
+// ── LA AGACHADA Y LA RECUPERACIÓN NO SON AIRE
+for (const cada of [1, 2]) {
+  let avisos = 0; for (let i = 0; i < 200; i++) avisos += revisar(mano(arma((t) => { const c = t * 48; return c <= 16 ? 60 * Math.sin(Math.PI * c / 16) : c <= 32 ? -120 * (1 - ((c - 24) / 8) ** 2) : 60 * Math.sin(Math.PI * (c - 32) / 16); }, { n: 49, cada }), 2), { contactos: [17, 33] }).avisos.length;
+  check("salto con agachada y recuperación, cada " + cada, avisos === 0, avisos);
+}
+for (const [n, alto] of [[13, 250], [19, 300], [25, 600]]) raro(`frena ${alto} px en ${n}`, "frena", (t) => alto * (1 - Math.cos(Math.PI * t)) / 2, { n });
+// ── NUNCA CALLAR SIN DECIRLO: cae parejo, corto o largo
+for (const cada of [1, 2]) for (const [n, alto] of [[11, 150], [13, 250], [19, 300], [25, 600]]) {
+  let mudo = 0; for (let i = 0; i < 200; i++) { const r = revisar(mano(arma((t) => alto * t, { n, cada }), 2), { arrancaEnAire: true, contactos: [n] }); if (!r.avisos.length && !r.callados.length) mudo++; }
+  check(`cae parejo ${alto} px en ${n}, cada ${cada}: avisa o dice que no alcanza`, mudo <= 2, mudo + " mudos de 200");
+}
+for (const corrido of [-1, 1]) {
+  let avisos = 0; for (let i = 0; i < 400; i++) { const k = ['bocha', 'basquet', 'tenis'][i % 3], alto = azar(.6, 2.5), escala = azar(100, 400), t = trayectoria(k, { escala, cuadros: 60, piso: (alto + COSAS[k].radio) * escala }), fin = t.findIndex((p, j) => j && p.vy === 0 && t[j - 1].vy === 0);
+    const ps = fin < 0 ? t : t.slice(0, fin); avisos += revisar(mano(ps.map((p) => (p.contacto ? { ...p, y: alto * escala } : p)), 2), { arrancaEnAire: true, terminaEnAire: true, cosa: k, contactos: ps.filter((p) => p.contacto).map((p) => p.cuadro + corrido) }).avisos.length; }
+  check(`contactos marcados ${corrido} cuadro corridos: casi nunca pregunta de más`, avisos <= 4, avisos + " de 400");
+}
+check("un bote sin marcar: pregunta si toca el piso", tipos(revisar(mano(arma((t) => 300 - 300 * Math.abs(Math.sin(Math.PI * (t * 1.5 + .5))), { n: 37 }), 2), { arrancaEnAire: true, contactos: [37] })) === "toque");
 
 // ── LO QUE NO ES UN ERROR, o no se puede saber
 const cae = (n, cada) => arma((t) => 600 * t, { n, cada });
-check("un globo a velocidad pareja está bien", !revisar(cae(25), { contactos: [25], cosa: "globo" }).avisos.length);
-check("pocos dibujos: dice que no sabe", (() => { const r = revisar(cae(9, 2), { contactos: [9] }); return !r.avisos.length && r.callados.length === 1; })());
+check("un globo a velocidad pareja está bien", !revisar(cae(25), { contactos: [25], cosa: "globo", arrancaEnAire: true }).avisos.length);
+check("pocos dibujos: dice que no sabe", (() => { const r = revisar(cae(9, 2), { contactos: [9], arrancaEnAire: true }); return !r.avisos.length && r.callados.length === 1; })());
 check("sin contacto marcado: pide marcarlo", (() => { const r = revisar(cae(25)); return !r.avisos.length && /toca el piso/.test(r.callados[0].motivo); })());
-check("tirada contra el piso puede rebotar alto", !revisar(mano(arma((t) => (t <= .3 ? 900 * t + 500 * t * t : 315 - 1500 * (t - .3) + 1500 * (t - .3) ** 2), { n: 41 }), 1), { contactos: [13] }).avisos.some((a) => a.tipo === "rebote"));
-check("casi quieto en el aire no es caer parejo", !revisar(mano(arma(() => 300), 2), { contactos: [25] }).avisos.length);
-const caida = trayectoria("bocha", { escala: 200, cuadros: 20 }), d = revisar(caida, { contactos: [20] });
+check("tirada contra el piso puede rebotar alto", !revisar(mano(arma((t) => (t <= .3 ? 900 * t + 500 * t * t : 315 - 1500 * (t - .3) + 1500 * (t - .3) ** 2), { n: 41 }), 1), { contactos: [13], arrancaEnAire: true, terminaEnAire: true }).avisos.some((a) => a.tipo === "rebote"));
+check("casi quieto en el aire no es caer parejo", !revisar(mano(arma(() => 300), 2), { contactos: [25], arrancaEnAire: true }).avisos.length);
+const caida = trayectoria("bocha", { escala: 200, cuadros: 20 }), d = revisar(caida, { contactos: [20], arrancaEnAire: true });
 check("la escala es un dato", Math.abs(d.tramos[0].pixelesPorMetro - 200) < 5 && !d.avisos.length, JSON.stringify(d.tramos));
 const crudo = JSON.stringify(caida); revisar(caida, { contactos: [20] });
 check("no toca lo que recibe", JSON.stringify(caida) === crudo);
-check("entradas rotas no rompen nada", [null, [], [{}], [{ cuadro: 1, x: NaN, y: 2 }], [{ cuadro: 1, x: 1, y: 1 }, { cuadro: 1, x: 2, y: 2 }]].every((p) => revisar(p, { contactos: [1], fps: "x" }).avisos.length === 0));
+check("entradas rotas no rompen nada", [null, [], [{}], [{ cuadro: 1, x: NaN, y: 2 }], [{ cuadro: 1, x: 1, y: 1 }, { cuadro: 1, x: 2, y: 2 }]].every((p) => revisar(p, { contactos: [1], fps: "x", arrancaEnAire: true, terminaEnAire: true }).avisos.length === 0));
 
 console.log(`REVISAR EL PESO: ${ok + mal} pruebas, ${ok} bien, ${mal} fallan · ${opinados} tramos buenos medidos`);
 process.exit(mal ? 1 : 0);
