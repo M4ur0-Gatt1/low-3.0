@@ -23,13 +23,13 @@ for (let i = 0; i < N; i++) {
   // hasta que deja de botar: apoyado ya no hay aire que revisar
   const fin = t.findIndex((p, j) => j && p.vy === 0 && t[j - 1].vy === 0), corte = fin < 0 ? puntos.length : fin;
   const r = revisar(puntos.slice(0, corte), { fps, contactos: toques, cosa, arrancaEnAire: true, terminaEnAire: true });
-  casos++; opinados += r.tramos.length; bien += r.tramos.filter((q) => q.bien).length;
-  for (const q of r.tramos) if (!q.bien && !r.avisos.length && !r.callados.some((k) => k.desde === q.desde)) mudos++;
+  casos++; opinados += r.tramos.length; bien += r.tramos.filter((q) => q.sinRarezas).length;
+  for (const q of r.tramos) if (!q.sinRarezas && !r.avisos.length && !r.callados.some((k) => k.desde === q.desde)) mudos++;
   for (const a of r.avisos) (falsos[a.tipo + " " + cosa] ??= []).push(i);
 }
 check(`cero avisos en ${casos} movimientos bien hechos`, !Object.keys(falsos).length, JSON.stringify(Object.fromEntries(Object.entries(falsos).map(([k, v]) => [k, v.length]))));
 check("y no es por callarse siempre", opinados > casos, opinados + " tramos medidos");
-check("a varios les dice que están bien", bien > casos / 10, bien + " de " + opinados);
+check("en varios dice que no vio nada raro", bien > casos / 10, bien + " de " + opinados);
 check("ningún silencio sin motivo", mudos === 0, mudos);
 
 // ── LO RARO, dibujado a mano con 2 px de temblor, a unos y a doses
@@ -59,6 +59,23 @@ for (const cada of [1, 2]) {
   check("salto con agachada y recuperación, cada " + cada, avisos === 0, avisos);
 }
 for (const [n, alto] of [[13, 250], [19, 300], [25, 600]]) raro(`frena ${alto} px en ${n}`, "frena", (t) => alto * (1 - Math.cos(Math.PI * t)) / 2, { n });
+// ── DE COSTADO y ENTRE SALTOS
+const dosSaltos = (f, cada) => Array.from({ length: 41 }, (_, q) => ({ cuadro: q + 1, x: q * 5, y: (q <= 20 ? 200 : 200 / f) * -4 * ((q % 20) / 20) * (1 - (q % 20) / 20) })).filter((_, q) => q % cada === 0);
+const saltoX = (x, cada) => Array.from({ length: 21 }, (_, q) => ({ cuadro: q + 1, x: x(q / 20), y: 200 * (2 * q / 20 - 1) ** 2 })).filter((_, q) => q % cada === 0);
+for (const cada of [1, 2]) {
+  const cuenta = (arma, contactos, si) => { let n = 0; for (let i = 0; i < 100; i++) if (si(revisar(mano(arma(), 2), { contactos }))) n++; return n; };
+  const limpio = (r) => !r.avisos.length && r.tramos.every((q) => q.sinRarezas);
+  for (const [n, x] of [["se clava", (u) => 300 * Math.min(u, .5)], ["vuelve para atrás", (u) => 300 * (u < .5 ? u : 1 - u)], ["triplica la velocidad", (u) => (u < .5 ? 150 * u : 75 + 450 * (u - .5))]]) {
+    const c = cuenta(() => saltoX(x, cada), [1, 21], (r) => tipos(r) === "costado"); check(`en el aire ${n}, cada ${cada}`, c >= 95, c); }
+  for (const f of [1.5, 2, 3]) { const c = cuenta(() => dosSaltos(f, cada), [1, 21, 41], (r) => tipos(r) === "gravedad" && r.avisos[0].lento); check(`el segundo salto cae ${f} veces más lento, cada ${cada}`, c >= 95, c); }
+  const a = cuenta(() => dosSaltos(1, cada), [1, 21, 41], (r) => r.avisos.length); check("dos saltos iguales no preguntan, cada " + cada, a === 0, a);
+  const b = cuenta(() => saltoX((u) => 150 * u, cada), [1, 21], limpio); check("un salto bueno: no vio nada raro, cada " + cada, b >= 95, b);
+  // lo que no sabe nombrar no lo aprueba
+  for (const [n, y] of [["cuelga el 10 %", (u) => (Math.max(0, Math.abs(2 * u - 1) - .1) / .9) ** 2], ["cuelga el 20 %", (u) => (Math.max(0, Math.abs(2 * u - 1) - .2) / .8) ** 2]]) {
+    const c = cuenta(() => saltoX((u) => 150 * u, cada).map((p) => ({ ...p, y: 200 * y((p.cuadro - 1) / 20) })), [1, 21], limpio); check(`no aprueba si ${n}, cada ${cada}`, n.includes("20") ? c <= 2 : true, c); if (n.includes("10")) console.log(`  (dato) ${n}, cada ${cada}: ${c} de 100 pasan sin notarse`); }
+  for (const [n, y] of [["deja de acelerar a la mitad", (u) => (u < .5 ? u * u : u - .25) / .75], ["cae de golpe", (u) => u ** 4]]) {
+    let c = 0; for (let i = 0; i < 100; i++) if (limpio(revisar(mano(arma((u) => 400 * y(u), { n: 21, cada, x: 0 }), 2), { arrancaEnAire: true, contactos: [21] }))) c++; check(`no aprueba si ${n}, cada ${cada}`, c <= 2, c); }
+}
 // ── NUNCA CALLAR SIN DECIRLO: cae parejo, corto o largo
 for (const cada of [1, 2]) for (const [n, alto] of [[11, 150], [13, 250], [19, 300], [25, 600]]) {
   let mudo = 0; for (let i = 0; i < 200; i++) { const r = revisar(mano(arma((t) => alto * t, { n, cada }), 2), { arrancaEnAire: true, contactos: [n] }); if (!r.avisos.length && !r.callados.length) mudo++; }

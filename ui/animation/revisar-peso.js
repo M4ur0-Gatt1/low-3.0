@@ -105,7 +105,7 @@
     if (!q || !c || !(q.c[2] > 0) || !mejora(q, c, sd)) return null;
     const tira = (t) => combinar(c, [0, 0, 2, 6 * t, 12 * t * t], 0).v / (2 * q.c[2]), fin = ts[ts.length - 1];
     const arriba = Math.max(-fin * .6, Math.min(fin * .6, -q.c[1] / (2 * q.c[2])));
-    if (tira(arriba) < .5) return "flota";
+    if (tira(arriba) < .6) return "flota";
     return tira(-fin) < .3 && tira(fin) < .3 ? "parejo" : null;
   }
   /** Baja, se da vuelta de golpe y sube: en el aire eso no pasa, tocó algo. */
@@ -128,15 +128,41 @@
     const m = mitades(t, fps, sd); if (m) return { tipo: "mitades", ...entero, ...m };
     const f = forma(t, fps, sd); return f && { tipo: f, ...entero };
   }
+  /** ¿Se aparta de una caída pareja más que el pulso, aunque no sepa decir en qué? */
+  function aparta(t, fps, sd) {
+    if (t.length < 7) return false;
+    const ts = conTiempo(t, fps), ys = t.map((p) => p.y), q = ajustar(ts, ys, CUADRATICA), c = ajustar(ts, ys, CUARTA);
+    return !!q && !!c && mejora(q, c, sd);
+  }
+  /** En el aire nada lo empuja de costado: x va casi derecho. La resistencia del
+   *  aire lo curva parejo y poco; se mide contra la propia caída, sin escala. Si
+   *  no se dijo qué cosa es puede ser liviana: ahí sólo cuenta el cambio brusco. */
+  function costado(t, fps, sd, tira, conocida) {
+    if (t.length < 6) return false;
+    const ts = conTiempo(t, fps), xs = t.map((p) => p.x), q = ajustar(ts, xs, CUADRATICA);
+    if (!q) return false;
+    const a = combinar(q, [0, 0, 2], sd); if (conocida && tira > 0 && Math.abs(a.v) > .35 * tira + HOLGURA * a.e) return true;
+    const c = t.length > 6 && ajustar(ts, xs, CUARTA); if (!c || !mejora(q, c, sd)) return false;
+    return tira > 0 && ts.some((u) => Math.abs(combinar(c, [0, 0, 2, 6 * u, 12 * u * u], 0).v) > .35 * tira);
+  }
+  /** ¿Se curva de costado más que el pulso? Puede ser el aire: no se pregunta, pero
+   *  tampoco se dice que no hay nada raro. */
+  function curva(t, fps, sd) {
+    const ts = conTiempo(t, fps), xs = t.map((p) => p.x), l = ajustar(ts, xs, CUADRATICA.slice(0, 2)), c = ajustar(ts, xs, t.length > 6 ? CUARTA : CUADRATICA);
+    return !!l && !!c && mejora(l, c, sd);
+  }
   /** Con estos mismos cuadros y esta altura, ¿se habría notado uno mal hecho?
-   *  Se prueban los errores de verdad: ir parejo y, si sube y baja, quedarse
-   *  arriba un cuarto del tiempo. Con el pulso un poco peor, para no prometer. */
+   *  Se ensayan errores de verdad, con el pulso un poco peor para no prometer:
+   *  ir parejo, dejar de acelerar a mitad de camino, caer de golpe, quedarse
+   *  arriba un quinto del tiempo y clavarse de costado. */
   function alcanza(t, fps, sd, temblor, despues) {
-    const ys = t.map((p) => p.y), min = Math.min(...ys), alto = ys.indexOf(min), a = t[0].cuadro, b = t[t.length - 1].cuadro, sale = ys[0] - min, llega = ys[ys.length - 1] - min;
-    const va = (y) => !!rareza(t.map((p) => ({ cuadro: p.cuadro, x: p.x, y: y((p.cuadro - a) / (b - a)) })), fps, sd * 1.4, temblor, despues);
-    if (alto < 2 || alto > t.length - 3) return va((u) => ys[0] + (ys[ys.length - 1] - ys[0]) * u);
-    const h = Math.max(sale, llega);
-    return va((u) => h * Math.abs(2 * u - 1)) && va((u) => h * (Math.max(0, Math.abs(2 * u - 1) - .25) / .75) ** 2);
+    const ys = t.map((p) => p.y), min = Math.min(...ys), alto = ys.indexOf(min), a = t[0].cuadro, b = t[t.length - 1].cuadro, y0 = ys[0], dy = ys[ys.length - 1] - y0, dx = t[t.length - 1].x - t[0].x, peor = sd * 1.4;
+    const con = (f) => t.map((p) => f(p, (p.cuadro - a) / (b - a)));
+    const va = (y) => { const q = con((p, u) => ({ cuadro: p.cuadro, x: p.x, y: y(u) })); return !!rareza(q, fps, peor, temblor, despues) || aparta(q, fps, peor); };
+    if (Math.abs(dx) > 10 * temblor && !curva(con((p, u) => ({ cuadro: p.cuadro, y: p.y, x: dx * Math.min(u, .5) })), fps, peor)) return false;
+    if (alto < 2 || alto > t.length - 3) return [(u) => u, (u) => (u < .5 ? u * u : u - .25) / .75, (u) => u ** 4].every((f) => va((u) => (dy > 0 ? y0 + dy * f(u) : y0 + dy * (1 - f(1 - u)))));
+    const h = Math.max(y0, ys[ys.length - 1]) - min;
+    return va((u) => h * Math.abs(2 * u - 1)) && va((u) => h * (Math.max(0, Math.abs(2 * u - 1) - .2) / .8) ** 2);
   }
   /** Un dibujo solo fuera del camino que marcan los demás. */
   function salto(ps, fps, sd) {
@@ -160,6 +186,8 @@
     parejo: "Va siempre a la misma velocidad en el aire. ¿Es algo que flota?",
     frena: "Frena antes de llegar al piso. ¿Algo lo sostiene?",
     flota: "Se queda arriba más de lo que da la caída. ¿Es a propósito?",
+    costado: "Cambia de velocidad hacia el costado en el aire. ¿Algo lo empuja? Si es algo liviano, decime qué es.",
+    gravedad: "Acá cae distinto que en el salto anterior. ¿Es a propósito?",
     toque: "¿Acá toca el piso? No está marcado.",
     mitades: "Tarda muy distinto en subir que en bajar. ¿Lo buscaste así?",
     rebote: "Rebota más alto de lo que cayó. ¿Algo lo empuja?",
@@ -174,7 +202,8 @@
    *  del último, también es aire (la pelota que se suelta).
    *  → tres respuestas por tramo: avisos [{ tipo, desde, hasta, texto }] pregunta;
    *  callados [{ desde, hasta, motivo }] no se puede saber; y en tramos [{ desde,
-   *  hasta, pixelesPorMetro, bien }] `bien` es que se miró y no hay nada raro. */
+   *  hasta, pixelesPorMetro, sinRarezas }]. `sinRarezas` es «no vi nada raro en la
+   *  caída»; nunca «está bien», que no lo puede afirmar ninguna medida. */
   function revisar(puntos, op = {}) {
     const fps = Number(op.fps) > 0 ? Number(op.fps) : 24, temblor = Number(op.temblor) >= 0 && op.temblor != null ? Math.max(.5, Number(op.temblor)) : 3;
     const vistos = new Set();
@@ -188,10 +217,10 @@
     let aire = [], antes = null;
     const cerrar = (despues) => {
       const t = aire; aire = [];
-      // el piso es lo más bajo: si el dibujo de al lado está más abajo que el contacto
+      // el piso es lo más bajo: si el dibujo de al lado está a la altura del contacto
       // marcado, el golpe fue ahí (se marcó un cuadro corrido) y ése no es aire
-      if (antes && t.length && t[0].y > antes.y) t.shift();
-      if (despues && t.length && t[t.length - 1].y > despues.y) t.pop();
+      if (antes && t.length && t[0].y >= antes.y - temblor) t.shift();
+      if (despues && t.length && t[t.length - 1].y >= despues.y - temblor) t.pop();
       if (!t.length) return;
       const desde = t[0].cuadro, hasta = t[t.length - 1].cuadro;
       if (!antes && !despues && !(op.arrancaEnAire && op.terminaEnAire)) { callados.push({ desde, hasta, motivo: "Marcá en qué dibujo toca el piso." }); return; }
@@ -206,14 +235,17 @@
       const q = ajustar(ts, t.map((p) => p.y), CUADRATICA);
       if (!q) return;
       const ac = combinar(q, [0, 0, 2], sd), firme = ac.v > HOLGURA * ac.e;
-      const tramo = { desde, hasta, pixelesPorMetro: firme && !liviana ? ac.v / animation.peso.GRAVEDAD : null, bien: false }; tramos.push(tramo);
-      arcos.push({ t, q, ac, firme, antes, despues, desde, hasta, sd });
+      const tramo = { desde, hasta, pixelesPorMetro: firme && !liviana ? ac.v / animation.peso.GRAVEDAD : null, sinRarezas: false }; tramos.push(tramo);
+      arcos.push({ tramo, t, q, ac, firme, antes, despues, desde, hasta, sd });
       const s = salto(t, fps, sdMano); if (s) { avisar("salto", s.cuadro, s.cuadro, { pixeles: s.pixeles }); return; }
       if (liviana) { callados.push({ desde, hasta, motivo: "Es liviano: lo lleva el aire y puede flotar." }); return; }
       const r = rareza(t, fps, sd, temblor, despues);
       if (r) { avisar(r.tipo, r.desde, r.hasta, r.veces && { veces: r.veces, subida: r.subida }); return; }
-      tramo.bien = alcanza(t, fps, sd, temblor, despues);
-      if (!tramo.bien) callados.push({ desde, hasta, motivo: "Con estos dibujos no alcanza para saberlo." });
+      if (firme && costado(t, fps, sdMano, ac.v, !!op.cosa)) { avisar("costado", desde, hasta); return; }
+      if (aparta(t, fps, sd)) { callados.push({ desde, hasta, motivo: "Se aparta un poco de una caída, pero no lo suficiente para preguntar." }); return; }
+      if (curva(t, fps, sdMano)) { callados.push({ desde, hasta, motivo: "De costado no va derecho: puede ser el aire." }); return; }
+      tramo.sinRarezas = firme && alcanza(t, fps, sd, temblor, despues);
+      if (!tramo.sinRarezas) callados.push({ desde, hasta, motivo: "Con estos dibujos no alcanza para saberlo." });
     };
     for (const p of ps) { if (toca.has(p.cuadro)) { cerrar(p); antes = p; } else aire.push(p); }
     cerrar(null);
@@ -226,6 +258,19 @@
       const v = combinar(a.q, [0, 1, 2 * tToque], a.sd), venia = Math.max(piso - Math.min(...a.t.map((p) => p.y)), (Math.abs(v.v) + HOLGURA * v.e) ** 2 / 2 / min);
       const llega = piso - Math.min(...b.t.map((p) => p.y));
       if (llega > venia * 1.05 + 3 * temblor) avisar("rebote", b.desde, b.hasta, { venia, llega });
+    }
+    // el mismo cuerpo cae siempre igual: cada salto se compara con el anterior. La
+    // cámara o irse para el fondo cambian la escala de verdad, por eso se pregunta
+    for (let i = 1; i < arcos.length && !liviana; i++) {
+      const a = arcos[i - 1], b = arcos[i]; if (!b.antes || a.despues !== b.antes || !a.firme || !b.firme) continue;
+      const l = Math.log(b.ac.v / a.ac.v), e = HOLGURA * Math.hypot(a.ac.e / a.ac.v, b.ac.e / b.ac.v);
+      if (Math.abs(l) > Math.log(1.2) + e) {
+        const ya = avisos.some((v) => v.desde >= a.desde && v.hasta <= b.hasta); b.tramo.sinRarezas = false;
+        // a algo liviano el aire lo frena más en el salto alto: después parece caer más fuerte
+        if (!ya && l > 0 && !op.cosa) callados.push({ desde: b.desde, hasta: b.hasta, motivo: "Cae más fuerte que en el salto anterior. Si es algo liviano es normal: decime qué es." });
+        else if (!ya) avisar("gravedad", b.desde, b.hasta, { veces: Math.exp(Math.abs(l)), lento: l < 0 });
+      }
+      else if (b.tramo.sinRarezas && Math.log(1.5) < Math.log(1.2) + e) { b.tramo.sinRarezas = false; callados.push({ desde: b.desde, hasta: b.hasta, motivo: "No alcanza para compararlo con el salto anterior." }); }
     }
     return { avisos, callados, tramos };
   }
