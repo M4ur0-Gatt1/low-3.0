@@ -93,7 +93,11 @@
     const envuelta = function () {
       const d = dz(), doc = d && d.doc;
       ahora = null;
-      if (!doc || !doc.layer || !d.onionOn) return original.apply(this, arguments);
+      if (!doc || !doc.layer || !d.onionOn) {
+        // sin cebolla no hay qué calzar: abierto, el modo no dejaba dibujar
+        if (abierto) ocultarPanel();
+        return original.apply(this, arguments);
+      }
       const lista = vecinos(doc), clave = claveDe(doc, lista);
       // pasar a otro dibujo con el panel abierto lo cierra: si no, recorrer la
       // escena —o reproducirla— iría calzando cada par por el camino
@@ -105,7 +109,7 @@
       let r;
       try { doc.onionCfg = configVecinos(doc); r = original.apply(this, arguments); }
       finally { doc.onionCfg = suya; }
-      const nodos = [...document.querySelectorAll("#dzCanvas > svg > g.dz-onion:not(.dz-onion-pose)")];
+      const nodos = [...document.querySelectorAll("#dzCanvas > svg > g.dz-onion:not(.dz-onion-pose):not([class*='dz-capa'])")];   // las otras capas también son .dz-onion
       ahora = { clave, nodos: {}, centros: {} };
       // cada fantasma entra PRIMERO en la hoja: el orden queda al revés que la lista
       lista.slice().reverse().forEach((v, i) => {
@@ -227,9 +231,12 @@
   const ladosActivos = () => (objetivo === "ambos" ? LADOS : [objetivo]);
   function alBajar(e) {
     const d = dz(), lienzo = document.querySelector("#dzCanvas");
-    if (!abierto || !lienzo || !lienzo.contains(e.target) || (e.button || 0) !== 0) return;
+    if (!abierto || !lienzo || !lienzo.contains(e.target) || e.button === 1) return;
     if (d.spaceDown || d.tool === "hand" || e.target.closest(".dz-disc,.dz-onionpanel")) return;   // navegar sigue andando
-    const p = punto(e); if (!p) return;
+    // la goma del lápiz (5), el derecho o un segundo dedo no arrastran, pero
+    // tampoco pueden llegar a la herramienta: borraban el dibujo
+    const p = (e.button || 0) === 0 && !arrastre ? punto(e) : null;
+    if (!p) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     arrastre = { id: e.pointerId, p };
     e.preventDefault(); e.stopImmediatePropagation();
   }

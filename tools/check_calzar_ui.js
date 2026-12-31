@@ -113,6 +113,29 @@ async function main() {
     await tecla("s", ALT); await boton('#dzCalzar [data-a="soltar"]');
     c = await centros();
     cerca(c[0], sueltos[0], 1.5, "el anterior no volvió"); cerca(c[c.length - 1], sueltos[1], 1.5, "el siguiente no volvió");
+    // un puntero cualquiera: el lápiz (7), un dedo (9), la goma (botón 5)
+    const puntero = (tipo, x, y, o = {}) => ev(`document.elementFromPoint(${x}, ${y}).dispatchEvent(new PointerEvent("${tipo}", Object.assign({ bubbles: true, cancelable: true, clientX: ${x}, clientY: ${y}, pointerId: 7, pointerType: "pen", isPrimary: true, button: 0, buttons: 1, pressure: .5 }, ${JSON.stringify(o)})))`);
+    // ── la goma del lápiz no borra mientras se calza ─────────────────────────
+    const paths = () => ev("(DZ.doc.level.byNumber(3).content.match(/<path/g) || []).length");
+    await tecla("e"); await tecla("s", ALT); const p0 = await paths(), gx = Math.round(medio[0] + 30), gy = Math.round(medio[1] - 50);
+    await puntero("pointerdown", gx, gy, { button: 5, buttons: 32 });
+    for (const d of [-4, 0, 4]) await puntero("pointermove", gx + d, gy, { button: -1, buttons: 32 });
+    await puntero("pointerup", gx + 4, gy, { button: 5, buttons: 0 }); await wait(500);
+    assert.equal(await paths(), p0, "la goma del lápiz borró el dibujo con Calzar abierto");
+    // ── apagar la cebolla cierra el modo y se puede dibujar ─────────────────
+    await tecla("o", ALT);
+    assert.equal(await ev("DZ.onionOn"), false);
+    assert.equal(await ev("LOW.animation.calzar.abierto()"), false, "sin papel cebolla el modo quedó abierto");
+    await tecla("b"); await trazo(bola(hoja.x, hoja.y + 120, 15));
+    assert.ok(await paths() > p0, "después de apagar la cebolla no dejaba dibujar");
+    await tecla("o", ALT);
+    // ── un fondo en otra capa no se toma por un vecino ──────────────────────
+    await ev(`(()=>{ const mia = DZ.doc.layerId; DZ.doc.addLayer("Fondo"); DZ.doc.goTo(2); dzCanvasSet('<g data-low-art="colour"></g><g data-low-art="line"><circle cx="300" cy="800" r="60" fill="none" stroke="#111" stroke-width="8"/></g>'); dzDocCommit(); DZ.doc.selectLayer(mia); DZ.doc.goTo(1); DZ.doc.goTo(2); dzCapasEnMesa(); })()`); await wait(400);
+    assert.ok(await ev(`document.querySelectorAll("#dzCanvas > svg > g.dz-capa").length`) > 0, "la prueba necesita otra capa a la vista");
+    await tecla("s", ALT);
+    assert.equal(await ev(`document.querySelectorAll("#dzCanvas > svg > g.dz-capa[transform^='translate']").length`), 0, "calzar corrió el fondo de otra capa");
+    assert.equal(await ev(`document.querySelectorAll("#dzCanvas > svg > g.dz-onion:not(.dz-capa)[transform^='translate']").length`), 2, "con otra capa a la vista no calzó los dos vecinos");
+    await tecla("s", ALT);
     // Esc cierra sin salir del editor
     await tecla("s", ALT); await tecla("Escape");
     assert.equal(await ev(`document.querySelector("#dzCalzar").hidden`), true, "Esc tenía que cerrar el modo");

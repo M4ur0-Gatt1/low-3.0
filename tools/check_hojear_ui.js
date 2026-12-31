@@ -6,6 +6,8 @@
    2. Apoyar el lápiz mientras se hojea corta y el trazo cae en el cuadro de
       partida, no en un vecino.
    3. No ensucia: ni celdas nuevas ni pasos de Deshacer.
+   3b. No pierde ni desvía nada: el trazo recién hecho, el trazado abierto de la
+      Pluma, un dedo apoyado junto al lápiz, otra tecla o cambiar de solapa.
    4. Shift+Enter reproduce SÓLO los cuadros elegidos, en bucle aunque el bucle
       esté apagado, y al parar no quedan cambiados In, Out ni el bucle. */
 const assert = require("node:assert/strict");
@@ -38,6 +40,8 @@ async function main() {
   const cuadro = () => ev("DZ.doc.frame"), celdas = () => ev("[...Array(8)].map((_, i) => DZ.doc.layer.cellAt(i + 1) ?? 0).join(' ')");
   const aviso = () => ev(`document.querySelector("#sbHint").textContent`);
   const ALT = 1, SHIFT = 8;
+  // aprieta «1» y espera a VER un vecino (a los 60 ms, con la máquina cargada, ya había pasado)
+  const hojearHastaVecino = async (desde) => { await baja("1"); for (let i = 0; i < 200; i++) { if (await cuadro() !== desde) return; await wait(8); } throw Error("tenía que estar mostrando un vecino"); };
 
   try {
     await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
@@ -79,13 +83,51 @@ async function main() {
     await ev("DZ.doc.goTo(3)");
     const tinta = () => ev(`[1,2,3,4].map(n => (DZ.doc.level.byNumber(n).content.match(/<path/g) || []).length)`);
     const t0 = await tinta();
-    await baja("1"); await wait(60);
-    assert.notEqual(await cuadro(), 3, "tenía que estar mostrando un vecino");
+    await hojearHastaVecino(3);
     await trazo(bola(hoja.x, hoja.y + 90, 15)); await sube("1"); await wait(200);
     const t1 = await tinta();
     assert.equal(await cuadro(), 3);
     assert.ok(t1[1] > t0[1], "el trazo tenía que caer en el dibujo 2: " + t0 + " → " + t1);
     assert.deepEqual([t1[0], t1[2], t1[3]], [t0[0], t0[2], t0[3]], "el trazo cayó en un vecino");
+
+    // un puntero cualquiera: el lápiz (7), un dedo (9), la goma (botón 5)
+    const puntero = (tipo, x, y, o = {}) => ev(`document.elementFromPoint(${x}, ${y}).dispatchEvent(new PointerEvent("${tipo}", Object.assign({ bubbles: true, cancelable: true, clientX: ${x}, clientY: ${y}, pointerId: 7, pointerType: "pen", isPrimary: true, button: 0, buttons: 1, pressure: .5 }, ${JSON.stringify(o)})))`);
+    // ── 3b. lo que perdía dibujo (revisión del PR 16) ───────────────────────
+    const linea = (x, y) => Array.from({ length: 12 }, (_, i) => [x + i * 6, y]);
+    const seguido = async (pts) => { await mouse("mousePressed", ...pts[0]); for (const p of pts) await mouse("mouseMoved", ...p); await mouse("mouseReleased", ...pts[pts.length - 1]); };
+    let a = await tinta();
+    await seguido(linea(hoja.x, hoja.y + 60)); await baja("1"); await wait(60); await sube("1"); await wait(500);
+    assert.equal((await tinta())[1], a[1] + 1, "dibujar y hojear enseguida perdió el trazo");
+    // lo mismo con Shift+Enter
+    await ev("DZ.doc.selectCellRange(DZ.doc.layerId, 3, DZ.doc.layerId, 6), 1");
+    await seguido(linea(hoja.x, hoja.y + 70)); await baja("Enter", SHIFT); await sube("Enter", SHIFT); await wait(500); await tecla("Enter"); await wait(300);
+    assert.equal((await tinta())[1], a[1] + 2, "dibujar y repetir lo elegido enseguida perdió el trazo");
+    await ev("DZ.doc.cellSelection = null; DZ.doc.goTo(3)"); await wait(200);
+    // un dedo que se levanta no es el lápiz
+    a = await tinta(); const y3 = hoja.y + 120;
+    await puntero("pointerdown", hoja.x, y3); await puntero("pointermove", hoja.x + 20, y3);
+    for (const t of ["pointerdown", "pointerup"]) await ev(`document.body.dispatchEvent(new PointerEvent("${t}", { bubbles: true, pointerId: 9, pointerType: "touch" }))`);
+    await baja("1"); await wait(60);
+    assert.equal(await cuadro(), 3, "con el lápiz apoyado, un toque de dedo dejó hojear en pleno trazo");
+    await sube("1"); await puntero("pointermove", hoja.x + 60, y3); await puntero("pointerup", hoja.x + 60, y3, { buttons: 0 }); await wait(500);
+    assert.equal((await tinta())[1], a[1] + 1, "el trazo hecho con un dedo apoyado se perdió");
+    // la Pluma a medio trazar
+    a = await tinta(); await tecla("p");
+    const ancla = async (x) => { await mouse("mousePressed", x, hoja.y + 140); await mouse("mouseReleased", x, hoja.y + 140); await wait(120); };
+    await ancla(hoja.x); await ancla(hoja.x + 60); await baja("1"); await wait(80);
+    assert.equal(await cuadro(), 3, "hojeó con un trazado de la Pluma abierto");
+    await sube("1"); await ancla(hoja.x + 120); await tecla("Enter"); await wait(400);
+    assert.ok((await tinta())[1] > a[1], "hojear perdió el trazado de la Pluma");
+    await tecla("b");
+    // otra tecla: actúa en el cuadro de partida
+    await hojearHastaVecino(3);
+    await baja("n", ALT); await sube("n", ALT); await wait(60); await sube("1"); await wait(300);
+    assert.equal(await celdas(), "1 1 2 2 5 5 3 3", "Alt+N hojeando insertó en el cuadro equivocado"); assert.equal(await cuadro(), 5);
+    await tecla("z", 2); await wait(200); assert.equal(await celdas(), "1 1 2 2 3 3 4 4");
+    // si el documento deja de ser el activo, igual vuelve a su cuadro
+    await ev("DZ.doc.goTo(3)"); await hojearHastaVecino(3);
+    assert.equal(await ev(`(()=>{ const d = DZ.doc; DZ.doc = null; LOW.animation.hojear.terminar(); DZ.doc = d; return d.frame; })()`), 3, "cambiar de solapa hojeando dejó al documento en un vecino");
+    await sube("1");
 
     // ── 4. repetir lo elegido ───────────────────────────────────────────────
     await ev("DZ.doc.cellSelection = null"); await tecla("Enter", SHIFT);

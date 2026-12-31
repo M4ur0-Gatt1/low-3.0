@@ -1678,6 +1678,8 @@ LOW_I18N.registrar("en", "English", {
  "¡Anda! El botón manda Shift+B: va a abrir las opciones del pincel.": "It works! The button sends Shift+B: it will open the brush options.",
  "Llegó «{}». Para abrir el pincel tiene que mandar Shift+B.": "Got «{}». To open the brush it has to send Shift+B.",
   "Llegó un clic derecho. Con la punta apoyada LOW lo ignora, para no cortar el dibujo: asignale Shift+B.": "Got a right click. With the tip down LOW ignores it, so it doesn't interrupt your drawing: assign Shift+B.",
+  "Terminá el trazado de la Pluma (Enter) y después hojeá": "Finish the Pen path (Enter), then flip",
+  "Terminá el trazado de la Pluma (Enter) y después repetí": "Finish the Pen path (Enter), then loop",
   "Cuadro vacío en el {} · dura {} cuadros, a doses como venía · dibujá": "Empty frame at {} · lasts {} frames, on twos like the rest · draw",
   "Copia del cuadro {} en el {} · dura {} cuadros, a doses como venía · retocala sin tocar el original": "Copy of frame {} at {} · lasts {} frames, on twos like the rest · adjust it without touching the original",
   "Cuadro vacío en el {} · dura {} cuadros, a treses como venía · dibujá": "Empty frame at {} · lasts {} frames, on threes like the rest · draw",

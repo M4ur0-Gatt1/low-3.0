@@ -92,6 +92,11 @@ async function main() {
     await ev("(()=>{ for (let f = 9; f <= 16; f++) DZ.doc.setCell(f, 4); dzDocGoTo(16); })()"); await tecla("n", ALT);
     const fin = await ev("[16,17,18,19].map((f) => DZ.doc.layer.cellAt(f) ?? 0)");
     assert.ok(fin[0] === 4 && fin[1] > 4 && fin[1] === fin[2] && !fin[3], "tras una pausa de 10 tenía que entrar uno de dos cuadros: " + fin);
+    // ── lo que otra herramienta escribe en el documento no se pisa con la hoja vieja
+    await ev("dzDocGoTo(1), 1"); await rapido(bola(hoja.x, hoja.y + 90, 20));
+    const directo = await ev(`(()=>{ DZ.doc.writeDrawing('<path id="directo" d="M0 0L9 9"/>'); dzMarkDirty(); DZ.doc.goTo(3); return DZ.doc.scene.drawingAt(DZ.doc.layerId, 1).content.includes('directo'); })()`);
+    assert.ok(directo, "cambiar de cuadro volcó la hoja vieja encima de lo escrito en el documento");
+
     assert.deepEqual(errores, [], "errores de JS: " + errores.join(" | "));
     console.log("OK: el dibujo nuevo entra con el ritmo de la capa y el trazo no se pierde al cambiar de cuadro enseguida.");
   } finally { ws.close(); await fetch(endpoint + "/json/close/" + tab.id).catch(() => {}); }

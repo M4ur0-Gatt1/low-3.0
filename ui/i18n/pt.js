@@ -1655,6 +1655,8 @@ LOW_I18N.registrar("pt", "Português", {
  "¡Anda! El botón manda Shift+B: va a abrir las opciones del pincel.": "Funciona! O botão manda Shift+B: vai abrir as opções do pincel.",
  "Llegó «{}». Para abrir el pincel tiene que mandar Shift+B.": "Chegou «{}». Para abrir o pincel tem que mandar Shift+B.",
   "Llegó un clic derecho. Con la punta apoyada LOW lo ignora, para no cortar el dibujo: asignale Shift+B.": "Chegou um clique direito. Com a ponta apoiada o LOW o ignora, para não cortar o desenho: atribua Shift+B.",
+  "Terminá el trazado de la Pluma (Enter) y después hojeá": "Termine o traçado da Caneta (Enter) e depois folheie",
+  "Terminá el trazado de la Pluma (Enter) y después repetí": "Termine o traçado da Caneta (Enter) e depois repita",
   "Cuadro vacío en el {} · dura {} cuadros, a doses como venía · dibujá": "Quadro vazio no {} · dura {} quadros, em dois como vinha · desenhe",
   "Copia del cuadro {} en el {} · dura {} cuadros, a doses como venía · retocala sin tocar el original": "Cópia do quadro {} no {} · dura {} quadros, em dois como vinha · ajuste sem mexer no original",
   "Cuadro vacío en el {} · dura {} cuadros, a treses como venía · dibujá": "Quadro vazio no {} · dura {} quadros, em três como vinha · desenhe",

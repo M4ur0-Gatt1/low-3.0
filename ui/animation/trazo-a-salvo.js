@@ -12,8 +12,9 @@
    vuelca lo pendiente. Tres cuidados, porque volcar de más es peor:
    · sólo si el cambio se hizo en ESTE documento, capa y cuadro: la hoja podría
      estar mostrando otra cosa;
-   · si el dibujo cambió en el documento después de marcarlo (una herramienta que
-     escribe directo), la hoja es la vieja: no se la vuelca encima;
+   · si el dibujo cambió en el documento sin pasar por la hoja (una herramienta
+     que escribe directo), la hoja es la vieja: no se la vuelca encima. Por eso
+     se anota qué tenía el documento la última vez que los dos coincidieron;
    · nunca reproduciendo: ahí la hoja no acompaña al cuadro (se ven imágenes).
 
    @module animation/trazo-a-salvo
@@ -24,12 +25,16 @@
   const animation = LOW.animation = LOW.animation || {};
   const dz = () => (typeof DZ !== "undefined" ? DZ : null);
   let marca = null, volcando = false;
-  const contenido = (doc) => (doc.drawing ? doc.drawing.content : null);
+  let coincidian = "";      // el dibujo del documento cuando se pintó o se volcó la hoja
+  const contenido = (doc) => {
+    const c = doc && doc.drawing ? doc.drawing.content : "";
+    return animation.drawingIsEmpty(c) ? "" : c;       // sin dibujo y dibujo vacío son lo mismo
+  };
 
   function volcar(doc) {
     const d = dz();
     if (volcando || !d || !doc || d.doc !== doc || d.docPendiente !== doc || !marca) return false;
-    if (marca.doc !== doc || marca.capa !== doc.layerId || marca.cuadro !== doc.frame || marca.contenido !== contenido(doc)) return false;
+    if (marca.doc !== doc || marca.capa !== doc.layerId || marca.cuadro !== doc.frame || coincidian !== contenido(doc)) return false;
     if (d.playback && d.playback.playing) return false;
     volcando = true;
     try { global.dzDocCommit(); } finally { volcando = false; marca = null; }
@@ -41,11 +46,20 @@
     if (typeof orig !== "function" || orig.__aSalvo || !P) return false;
     const env = function () {
       const doc = dz() && dz().doc;
-      marca = doc ? { doc, capa: doc.layerId, cuadro: doc.frame, contenido: contenido(doc) } : null;
+      marca = doc ? { doc, capa: doc.layerId, cuadro: doc.frame } : null;
       return orig.apply(this, arguments);
     };
     env.__aSalvo = true;
     global.dzMarkDirty = env;
+    for (const nombre of ["dzCanvasSet", "dzDocCommit"]) {
+      const f = global[nombre];
+      const sincronizar = function () {
+        const r = f.apply(this, arguments);
+        coincidian = contenido(dz() && dz().doc);
+        return r;
+      };
+      global[nombre] = Object.assign(sincronizar, f);
+    }
     for (const nombre of ["goTo", "selectLayer", "apply", "applySelectedTiming", "createBlankDrawing"]) {
       const metodo = P[nombre];
       if (typeof metodo !== "function") continue;

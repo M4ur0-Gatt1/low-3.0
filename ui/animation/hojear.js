@@ -46,7 +46,11 @@
 
   /* ── hojear ─────────────────────────────────────────────────────────────── */
   let ultima = null;      // la última tecla apretada: la que hay que soltar
-  let lapiz = false;      // ¿hay un botón o el lápiz apoyado?
+  // los punteros apoyados, por su número: un dedo que se levanta no puede hacer
+  // creer que se levantó el lápiz
+  const apoyados = new Set();
+  const plumaAbierta = () => typeof PEN !== "undefined" && !!PEN;
+  const volcar = (doc) => { if (animation.trazoASalvo) animation.trazoASalvo.volcar(doc); };
   let vivo = null;
 
   function terminar() {
@@ -54,17 +58,19 @@
     const v = vivo; vivo = null;
     global.clearInterval(v.reloj);
     if (animation.cebollaAlReproducir) animation.cebollaAlReproducir.marcar(false);
-    if (dz() && dz().doc === v.doc) v.doc.goTo(v.desde);
+    v.doc.goTo(v.desde);          // también si ya no es el documento activo: no puede quedar en un vecino
     return true;
   }
   function empezar() {
     const d = dz(), doc = d && d.doc;
     if (vivo) { avisar("Hojeando · soltá la tecla para volver al cuadro " + vivo.desde); return true; }
     if (!doc || !doc.layer) { avisar("Hojear: abrí un documento con dibujos"); return false; }
-    if (lapiz) return false;                       // a mitad de un trazo no se cambia de cuadro
+    if (apoyados.size) return false;               // a mitad de un trazo no se cambia de cuadro
+    if (plumaAbierta()) { avisar("Terminá el trazado de la Pluma (Enter) y después hojeá"); return false; }
     if (d.playback && d.playback.playing) d.playback.stop();
     const cuadros = secuencia(doc.layer, doc.frame);
     if (!cuadros.length) { avisar("Hojear: esta capa no tiene un dibujo anterior ni uno siguiente"); return false; }
+    volcar(doc);
     vivo = { doc, desde: doc.frame, cuadros, i: 0, tecla: ultima, reloj: 0 };
     if (animation.cebollaAlReproducir) animation.cebollaAlReproducir.marcar(true);
     doc.goTo(cuadros[0]);
@@ -79,15 +85,20 @@
     return true;
   }
 
-  global.addEventListener("keydown", (e) => { ultima = e.code || e.key; }, true);
+  global.addEventListener("keydown", (e) => {
+    ultima = e.code || e.key;
+    // otra tecla mientras se hojea: primero se vuelve al cuadro de partida, para
+    // que insertar, borrar o cambiar de solapa actúen ahí y no en el vecino
+    if (vivo && vivo.tecla !== ultima) terminar();
+  }, true);
   global.addEventListener("keyup", (e) => {
     const c = e.code || e.key;
     if (vivo && vivo.tecla === c) terminar();
     if (ultima === c) ultima = null;
   }, true);
-  global.addEventListener("pointerdown", () => { terminar(); lapiz = true; }, true);
-  for (const fin of ["pointerup", "pointercancel"]) global.addEventListener(fin, () => { lapiz = false; }, true);
-  global.addEventListener("blur", () => { terminar(); ultima = null; lapiz = false; });
+  global.addEventListener("pointerdown", (e) => { terminar(); apoyados.add(e.pointerId); }, true);
+  for (const fin of ["pointerup", "pointercancel"]) global.addEventListener(fin, (e) => { apoyados.delete(e.pointerId); }, true);
+  global.addEventListener("blur", () => { terminar(); ultima = null; apoyados.clear(); });
 
   /* ── repetir lo elegido ─────────────────────────────────────────────────── */
   function envolverPlayback() {
@@ -108,6 +119,8 @@
     if (pb.playing) { pb.stop(); avisar("Reproducción detenida"); return true; }
     const t = tramoDe(d.doc.cellSelection);
     if (!t) { avisar("Elegí dos o más cuadros en la línea de tiempo y volvé a pedirlo"); return false; }
+    if (plumaAbierta()) { avisar("Terminá el trazado de la Pluma (Enter) y después repetí"); return false; }
+    volcar(d.doc);
     pb.tramo = { in: t.in, out: t.out, bucle: pb.loop };
     pb.loop = true;
     pb.play();
