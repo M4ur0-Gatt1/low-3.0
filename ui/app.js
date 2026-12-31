@@ -1270,7 +1270,7 @@ $("#dzDiscBtn").onclick = () => dzDiscToggle();
       if (!DZ.keyrev) dzKeysLoad();
       const k = typeof dzAtajoDe === "function" ? dzAtajoDe(e) : (e.key.length === 1 ? e.key.toLowerCase() : null), act = k && DZ.keyrev[k];
       // con la pluma abierta, Enter cierra el trazado: eso manda
-      if (act && !(k === "enter" && PEN)) { e.preventDefault(); dzRunAction(act); if (DZ_KEY_LABELS[act]) dzSetStatus(DZ_KEY_LABELS[act] + " · lo pidio la tecla «" + (typeof dzAtajoEtiqueta === "function" ? dzAtajoEtiqueta(k) : k.toUpperCase()) + "» (cambiala en Preferencias → atajos)"); }   /* DE DONDE VINO: «se activa sola una herramienta pincel sin que nadie la elija». Una tecla suelta cambia de herramienta, y las ExpressKeys de una tableta mandan teclas: si vino del teclado, que lo diga. */
+      if (act && !(k === "enter" && PEN)) { e.preventDefault(); DZ.aviso = ""; dzRunAction(act); const tecla = "«" + (typeof dzAtajoEtiqueta === "function" ? dzAtajoEtiqueta(k) : k.toUpperCase()) + "»"; if (DZ_KEY_LABELS[act]) dzSetStatus(DZ.aviso ? DZ.aviso + " · tecla " + tecla : DZ_KEY_LABELS[act] + " · lo pidió la tecla " + tecla + " (cambiala en Preferencias → atajos)"); }   /* DE DONDE VINO: «se activa sola una herramienta pincel sin que nadie la elija». Una tecla suelta cambia de herramienta, y las ExpressKeys de una tableta mandan teclas: si vino del teclado, que lo diga. */
     }
     if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); dzUndo(); }
     if (e.ctrlKey && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); dzRedo(); }
@@ -4628,7 +4628,7 @@ function dzTlFramesRender() {
     box.appendChild(c);
     if (num != null) dzTlThumbFromDoc(c, i);
   }
-  $("#tlInfo").textContent = total + " cuadro(s)";
+  $("#tlInfo").textContent = LOW.animation.contadoresDeCuadro.texto(sc.lastFrame() || 1);   // no `total`: suma seis casilleros vacíos
   dzTimelineBadges();
   dzSbFrame();
   dzXsRender();
@@ -7531,7 +7531,7 @@ function dzSerialize(svg) {
 function dzSetStatus(txt) {
   const el = $("#dzStatus");
   const sb = $("#sbHint");
-  if (sb) sb.textContent = txt || "";
+  if (sb) sb.textContent = txt || ""; DZ.aviso = txt || "";   // lo último que se dijo: el atajo no lo pisa con su cartel genérico
   if (!txt) { el.hidden = true; el.textContent = ""; return; }
   el.hidden = false; el.textContent = txt;
 }

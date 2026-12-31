@@ -939,6 +939,7 @@
         { icon: "≡", label: "Una celda por dibujo (sacar holds)", action: () => doc.applySelectedTiming("dedupe", sel) },
         "separator",
         { icon: "⟲", label: "Invertir el orden", action: () => doc.applySelectedTiming("reverse", sel) },
+        ...(animation.hojear ? [{ icon: "▶", label: "Reproducir en bucle sólo estos cuadros", shortcut: "Shift+Enter", disabled: largo < 2, action: () => animation.hojear.repetirElegidos() }] : []),
         { icon: "↻", label: "Repetir el tramo", action: () => doc.applySelectedTiming("repeat", sel, 1) },
         { icon: "⇄", label: "Ida y vuelta (ping-pong)", action: () => doc.applySelectedTiming("swing", sel) },
         "separator",
