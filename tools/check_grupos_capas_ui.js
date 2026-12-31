@@ -9,8 +9,8 @@
    4. plegar esconde sus filas; desplegar las devuelve;
    5. clic derecho en el encabezado → «Desagrupar»; un Ctrl+Z lo vuelve a armar;
    6. un nombre con HTML no se ejecuta en el cuadro de renombrar. */
-const endpoint = "http://127.0.0.1:9223";
-const pageUrl = "http://127.0.0.1:8791/ui/index.html?mock=1";
+const endpoint = process.argv[2] || "http://127.0.0.1:9223";
+const pageUrl = process.argv[3] || "http://127.0.0.1:8791/ui/index.html?mock=1";
 
 async function main() {
   const target = await (await fetch(endpoint + "/json/new?about:blank", { method: "PUT" })).json();
@@ -76,6 +76,12 @@ async function main() {
     const fila = (cid) => `.tl2-row[data-layer-row="${cid}"] .tl2-name`;
     const ids = await ev(`window.__c`);
 
+    // 0. un scroll que venía de antes no cierra el menú recién abierto; uno posterior sí
+    await derecho(fila(ids.cuerpo));
+    const tarde = await ev(`(async()=>{ const hay = () => !!document.querySelector(".ctx-menu"), n = document.querySelector('${fila(ids.cuerpo)}'), r = n.getBoundingClientRect(), sc = () => document.body.dispatchEvent(new Event("scroll"));
+      closeCtxMenu(); n.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.x + 5, clientY: r.y + 5 })); sc(); const recien = hay();
+      await new Promise(r => setTimeout(r, 260)); sc(); return { recien, despues: hay() }; })()`);
+    if (!tarde.recien || tarde.despues) mal("el scroll y el menú", tarde);
     // 1. agrupar con el clic derecho
     await derecho(fila(ids.cuerpo));
     await elegirMenu("Agrupar esta capa");
