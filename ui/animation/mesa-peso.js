@@ -11,8 +11,12 @@
    proponen solos, porque ahí la silueta sí es el cuerpo.
 
    NO TOCA EL DIBUJO. Las marcas viven mientras el documento está abierto: no se
-   guardan, no entran en Deshacer y no salen en la exportación. Son de cada
-   DIBUJO, no del cuadro: al cambiar el ritmo siguen en su lugar.
+   guardan y no salen en la exportación. Son de cada DIBUJO, no del cuadro: al
+   cambiar el ritmo siguen en su lugar. Mientras se marca, Ctrl+Z deshace marcas
+   y Suprimir saca el punto; el dibujo tiene su propio Deshacer y no se toca.
+
+   SE REVISA LO QUE SE VE AL REPRODUCIR. El punto se guarda en el dibujo, y para
+   revisarlo se lo lleva por el movimiento de la capa en cada cuadro.
 
    @module animation/mesa-peso
    ══════════════════════════════════════════════════════════════════════════ */
@@ -25,13 +29,13 @@
   const avisar = (t) => { if (typeof global.dzSetStatus === "function") global.dzSetStatus(t); };
 
   const porDoc = new WeakMap();
-  let abierto = false, marcando = true, panel = null, pintando = null, lugar = null, llevando = null;
+  let abierto = false, marcando = true, panel = null, pintando = null, lugar = null, llevando = null, seguro = false;
 
   /** Las marcas de la capa actual. */
   function marcas(doc) {
     let m = porDoc.get(doc); if (!m) porDoc.set(doc, m = new Map());
     let c = m.get(doc.layerId);
-    if (!c) m.set(doc.layerId, c = { cosa: "personaje", puntos: new Map(), piso: new Set(), descartados: new Set(), arranca: false, termina: false, tocado: false });
+    if (!c) m.set(doc.layerId, c = { cosa: "personaje", puntos: new Map(), piso: new Set(), descartados: new Set(), arranca: false, termina: false, sombra: false, pila: [], rehacer: [] });
     return c;
   }
   /** Los dibujos de la capa en el orden en que se ven: [{ cuadro, numero }]. */
@@ -40,6 +44,37 @@
     let antes = null;
     for (let f = 1, n = ly.lastFrame(); f <= n; f++) { const v = ly.cellAt(f); if (v && v !== antes) out.push({ cuadro: f, numero: v }); antes = v; }
     return out;
+  }
+  /** Lo que se ve en cada momento: un paso por dibujo, y uno por cuadro si un dibujo
+   *  sostenido (4 cuadros o más) se mueve con la capa. `clave` nombra el paso para
+   *  el piso: el dibujo y, en un sostenido que se mueve, cuánto lleva puesto. */
+  function pasos(doc) {
+    const lista = dibujos(doc), ly = doc.layer, fin = ly ? ly.lastFrame() : 0, out = [];
+    lista.forEach((d, i) => {
+      const hasta = lista[i + 1] ? lista[i + 1].cuadro : fin + 1; let antes = null;
+      for (let f = d.cuadro; f < hasta && ly.cellAt(f) === d.numero; f++) {
+        const m = doc.scene.matrizCapa ? doc.scene.matrizCapa(ly.id, f) : null, s = m ? m.join() : "";
+        if (f > d.cuadro && (s === antes || hasta - d.cuadro < 4)) continue;
+        antes = s; out.push({ cuadro: f, numero: d.numero, clave: f === d.cuadro ? String(d.numero) : d.numero + "+" + (f - d.cuadro), matriz: m });
+      }
+    });
+    return out;
+  }
+  const visto = (p, m) => (m ? { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] } : { x: p.x, y: p.y });
+
+  /* ── deshacer marcas: una pila propia, aparte de la del dibujo ─────────────── */
+  const copia = (m, cuadro) => ({ cosa: m.cosa, puntos: new Map(m.puntos), piso: new Set(m.piso), arranca: m.arranca, termina: m.termina, sombra: m.sombra, cuadro });
+  function anotar(m) { m.pila.push(copia(m, documento().frame)); if (m.pila.length > 200) m.pila.shift(); m.rehacer = []; }
+  function volver(de, a, texto) {
+    const doc = documento(), m = marcas(doc), v = m[de].pop();
+    if (!v) { avisar(texto); return; }
+    m[a].push(copia(m, doc.frame)); const { cuadro, ...resto } = v; Object.assign(m, resto);
+    if (doc.frame !== cuadro) doc.goTo(cuadro); pintar();
+  }
+  function quitar() {
+    const doc = documento(), m = marcas(doc), lista = dibujos(doc), d = lista[actual(doc, lista)];
+    if (!d || !m.puntos.has(d.numero)) { avisar("Este dibujo no tiene punto marcado · para borrar el dibujo, apagá «Marcar el punto»"); return; }
+    anotar(m); m.puntos.delete(d.numero); pintar(); avisar("Punto quitado · Ctrl+Z lo devuelve");
   }
   function actual(doc, lista) {
     let k = -1; for (let i = 0; i < lista.length; i++) if (lista[i].cuadro <= doc.frame) k = i;
@@ -57,7 +92,7 @@
         const d = doc.level && doc.level.byNumber(numero); if (!d || !d.content) continue;
         const g = document.createElementNS(NS, "g"); g.innerHTML = d.content; svg.appendChild(g);
         const b = g.getBBox(); g.remove();
-        if (b.width || b.height) out.set(numero, { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+        if (b.width || b.height) out.set(numero, { x: b.x + b.width / 2, y: b.y + b.height / 2, arriba: b.y, abajo: b.y + b.height });
       }
     } catch (_) { /* lo que no se pudo medir queda para marcar a mano */ } finally { svg.remove(); }
     return out;
@@ -72,16 +107,21 @@
       while (b < ps.length && y - ps[b].y < min && ps[b].y <= y) b++;
       const viene = a < 0 ? i > 0 && bajo - y < min : ps[a].y < y, sigue = b >= ps.length ? bajo - y < min : ps[b].y < y;
       const cima = (i === 0 || ps[i - 1].y <= y) && (i === ps.length - 1 || ps[i + 1].y <= y || bajo - y < min);
-      if (viene && sigue && cima && (a >= 0 || b < ps.length)) out.add(ps[i].numero);
+      if (viene && sigue && cima && (a >= 0 || b < ps.length)) out.add(ps[i].clave);
     }
     return out;
   }
-  function proponer() {
+  /** Completa los que faltan. Lo marcado a mano sólo se cambia si se lo piden. */
+  function proponer(todos) {
     const doc = documento(); if (!doc) return;
     const m = marcas(doc), lista = dibujos(doc);
-    for (const [n, p] of centros(doc, lista)) m.puntos.set(n, p);
+    const cs = centros(doc, lista), v = [...cs.values()], ancho = (f) => Math.max(...v.map(f)) - Math.min(...v.map(f));
+    anotar(m);
+    for (const [n, p] of cs) if (todos === true || !m.puntos.has(n)) m.puntos.set(n, { x: p.x, y: p.y });
+    // la sombra o el fondo estiran la caja: todas terminan en el mismo borde
+    m.sombra = m.cosa !== "personaje" && v.length > 4 && ancho((p) => p.arriba) > 30 && ancho((p) => p.abajo) < .15 * ancho((p) => p.arriba);
     if (m.cosa !== "personaje") {
-      m.piso = toques(lista.filter((d) => m.puntos.has(d.numero)).map((d) => ({ ...m.puntos.get(d.numero), numero: d.numero })));
+      if (todos === true || !m.piso.size) m.piso = toques(pasos(doc).filter((d) => m.puntos.has(d.numero)).map((d) => ({ ...visto(m.puntos.get(d.numero), d.matriz), clave: d.clave })));
       m.arranca = m.termina = true;
     }
     avisar(m.cosa === "personaje" ? "Puse el punto en el centro de cada dibujo: en un personaje es sólo un comienzo, llevalo a la cadera" : "Puse el punto en el centro de cada dibujo · corregí el que no esté bien"); pintar();
@@ -89,10 +129,12 @@
 
   /* ── revisar ──────────────────────────────────────────────────────────────── */
   function resultado(doc) {
-    const m = marcas(doc), ps = dibujos(doc).filter((d) => m.puntos.has(d.numero)).map((d) => ({ cuadro: d.cuadro, numero: d.numero, ...m.puntos.get(d.numero) }));
-    const r = animation.revisarPeso.revisar(ps, { fps: doc.scene.fps, cosa: m.cosa, contactos: ps.filter((p) => m.piso.has(p.numero)).map((p) => p.cuadro), arrancaEnAire: m.arranca, terminaEnAire: m.termina });
-    const num = (c) => ps.find((p) => p.cuadro === c)?.numero;
+    const m = marcas(doc), ps = pasos(doc).filter((d) => m.puntos.has(d.numero)).map((d) => ({ cuadro: d.cuadro, clave: d.clave, ...visto(m.puntos.get(d.numero), d.matriz) }));
+    const r = animation.revisarPeso.revisar(ps, { fps: doc.scene.fps, cosa: m.cosa, contactos: ps.filter((p) => m.piso.has(p.clave)).map((p) => p.cuadro), arrancaEnAire: m.arranca, terminaEnAire: m.termina });
+    const num = (c) => ps.find((p) => p.cuadro === c)?.clave;
     for (const a of r.avisos) a.clave = [a.tipo, num(a.desde), num(a.hasta)].join(":");
+    let rig = false; try { rig = typeof dzRigTracks === "function" && Object.keys(dzRigTracks()).length > 0; } catch (_) { /* sin rig */ }
+    if (rig && ps.length) r.callados.push({ desde: ps[0].cuadro, hasta: ps[ps.length - 1].cuadro, motivo: "Lo que mueven los huesos del rig no entra en la cuenta." });
     return { ps, ...r };
   }
 
@@ -114,7 +156,7 @@
     panel.addEventListener("click", alClic);
     panel.addEventListener("change", (e) => {
       const k = e.target.dataset.c, doc = documento(); if (!k || !doc) return;
-      const m = marcas(doc); m[k] = k === "cosa" ? e.target.value : e.target.checked;
+      const m = marcas(doc); anotar(m); m[k] = k === "cosa" ? e.target.value : e.target.checked;
       if (k === "cosa" && m.cosa !== "personaje" && !m.puntos.size) proponer(); else pintar();
       e.target.blur();
     });
@@ -126,12 +168,12 @@
     const tira = panel.querySelector(".mp-tira");
     tira.addEventListener("pointerdown", (e) => {
       const c = e.target.closest("[data-piso]"), doc = documento(); if (!c || !doc || e.button) return;
-      pintando = { valor: !marcas(doc).piso.has(+c.dataset.piso) }; piso(+c.dataset.piso); e.preventDefault();
+      anotar(marcas(doc)); pintando = { valor: !marcas(doc).piso.has(c.dataset.piso) }; piso(c.dataset.piso); e.preventDefault();
     });
     global.addEventListener("pointermove", (e) => {
       if (llevando) { lugar = { x: e.clientX - llevando.x, y: e.clientY - llevando.y }; ubicar(); return; }
       if (!pintando) return;
-      const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-piso]"); if (c && panel.contains(c)) piso(+c.dataset.piso);
+      const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-piso]"); if (c && panel.contains(c)) piso(c.dataset.piso);
     });
     global.addEventListener("pointerup", () => { pintando = llevando = null; });
     global.addEventListener("pointercancel", () => { pintando = llevando = null; });
@@ -144,12 +186,17 @@
   }
   function alClic(e) {
     const b = e.target.closest("button"), doc = documento(); if (!b || !doc) return;
-    const m = marcas(doc), a = b.dataset.a;
-    if (b.dataset.piso) { if (e.detail === 0) { pintando = { valor: !m.piso.has(+b.dataset.piso) }; piso(+b.dataset.piso); pintando = null; } return; }   // con el teclado
+    const m = marcas(doc), a = b.dataset.a; if (a !== "proponer") seguro = false;
+    if (b.dataset.piso) { if (e.detail === 0) { anotar(m); pintando = { valor: !m.piso.has(b.dataset.piso) }; piso(b.dataset.piso); pintando = null; } return; }   // con el teclado
     if (b.dataset.ir) doc.goTo(+b.dataset.ir);
     else if (b.dataset.descartar) m.descartados.add(b.dataset.descartar);
     else if (a === "cerrar") return cerrar();
-    else if (a === "proponer") return proponer();
+    else if (a === "proponer") {
+      const faltan = dibujos(doc).some((d) => !m.puntos.has(d.numero));
+      if (faltan) return proponer();
+      if (seguro) { seguro = false; return proponer(true); }
+      seguro = true; pintar(); avisar("Todos tienen su punto: otro clic los reemplaza por el centro del dibujo"); return;
+    }
     else if (a === "marcar") marcando = !marcando;
     else if (a === "devolver") m.descartados.clear();
     if (e.detail) b.blur();                       // que las teclas vuelvan a la mesa
@@ -169,10 +216,11 @@
     huella();
     const doc = documento(); if (!panel || !abierto) return;
     if (!doc || !doc.layer) { cerrar(); return; }
-    const m = marcas(doc), lista = dibujos(doc), k = actual(doc, lista), r = resultado(doc);
+    const m = marcas(doc), lista = pasos(doc), k = actual(doc, lista), r = resultado(doc);
+    panel.querySelector('[data-a="proponer"]').textContent = seguro ? "¿Reemplazar todos?" : "Proponer";
     panel.querySelector('[data-c="cosa"]').value = m.cosa;
     for (const c of ["arranca", "termina"]) panel.querySelector(`[data-c="${c}"]`).checked = m[c];
-    const faltan = lista.filter((d) => !m.puntos.has(d.numero)).length, bm = panel.querySelector(".mp-marcar");
+    const faltan = new Set(lista.filter((d) => !m.puntos.has(d.numero)).map((d) => d.numero)).size, bm = panel.querySelector(".mp-marcar");
     bm.classList.toggle("on", marcando); bm.setAttribute("aria-pressed", String(marcando));
     bm.textContent = marcando ? (faltan ? `Clic en la hoja: ${m.cosa === "personaje" ? "la cadera" : "el centro"} · faltan ${faltan}` : "Clic en la hoja: corregir el punto") : "Marcar el punto";
     document.querySelector("#dzCanvas").classList.toggle("marcando-peso", marcando);
@@ -180,11 +228,13 @@
     const tira = panel.querySelector(".mp-tira"), foco = tira.contains(document.activeElement) ? document.activeElement.dataset : null;
     tira.innerHTML = lista.map((d, i) => `<span class="mp-celda${i === k ? " aca" : ""}${en(d.cuadro) ? " raro" : ""}">
       <button type="button" data-ir="${d.cuadro}" class="${m.puntos.has(d.numero) ? "con" : ""}" title="Dibujo del cuadro ${d.cuadro}" aria-label="Ir al cuadro ${d.cuadro}${m.puntos.has(d.numero) ? ", con punto" : ", sin punto"}">${d.cuadro}</button>
-      <button type="button" data-piso="${d.numero}" class="${m.piso.has(d.numero) ? "con" : ""}" aria-pressed="${m.piso.has(d.numero)}" aria-label="Toca el piso en el cuadro ${d.cuadro}"></button></span>`).join("");
+      <button type="button" data-piso="${d.clave}" class="${m.piso.has(d.clave) ? "con" : ""}" aria-pressed="${m.piso.has(d.clave)}" aria-label="Toca el piso en el cuadro ${d.cuadro}"></button></span>`).join("");
     if (foco) tira.querySelector(foco.ir ? `[data-ir="${foco.ir}"]` : `[data-piso="${foco.piso}"]`)?.focus();
     const aca = tira.children[k]; if (aca && !pintando) { const x = aca.offsetLeft; if (x < tira.scrollLeft || x > tira.scrollLeft + tira.clientWidth - 30) tira.scrollLeft = x - tira.clientWidth / 2; }
     const bien = r.tramos.filter((t) => t.sinRarezas), fila = (clase, a, texto, extra = "") => `<div class="mp-item ${clase}"><button type="button" data-ir="${a.desde}">${rango(a)}</button><span>${esc(texto)}</span>${extra}</div>`;
     panel.querySelector(".mp-lista").innerHTML = (r.ps.length ? "" : `<p class="mp-ayuda">Marcá el mismo punto en cada dibujo y dónde toca el piso.</p>`) +
+      (m.sombra ? `<p class="mp-ojo">¿El dibujo tiene sombra o fondo? Los centros salieron corridos: corregilos con un clic en la hoja.</p>` : "") +
+      (lista.some((d) => d.matriz) && r.ps.length ? `<p class="mp-ayuda">Reviso el recorrido con el movimiento de la capa, como se ve al reproducir.</p>` : "") +
       vistos.map((a) => fila("pregunta", a, a.texto, `<button type="button" data-descartar="${a.clave}" aria-label="Descartar este aviso" title="Es a propósito">×</button>`)).join("") +
       bien.map((t) => fila("visto", t, "No vi nada raro en la caída.")).join("") +
       (r.ps.length ? r.callados.map((c) => fila("callado", c, "Sin revisar. " + c.motivo)).join("") : "") +
@@ -202,7 +252,7 @@
     g.setAttribute("class", "dz-onion dz-peso"); g.setAttribute("pointer-events", "none");
     g.innerHTML = `<polyline points="${ps.map((d) => n(d.p.x) + "," + n(d.p.y)).join(" ")}" fill="none" stroke="#2B7FFF" stroke-width="${n(1.5 * e)}" opacity=".7"/>` + ps.map(({ p, i, numero }) =>
       `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="${n((i === k ? 6 : 3.5) * e)}" fill="${i === k ? "#F0450E" : "#2B7FFF"}" stroke="#fff" stroke-width="${n(e)}"/>` +
-      (m.piso.has(numero) ? `<path d="M${n(p.x - 8 * e)} ${n(p.y + 10 * e)}h${n(16 * e)}" stroke="${i === k ? "#F0450E" : "#2B7FFF"}" stroke-width="${n(3 * e)}"/>` : "")).join("");
+      (m.piso.has(String(numero)) ? `<path d="M${n(p.x - 8 * e)} ${n(p.y + 10 * e)}h${n(16 * e)}" stroke="${i === k ? "#F0450E" : "#2B7FFF"}" stroke-width="${n(3 * e)}"/>` : "")).join("");
     svg.appendChild(g);
   }
 
@@ -228,12 +278,22 @@
     e.preventDefault(); e.stopImmediatePropagation(); if (e.button) return;
     const doc = documento(), t = document.querySelector("#dzCanvas > svg")?.getScreenCTM(), lista = dibujos(doc), k = actual(doc, lista);
     if (!t || k < 0) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(t.inverse()), m = marcas(doc), nuevo = !m.puntos.has(lista[k].numero);
-    m.puntos.set(lista[k].numero, { x: p.x, y: p.y }); if (e.shiftKey) m.piso.add(lista[k].numero);
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(t.inverse()), m = marcas(doc); anotar(m); seguro = m.sombra = false; const nuevo = !m.puntos.has(lista[k].numero);
+    m.puntos.set(lista[k].numero, { x: p.x, y: p.y }); if (e.shiftKey) m.piso.add(String(lista[k].numero));
     if (nuevo && lista[k + 1]) doc.goTo(lista[k + 1].cuadro);          // corregir uno ya marcado no avanza
     pintar();
   }, true);
   global.addEventListener("keydown", (e) => { if (abierto && e.key === "Escape") { cerrar(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // en captura y antes que app.js: con «marcar» encendido estas teclas son de las marcas
+  global.addEventListener("keydown", (e) => {
+    if (!abierto || !marcando || e.altKey || e.target.closest?.("input:not([type=checkbox]), textarea, [contenteditable=true]")) return;
+    const ctrl = e.ctrlKey || e.metaKey, t = e.key.toLowerCase();
+    if (ctrl && t === "z" && !e.shiftKey) volver("pila", "rehacer", "No quedan marcas por deshacer · para deshacer el dibujo, apagá «Marcar el punto»");
+    else if (ctrl && (t === "y" || t === "z")) volver("rehacer", "pila", "No hay marcas por rehacer");
+    else if (!ctrl && (e.key === "Delete" || e.key === "Backspace")) quitar();
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   global.addEventListener("resize", pintar);
 
   function enganchar() {
@@ -242,7 +302,7 @@
       const r = cebolla.apply(this, arguments); if (abierto) { try { if (dz().playback?.playing) huella(); else pintar(); } catch (_) { /* no puede tumbar la mesa */ } } return r; }, cebolla);
     if (typeof menu === "function") global.dzMenuAction = Object.assign(function (act) { return act === "revisar-peso" ? alternar() : menu.apply(this, arguments); }, menu);
   }
-  animation.mesaPeso = { abrir, cerrar, alternar, proponer, toques, dibujos, resultado: () => resultado(documento()), abierto: () => abierto };
+  animation.mesaPeso = { abrir, cerrar, alternar, proponer, toques, dibujos, pasos, resultado: () => resultado(documento()), abierto: () => abierto };
   global.dzRevisarPeso = alternar;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enganchar, { once: true }); else enganchar();
 })(window);

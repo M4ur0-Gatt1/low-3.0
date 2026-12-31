@@ -1,12 +1,12 @@
 /* ══ REVISAR EL PESO (animation/mesa-peso.js) ══════════════════════════════ */
 .dz-mesapeso {
-  position: fixed; z-index: 20; width: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  position: fixed; z-index: 20; width: 300px; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
   border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--panel, #17181c); color: var(--fg, #e6e9f0);
   font: 500 12px Figtree, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.35);
 }
 .dz-mesapeso[hidden] { display: none; }
 .dz-mesapeso header, .dz-mesapeso .mp-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dz-mesapeso header { padding: 0; border: 0; min-height: 0; height: 26px; background: none; cursor: move; touch-action: none; flex: none; }
+.dz-mesapeso header { padding: 0; border: 0; min-height: 0; height: 26px; cursor: move; touch-action: none; flex: none; position: sticky; top: -10px; background: var(--panel, #17181c); z-index: 1; }
 .dz-mesapeso .mp-marcar, .dz-mesapeso .mp-fila { flex: none; }
 .dz-mesapeso label { display: flex; align-items: center; gap: 6px; }
 .dz-mesapeso button, .dz-mesapeso select { height: 26px; padding: 0 9px; border-radius: 5px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -15,6 +15,7 @@
 .dz-mesapeso :focus-visible { outline: 2px solid var(--accent, #F0450E); outline-offset: 1px; }
 .dz-mesapeso .mp-marcar.on { background: var(--accent, #F0450E); border-color: transparent; color: #fff; }
 .dz-mesapeso .mp-ayuda { margin: 0; opacity: .7; line-height: 1.35; }
+.dz-mesapeso .mp-ojo { margin: 0; padding: 6px 8px; border-radius: 5px; border-left: 4px solid #FFB82E; line-height: 1.35; }
 .dz-mesapeso .mp-tira { display: flex; overflow-x: auto; flex: none; padding-bottom: 4px; touch-action: none; user-select: none; }
 .dz-mesapeso .mp-celda { flex: none; width: 24px; display: flex; flex-direction: column; }
 .dz-mesapeso .mp-celda button { width: 24px; height: 22px; padding: 0; border-radius: 0; font-size: 10px; font-variant-numeric: tabular-nums; }
@@ -23,7 +24,7 @@
 .dz-mesapeso .mp-celda button[data-piso].con { background: #b98a4a; }
 .dz-mesapeso .mp-celda.aca button[data-ir] { box-shadow: inset 0 -3px var(--accent, #F0450E); font-weight: 700; }
 .dz-mesapeso .mp-celda.raro button[data-ir] { border-top: 3px solid #FFB82E; }
-.dz-mesapeso .mp-lista { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.dz-mesapeso .mp-lista { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .dz-mesapeso .mp-item { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line, rgba(255,255,255,.12)); line-height: 1.35; }
 .dz-mesapeso .mp-item button[data-ir] { grid-column: 1; justify-self: start; height: auto; padding: 0; border: 0; text-decoration: underline; font-weight: 700; }
 .dz-mesapeso .mp-item span { grid-column: 1 / -1; grid-row: 2; }

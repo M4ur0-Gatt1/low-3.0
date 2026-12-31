@@ -85,6 +85,32 @@ async function main() {
     await boton("#dzMesaPeso [data-descartar]"); assert.equal((await estado()).pregunta.length, 0, "no se descartó");
     await boton("#dzMesaPeso .mp-devolver"); assert.equal((await estado()).pregunta.length, 1);
 
+    // proponer no pisa lo marcado a mano, y si están todos pregunta antes
+    const pts = () => ev(`JSON.stringify([...document.querySelectorAll("#dzCanvas .dz-peso circle")].map((c) => [c.getAttribute("cx"), c.getAttribute("cy")]))`);
+    await ev("DZ.doc.goTo(1), 1"); await mouse("mousePressed", pos[0][0], pos[0][1] - 40); await mouse("mouseReleased", pos[0][0], pos[0][1] - 40); await wait(100);
+    const amano = await pts(); await boton('#dzMesaPeso [data-a="proponer"]'); assert.equal(await pts(), amano, "un clic en Proponer pisó lo marcado");
+    assert.match(await ev(`document.querySelector('#dzMesaPeso [data-a="proponer"]').textContent`), /Reemplazar/);
+    await boton('#dzMesaPeso [data-a="proponer"]'); assert.notEqual(await pts(), amano);
+    await tecla("z", 2); assert.equal(await pts(), amano, "Ctrl+Z no devolvió los puntos"); await tecla("z", 2);
+    // Ctrl+Z y Suprimir son de las marcas, no del dibujo
+    const supr = async () => { for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 }); await wait(200); };
+    await ev("DZ.doc.goTo(5), 1"); await supr(); assert.equal((await estado()).puntos, 18, "Suprimir no quitó el punto"); assert.equal(await archivo(), a1, "Suprimir tocó el dibujo");
+    await supr(); assert.equal(await archivo(), a1, "Suprimir sin punto tocó el dibujo");
+    await tecla("z", 2); assert.equal((await estado()).puntos, 19); await tecla("y", 2); assert.equal((await estado()).puntos, 18, "Ctrl+Y no rehízo"); await tecla("z", 2);
+    const p0 = (await estado()).piso; assert.equal(p0, "1,2,3,17,18,19");
+
+    // el movimiento de la capa cuenta: el mismo salto bueno, frenado por la capa
+    const mov = (claves) => ev(`(()=>{ const l = DZ.doc.layer; l.mov = ${claves ? `LOW.animation.movData({ claves: ${JSON.stringify(claves)}, pivote: { x: 0, y: 0 }, padre: null })` : "null"}; DZ.doc.emit("layers"); dzOnionRender(); return LOW.animation.mesaPeso.resultado().ps.map((p) => [p.cuadro, p.x, p.y]); })()`);
+    const q0 = await mov(null), q1 = await mov({ 1: { x: 300, y: 0, rot: 0, esc: 1 }, 37: { x: 300, y: -200, rot: 0, esc: 1 } });
+    assert.ok(Math.abs(q1[9][1] - q0[9][1] - 300) < .01 && Math.abs(q1[18][2] - q0[18][2] + 200) < .01, "no usó el movimiento de la capa");
+    assert.match(await ev(`document.querySelector("#dzMesaPeso .mp-lista").textContent`), /movimiento de la capa/); await mov(null);
+
+    // pantalla chica: todo queda adentro y se llega con la rueda
+    await send("Emulation.setDeviceMetricsOverride", { width: 1024, height: 600, deviceScaleFactor: 1, mobile: false }); await wait(300); await foto("peso-chica");
+    const chica = await ev(`(()=>{ const p = document.querySelector("#dzMesaPeso"), r = p.getBoundingClientRect(); p.scrollTop = 9999; const u = p.querySelector(".mp-lista").getBoundingClientRect(); p.scrollTop = 0; return { abajo: r.bottom <= innerHeight, llega: u.bottom <= r.bottom + 1, corre: getComputedStyle(p).overflowY }; })()`);
+    assert.deepEqual(chica, { abajo: true, llega: true, corre: "auto" });
+    await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await wait(300);
+
     // la ventana se corre a un costado
     const cab = await ev(`(()=>{ const r = document.querySelector("#dzMesaPeso header b").getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()`); await trazo([cab, [cab[0] - 200, cab[1] + 40], [cab[0] - 480, cab[1] + 60]]);
     const lug = await ev(`document.querySelector("#dzMesaPeso header b").getBoundingClientRect().x + 5`); assert.ok(Math.abs(lug - (cab[0] - 480)) < 3, "la ventana no se corrió"); await foto("peso-corrida");
@@ -98,6 +124,16 @@ async function main() {
     await boton("#dzMesaPeso .mp-marcar"); await ev("DZ.doc.goTo(1), 1"); await tecla("b");
     const antes = await ev(`DZ.doc.level.byNumber(1).content.length`); await trazo([[hoja.x - 100, hoja.y + 90], [hoja.x - 60, hoja.y + 95], [hoja.x - 20, hoja.y + 90]]); await ev("dzDocCommit?.(), 1");
     assert.ok(await ev(`DZ.doc.level.byNumber(1).content.length`) > antes, "con la ventana abierta no se podía dibujar"); assert.ok(!await ev(`DZ.doc.level.byNumber(1).content.includes("dz-peso")`));
+    // con «marcar» apagado, Ctrl+Z es el del dibujo
+    const con = await ev(`DZ.doc.level.byNumber(1).content.length`); await tecla("z", 2); assert.ok(await ev(`DZ.doc.level.byNumber(1).content.length`) < con, "con marcar apagado Ctrl+Z tenía que deshacer el trazo");
+    // un dibujo sostenido que la capa mueve: un paso por cuadro, y el piso en cada uno
+    await tecla("Escape"); await capa("Quieta", 1, "() => 1"); await ev(`(()=>{ const l = DZ.doc.layer; for (let f = 1; f <= 20; f++) l.setCell(f, 1); l.mov = LOW.animation.movData({ claves: { 1: { x: 0, y: 0, rot: 0, esc: 1 }, 20: { x: 0, y: 500, rot: 0, esc: 1 } }, pivote: { x: 0, y: 0 }, padre: null }); DZ.doc.emit("layers"); })()`);
+    await ev(`dzMenuAction("revisar-peso"), 1`); await wait(200); await ev(`(()=>{ const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = "bocha"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await wait(200);
+    e = await estado(); assert.equal(e.piso, "20", "el toque del sostenido que baja: " + JSON.stringify(e)); assert.equal(await ev("LOW.animation.mesaPeso.resultado().ps.length"), 20);
+    // la sombra estira la caja: lo dice
+    await tecla("Escape"); await capa("Sombra", 13, "(u) => 1 - u * u"); await ev(`DZ.doc.level.drawings.forEach((d) => { d.content += '<ellipse cx="900" cy="' + DZ.doc.scene.height * .8 + '" rx="60" ry="10"/>'; }), 1`);
+    await ev(`dzMenuAction("revisar-peso"), 1`); await wait(200); await ev(`(()=>{ const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = "bocha"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await wait(200);
+    assert.match(await ev(`document.querySelector("#dzMesaPeso .mp-ojo")?.textContent || ""`), /sombra/);
     assert.deepEqual(errores, [], "errores en la página");
     console.log("E2E revisar el peso OK");
   } finally { ws.close(); await fetch(endpoint + "/json/close/" + tab.id).catch(() => {}); }
