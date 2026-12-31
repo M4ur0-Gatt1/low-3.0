@@ -6963,7 +6963,7 @@ export class WebGLDesign3D {
     // en Perspectiva el horizonte y los puntos de fuga se ven SIEMPRE (el marco
     // del cuadro del 2D, sólo si está prendido); «Ejes» muestra los abanicos
     if (this.showAxes) this.updateVPOverlay();
-    else if (this.view === 'persp') this.perspSuperponer();
+    else if (this.view === 'persp' && (!this.taller || this.perspAjustes.activa)) this.perspSuperponer();
     else if (this.vpEl && this.vpEl.style.display !== 'none') this.vpEl.style.display = 'none';
     this.vistaVaciaRevisar();
     // onion-skin por profundidad (depende de la cámara): solo si la vista es

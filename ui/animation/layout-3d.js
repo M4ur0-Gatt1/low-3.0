@@ -153,6 +153,11 @@
       return responderH({ error });
     }
     const vistas = (Array.isArray(m.vistas) ? m.vistas : []).filter((v) => v && typeof v.png === "string" && /^data:image\/png;base64,/.test(v.png));
+    if (m.modo === "actuacion" && vistas.length && vistas.length !== m.vistas.length)
+      return responderH({ error: "Faltan imágenes de la actuación. Volvé a enviarla para conservar el tiempo." });
+    const inicio = m.modo === "actuacion" && m.inicio != null ? m.inicio : 1;
+    if (!Number.isSafeInteger(inicio) || inicio < 1 || inicio > 10000)
+      return responderH({ error: "Cuadro inicial inválido" });
     if (!vistas.length) return responderH({ error: "no llegaron las vistas" });
     const W = sc.width || 1920, H = sc.height || 1080;
     const nombre = String(m.nombre || "Personaje").slice(0, 60);
@@ -163,9 +168,10 @@
       // el GIRO (una vista por cuadro) o la ACTUACIÓN para rotoscopiar (un
       // cuadro de la actuación por cuadro de la escena, desde la cámara del estudio)
       const act = m.modo === "actuacion";
-      const items = vistas.map((v, i) => ({ cuadro: i + 1,
+      const items = vistas.map((v, i) => ({ cuadro: i + inicio,
         content: `<image data-low="toma-3d" href="${v.png}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` }));
-      ly = DZ.doc.setToma3D((act ? "actuacion:" : "giro:") + nombre, items, { hasta: vistas.length, titulo: (act ? "Actuación · " : "Giro · ") + nombre });
+      ly = DZ.doc.setToma3D((act ? "actuacion:" : "giro:") + nombre, items, { hasta: inicio + vistas.length - 1, titulo: (act ? "Actuación · " : "Giro · ") + nombre });
+      if (act && typeof DZ.doc.goTo === "function") DZ.doc.goTo(inicio);
       texto = act
         ? "La actuación de «" + nombre + "»: " + vistas.length + " cuadros en la capa «" + (ly && ly.name) + "» (al fondo, para rotoscopiar) · Ctrl+Z la saca"
         : "El giro de «" + nombre + "»: " + vistas.length + " vistas, una por cuadro, en la capa «" + (ly && ly.name) + "» (al fondo) · Ctrl+Z la saca";

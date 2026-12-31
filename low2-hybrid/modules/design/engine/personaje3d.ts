@@ -35,7 +35,7 @@ import { clone as clonarEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils
 import { capasValidas, piezasValidas, levantarPieza, mascaraATexto, mascaraDeTexto, curvaCaida, idNuevo, CAPA_FUERZA, PIEZA_GROSOR,
   type CapaEscultura, type Pieza, type CaidaPincel } from './modelado3d';
 
-export type BaseCuerpo = 'hombre' | 'mujer' | 'maniqui' | 'hombre-realista' | 'mujer-realista';
+export type BaseCuerpo = 'hombre' | 'mujer' | 'maniqui' | 'hombre-realista' | 'mujer-realista' | 'mh-hombre' | 'mh-mujer';
 /** Qué hace el mouse sobre el personaje en el taller. */
 export type ModoTaller = 'dibujar' | 'posar' | 'animar' | 'esculpir';
 export type PincelEscultura = 'dibujar' | 'arcilla' | 'capa' | 'inflar' | 'desinflar' | 'surco' | 'pellizcar' | 'suavizar' | 'aplanar' | 'raspar'
@@ -55,6 +55,8 @@ export const PARTES_MASCARA: { id: string; nombre: string; huesos: RegExp }[] = 
 ];
 export type FiltroEscultura = 'suavizar' | 'inflar' | 'desinflar' | 'afilar';
 export const CUERPOS: { id: BaseCuerpo; nombre: string; descripcion: string }[] = [
+  { id: 'mh-mujer', nombre: 'MakeHuman · Mujer', descripcion: 'Rostro editable, dientes y lengua' },
+  { id: 'mh-hombre', nombre: 'MakeHuman · Hombre', descripcion: 'Rostro editable, dientes y lengua' },
   { id: 'hombre', nombre: 'Hombre', descripcion: 'Anatomía realista, estilizada (8 cabezas)' },
   { id: 'mujer', nombre: 'Mujer', descripcion: 'Anatomía realista, estilizada (8 cabezas)' },
   { id: 'maniqui', nombre: 'Maniquí', descripcion: 'El maniquí articulado de dibujo, sin rasgos' },
@@ -63,7 +65,7 @@ export const CUERPOS: { id: BaseCuerpo; nombre: string; descripcion: string }[] 
   { id: 'mujer-realista', nombre: 'Mujer (estudio)', descripcion: 'Anatomía de estudio, proporción real (7,5 cabezas), sin gestos de cara todavía' },
 ];
 /** Los cuerpos de los Human Base Meshes: su boca no es la de los otros (no se parte). */
-const SIN_BOCA = new Set<BaseCuerpo>(['hombre-realista', 'mujer-realista']);
+const SIN_BOCA = new Set<BaseCuerpo>(['hombre-realista', 'mujer-realista', 'mh-hombre', 'mh-mujer']);
 
 /** Las proporciones: 1 = como viene el cuerpo. */
 export interface Proporciones {
@@ -536,6 +538,13 @@ function subdividir(g: THREE.BufferGeometry, pos: ArrayLike<number> = g.attribut
     out.setAttribute(nombre, new THREE.BufferAttribute(la, 1));
   }
   out.userData = { ...g.userData };
+  if (g.attributes.color) {
+    const rgb = new Float32Array(m*3); rgb.set(g.attributes.color.array);
+    for (let e=0;e<ea.length;e++) for(let k=0;k<3;k++)
+      rgb[3*(n+e)+k]=(rgb[3*ea[e]+k]+rgb[3*eb[e]+k])/2;
+    out.setAttribute('color',new THREE.BufferAttribute(rgb,3));
+    out.userData.aristasMH = [...(g.userData.aristasMH ?? []), {ea,eb,n}];
+  }
   out.setAttribute('position', new THREE.BufferAttribute(P, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(NN, 3));
   if (U) out.setAttribute('uv', new THREE.BufferAttribute(U, 2));
@@ -692,11 +701,11 @@ export interface Cara {
   /** el ancho de la boca: −1 fruncida (O, U), 1 estirada (E, I) */
   ancho: number;
   /** las cejas: −1 abajo, 1 arriba; fruncir (enojo): 0…1 */
-  cejas: number; fruncir: number;
+  cejas: number; fruncir: number; lengua: number; punta: number; sello: number;
 }
-export const CARA_NEUTRA: Cara = { ojoI: 0, ojoD: 0, miraX: 0, miraY: 0, boca: 0, sonrisa: 0, ancho: 0, cejas: 0, fruncir: 0 };
+export const CARA_NEUTRA: Cara = { ojoI: 0, ojoD: 0, miraX: 0, miraY: 0, boca: 0, sonrisa: 0, ancho: 0, cejas: 0, fruncir: 0, lengua: 0, punta: 0, sello: 0 };
 const CARA_RANGOS: Record<keyof Cara, [number, number]> = {
-  ojoI: [-0.4, 1], ojoD: [-0.4, 1], miraX: [-1, 1], miraY: [-1, 1], boca: [0, 1], sonrisa: [-1, 1], ancho: [-1, 1], cejas: [-1, 1], fruncir: [0, 1],
+  ojoI: [-0.4, 1], ojoD: [-0.4, 1], miraX: [-1, 1], miraY: [-1, 1], boca: [0, 1], sonrisa: [-1, 1], ancho: [-1, 1], cejas: [-1, 1], fruncir: [0, 1], lengua: [-1, 1], punta: [-1, 1], sello: [0,1],
 };
 function caraValida(x: unknown): Cara | undefined {
   if (!x || typeof x !== 'object') return undefined;
@@ -724,11 +733,14 @@ export const VISEMAS: { id: string; nombre: string; cara: Partial<Cara> }[] = [
   { id: 'U', nombre: 'U', cara: { boca: 0.18, ancho: -1 } },
   { id: 'M', nombre: 'M B P', cara: { boca: 0, ancho: -0.1 } },
   { id: 'F', nombre: 'F V', cara: { boca: 0.1, ancho: 0.2 } },
+  { id: 'L', nombre: 'L', cara: { boca: 0.42, lengua: 0.55, punta: 0.85 } },
+  { id: 'T', nombre: 'T D N', cara: { boca: 0.2, lengua: 0.3, punta: 0.55 } },
 ];
 
 /* ── LA CONTEXTURA: flaco, gordo, con más o menos músculo ──────────────────── */
 /** El peso y el músculo (0 = el cuerpo como viene: culturista). */
-export interface Forma { peso: number; musculo: number; grosor?: Partial<Record<ParteGrosor, number>> }
+export const RASGOS_MH = ['nose-scale-horiz','nose-scale-depth','chin-width','chin-height','mouth-upperlip-volume','mouth-lowerlip-volume','mouth-cupidsbow'] as const;
+export interface Forma { rostro?: Partial<Record<typeof RASGOS_MH[number],number>>; peso: number; musculo: number; grosor?: Partial<Record<ParteGrosor, number>> }
 /** El DIÁMETRO de cada parte (1 = como viene): crece o se afina alrededor de su hueso, sin cambiar el largo. */
 export type ParteGrosor = 'cabeza' | 'cuello' | 'torso' | 'brazo' | 'antebrazo' | 'muslo' | 'pierna';
 export const PARTES_GROSOR: { id: ParteGrosor; nombre: string }[] = [
@@ -749,7 +761,11 @@ function formaValida(x: unknown): Forma | undefined {
     if (v !== 1) gr[id] = v;
   }
   if (Object.keys(gr).length) f.grosor = gr;
-  return f.peso || f.musculo || f.grosor ? f : undefined;
+  for (const k of RASGOS_MH) {
+    const v = Math.round(lim(o.rostro?.[k],0,-1,1)*1000)/1000;
+    if (v) (f.rostro ??= {})[k]=v;
+  }
+  return f.rostro || f.peso || f.musculo || f.grosor ? f : undefined;
 }
 export const CONTEXTURAS: { id: string; nombre: string; forma: Forma }[] = [
   { id: 'musculoso', nombre: 'Musculoso', forma: { peso: 0, musculo: 0 } },
@@ -1042,6 +1058,11 @@ export class Personaje3D {
       if (sm.isSkinnedMesh) {
         sm.geometry = sm.geometry.clone();          // cada personaje esculpe su piel
         sm.material = materialArcilla(sm.material as THREE.MeshStandardMaterial, color);
+        if (this.datos.base.startsWith('mh-')) {
+          const mat = sm.material as THREE.MeshStandardMaterial;
+          mat.vertexColors = !!sm.geometry.attributes.color;
+          if (mat.name !== 'MH_Body') mat.color.set(mat.name === 'MH_Tongue' ? '#ba565e' : '#faf4e9');
+        }
         sm.frustumCulled = false; sm.castShadow = true;
         this.mallas.push(sm);
       }
@@ -1177,6 +1198,7 @@ export class Personaje3D {
       else if (n === 'foot_l' || n === 'foot_r') b.scale.multiplyScalar(d.prop.pies ?? 1);
       if (n === 'pelvis' && d.raiz) b.position.add(_v.fromArray(d.raiz));
     }
+    this.articularMH(d.cara);
     this.ponerGiros();
     this.modelo.position.set(0, 0, 0);
     this.raiz.updateMatrixWorld(true);
@@ -1481,7 +1503,7 @@ export class Personaje3D {
       const mat = m.material as THREE.MeshStandardMaterial;
       if (mat.userData.pieza) continue;
       if (mat.userData.claro) (mat.userData.claro as THREE.Color).copy(col);
-      else if (!mat.map) mat.color.copy(mat.name === 'M_Joints' ? col.clone().multiplyScalar(0.55) : col);
+      else if (!mat.map && !(this.datos.base.startsWith('mh-') && mat.name !== 'MH_Body')) mat.color.copy(mat.name === 'M_Joints' ? col.clone().multiplyScalar(0.55) : col);
     }
   }
   ponerPies(on: boolean): void { this.datos.pies = on; this.aplicar(); }
@@ -2704,6 +2726,14 @@ export class Personaje3D {
   ponerForma(f: Forma | undefined): void {
     const fv = formaValida(f && !this.aceptaContextura() ? { peso: 0, musculo: 0, grosor: f.grosor } : f);
     const nueva = fv ? this.campoForma(fv) : null;
+    if (nueva && fv?.rostro && this.datos.base.startsWith('mh-')) {
+      for (const k of RASGOS_MH) {
+        const v=fv.rostro[k] ?? 0;
+        if(v) this.deltaMH(k+(v>0?'-incr':'-decr'),Math.abs(v),(i,x,y,z)=>{
+          nueva[3*i]+=x; nueva[3*i+1]+=y; nueva[3*i+2]+=z;
+        });
+      }
+    }
     const attr = this.cuerpo.geometry.attributes.position as THREE.BufferAttribute, arr = attr.array as Float32Array;
     for (let i = 0; i < arr.length; i++) arr[i] += (nueva ? nueva[i] : 0) - (this.formaCapa ? this.formaCapa[i] : 0);
     this.formaCapa = nueva; this.baseCache = null; this.datos.forma = fv;
@@ -2728,7 +2758,37 @@ export class Personaje3D {
     cejasMalla: { w: Float32Array; adentro: Float32Array; lado: Int8Array; cerca: Int32Array } | null;
   } | null = null;
   /** ¿Tiene cara este cuerpo? (el maniquí no: no tiene boca ni ojos). */
-  tieneCara(): boolean { return !!this.cuerpo.geometry.userData.boca && !!this.ojos; }
+  tieneCara(): boolean { return !!this.ojos && !!(this.cuerpo.geometry.userData.boca || this.cuerpo.userData.deltas); }
+  private cacheMH = new Map<string,number[]>();
+  private deltaMH(key:string, factor:number, add:(i:number,x:number,y:number,z:number)=>void):void {
+    if(!factor) return;
+    let data=this.cacheMH.get(key);
+    if(!data){
+      const src=this.cuerpo.userData.deltas?.[key] as number[] | undefined;
+      if(!src) return;
+      data=src.slice();
+      for(const {ea,eb,n} of this.cuerpo.geometry.userData.aristasMH ?? []){
+        const t=new Float32Array(n*3);
+        for(let j=0;j<data.length;j+=4)t.set(data.slice(j+1,j+4),3*data[j]);
+        for(let j=0;j<ea.length;j++){
+          const a=3*ea[j],b=3*eb[j],x=(t[a]+t[b])/2,y=(t[a+1]+t[b+1])/2,z=(t[a+2]+t[b+2])/2;
+          if(x||y||z)data.push(n+j,x,y,z);
+        }
+      }
+      this.cacheMH.set(key,data);
+    }
+    const f=factor*0.1;
+    for(let j=0;j<data.length;j+=4)add(data[j],f*data[j+1],f*data[j+2],f*data[j+3]);
+  }
+  private articularMH(c: Cara = CARA_NEUTRA):void {
+    const jaw=this.huesos.get('Jaw');
+    if(!jaw) return;
+    jaw.quaternion.copy(this.reposo.get('Jaw')!.q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),0.37*c.boca));
+    const raiz=this.huesos.get('Tongue0')!;
+    raiz.position.copy(this.reposo.get('Tongue0')!.p);
+    raiz.position.z+=0.012*c.lengua;
+    for(let i=1;i<=4;i++) this.huesos.get('Tongue'+i)!.rotation.x=-c.punta*(i===4?0.26:0.13);
+  }
   /** El maniquí es de piezas rígidas: engordarlo las desarmaba; sólo cambia el grosor de cada pieza. */
   aceptaContextura(): boolean { return this.datos.base !== 'maniqui'; }
   private prepararRasgos(): NonNullable<Personaje3D['rasgos']> {
@@ -2839,9 +2899,24 @@ export class Personaje3D {
    *  y gira los ojos. Todo en reposo: sirve en cualquier pose y definición. */
   ponerCara(c0: Cara | undefined): void {
     if (!this.tieneCara()) { this.datos.cara = undefined; return; }
-    const c = { ...CARA_NEUTRA, ...(caraValida(c0) ?? {}) }, R = this.prepararRasgos(), O = this.original;
+    const c = { ...CARA_NEUTRA, ...(caraValida(c0) ?? {}) }, R = this.cuerpo.userData.deltas ? null : this.prepararRasgos(), O = this.original;
     const nuevo = new Map<number, [number, number, number]>();
     const sumar = (i: number, x: number, y: number, z: number) => { const d = nuevo.get(i); if (d) { d[0] += x; d[1] += y; d[2] += z; } else nuevo.set(i, [x, y, z]); };
+    if (!R) {
+      const d=(n:string,v:number)=>this.deltaMH(n,v,sumar);
+      d('mouth-open',c.boca); d('mouth-compression',c.sello);
+      d('mouth-corner-puller',Math.max(0,c.sonrisa)); d('mouth-depression',Math.max(0,-c.sonrisa));
+      d('mouth-pursing',Math.max(0,-c.ancho)); d('mouth-retraction',Math.max(0,c.ancho));
+      for(const lado of ['left','right']){
+        d('eye-'+lado+'-closure',lado==='left'?c.ojoI:c.ojoD);
+        d('eyebrows-'+lado+'-up',Math.max(0,c.cejas));
+        d('eyebrows-'+lado+'-down',Math.max(0,-c.cejas));
+        d('eyebrows-'+lado+'-inner-up',-0.7*c.fruncir);
+      }
+      this.articularMH(c); this.versionHuesos++;
+      this.modelo.updateMatrixWorld(true);
+      for(const m of this.mallas)m.skeleton.update();
+    } else {
     // PÁRPADOS: la piel alrededor del ojo gira sobre el centro del globo (como un
     // párpado de verdad, que se desliza sobre el ojo); el de arriba baja hasta un
     // poco debajo del medio, el de abajo sube un cuarto
@@ -2885,6 +2960,7 @@ export class Personaje3D {
       const i = C.i[q], w = C.w[q], ad = C.adentro[q];
       sumar(i, -Math.sign(O[i * 3]) * 0.003 * c.fruncir * w * ad, (0.0075 * c.cejas - 0.005 * c.fruncir * ad) * w, 0);
     }
+    }
     // aplicar la diferencia con lo que había
     const attr = this.cuerpo.geometry.attributes.position as THREE.BufferAttribute, arr = attr.array as Float32Array;
     const tocados = new Set<number>([...this.caraCapa.keys(), ...nuevo.keys()]);
@@ -2908,7 +2984,7 @@ export class Personaje3D {
       Nn.setXYZ(i, v.x, v.y, v.z);
     }
     P.needsUpdate = true; Nn.needsUpdate = true;
-    if (this.cejasMalla && R.cejasMalla) {
+    if (this.cejasMalla && R?.cejasMalla) {
       const B = this.cejasMalla.malla.geometry.attributes.position as THREE.BufferAttribute, b0 = this.cejasMalla.pos, cm = R.cejasMalla;
       for (let i = 0; i < B.count; i++) {
         let dx = 0, dy = 0, dz = 0, k = 0;

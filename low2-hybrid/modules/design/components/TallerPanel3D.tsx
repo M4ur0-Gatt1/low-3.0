@@ -74,7 +74,7 @@ function misPersonajes(): { kit: Kit; p: Pieza }[] {
 export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGLDesign3D | null> }) {
   const [taller, setTaller] = useState(() => engine.current?.enTaller() ?? null);
   const [nombre, setNombre] = useState(() => engine.current?.enEdicion()?.nombre ?? 'Personaje');
-  const [base, setBase] = useState<BaseCuerpo>('hombre');
+  const [base, setBase] = useState<BaseCuerpo>('mh-hombre');
   const [vista, setVista] = useState(25);
   const [poses, setPoses] = useState(() => engine.current?.posesDelTaller() ?? []);
   const listas = engine.current?.expresionesTaller() ?? { expresiones: [], visemas: [], contexturas: [] };
@@ -84,6 +84,10 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
   const [animaciones, setAnimaciones] = useState(() => engine.current?.animacionesDelTaller() ?? []);
   const [anim, setAnim] = useState('Walk_Loop');
   const [vel, setVel] = useState(1);
+  const [modelar, setModelar] = useState(false);
+  const [seccion, setSeccion] = useState("Acción");
+  const [inicio2D, setInicio2D] = useState('1');
+  const inicioValido = Number.isSafeInteger(+inicio2D) && +inicio2D >= 1 && +inicio2D <= 10000;
   const [calidad, setCalidad] = useState(0.5);
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -127,7 +131,7 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
     };
     return <div className="persp3d taller3d">
       <p className="persp3d-nota">El <b>Taller de personaje</b>: un cuerpo de verdad para dibujarle encima, posarlo y modelarlo, y girarlo para armar sus vistas. Tu escena espera afuera, intacta.</p>
-      <h3>Cuerpo</h3>
+      <h3>Elegí una base</h3>
       <div className="taller3d-presets" role="radiogroup" aria-label="Cuerpo">
         {CUERPOS.map((x) => <button key={x.id} role="radio" aria-checked={base === x.id} data-cuerpo={x.id} title={x.descripcion}
           className={base === x.id ? 'on' : ''} onClick={() => setBase(x.id)}><b>{x.nombre}</b><small>{x.descripcion}</small></button>)}
@@ -167,7 +171,7 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
     const cuadros = await e.actuacionRender(W, H, (h, n) => setAviso(`Preparando la actuación: cuadro ${h} de ${n}…`));
     if (!cuadros.length) { setOcupado(false); setAviso('No hay nada para mandar'); return; }
     setAviso('Mandando la actuación al 2D…');
-    window.parent.postMessage({ type: 'low:send-hoja-modelo', modo: 'actuacion', nombre: nombre.trim() || 'Personaje', ancho: W, alto: H,
+    window.parent.postMessage({ type: 'low:send-hoja-modelo', modo: 'actuacion', inicio: Number(inicio2D), nombre: nombre.trim() || 'Personaje', ancho: W, alto: H,
       vistas: cuadros.map((c) => ({ grados: 0, nombre: 'F' + String(c.cuadro).padStart(3, '0'), png: c.png })) }, '*');
   };
   const guardar = async () => {
@@ -198,6 +202,10 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
     <label className="toma3d-fila">Nombre<input aria-label="Nombre del personaje" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}/></label>
     {!t.listo && <p className="persp3d-nota" role="status">Cargando el cuerpo…</p>}
 
+    <nav className="mh-tabs" aria-label="Secciones del taller">
+      {['Acción','Cuerpo','Rostro','Vistas','Al 2D'].map(n=><button type="button" key={n} aria-pressed={seccion===n} onClick={ev=>{setSeccion(n);ev.currentTarget.closest(".studio-inspector-content")?.scrollTo(0,0);}}>{n}</button>)}
+    </nav>
+    {seccion==="Acción" && <>
     <div className="taller3d-modos" role="radiogroup" aria-label="Qué hace el mouse sobre el personaje">
       {MODOS.map(([m, n, ayuda]) => <button key={m} role="radio" aria-checked={t.modo === m} data-modo={m} title={ayuda}
         className={t.modo === m ? 'on' : ''} onClick={() => e?.setModoTaller(m)}>{n}</button>)}
@@ -240,24 +248,6 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
           <output>{fmt(t.manos[lado][k])}</output></label>)}
       </div>)}
 
-      {t.tieneCara && <>
-        <h3>Cara</h3>
-        <div className="taller3d-claves" aria-label="Expresiones">
-          {listas.expresiones.map((x) => <button key={x.id} data-expresion={x.id} onClick={() => e?.expresionTaller(x.id)}>{x.nombre}</button>)}
-        </div>
-        <p className="persp3d-nota">Para hablar (visemas): una clave por sílaba</p>
-        <div className="taller3d-claves" aria-label="Visemas">
-          {listas.visemas.map((x) => <button key={x.id} data-visema={x.id} onClick={() => e?.expresionTaller(x.id)}>{x.nombre}</button>)}
-        </div>
-        {DIALES_CARA.map(([k, n, mn, mx]) => {
-          const v = k === 'ojos' ? (t.cara.ojoI + t.cara.ojoD) / 2 : (t.cara as unknown as Record<string, number>)[k];
-          return <label key={k} className="toma3d-fila taller3d-desl">{n}
-            <input type="range" aria-label={'Cara: ' + n} data-cara={k} min={mn} max={mx} step={0.02} value={v}
-              onChange={(ev) => { const x = Number(ev.target.value); e?.verCaraTaller(k === 'ojos' ? { ojoI: x, ojoD: x } : { [k]: x }); }}
-              onPointerUp={() => e?.confirmarVivo()} onKeyUp={() => e?.confirmarVivo()} onBlur={() => e?.confirmarVivo()}/>
-            <output>{fmt(v)}</output></label>;
-        })}
-      </>}
     </>}
 
     {t.modo === 'animar' && <>
@@ -292,12 +282,7 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
         <button className="persp3d-boton" onClick={() => e?.setCuadroTaller(Math.min(t.cuadros, t.cuadro + 1))} title="Cuadro siguiente">Siguiente ▶</button>
         <button className="persp3d-boton taller3d-play" disabled={!t.claves.length} onClick={() => e?.reproducirTaller(!t.reproduciendo, marco.fps)}>{t.reproduciendo ? '⏸ Parar' : '▶ Reproducir'}</button>
       </div>
-      <label className="toma3d-fila">Calidad<select aria-label="Calidad de la actuación" value={calidad} onChange={(ev) => setCalidad(Number(ev.target.value))}>
-        <option value={0.5}>Media (la mitad: más liviana)</option><option value={1}>Completa</option></select></label>
-      <div className="biblio3d-acciones">
-        <button className="persp3d-boton persp3d-repetir-ya taller3d-actuacion" disabled={ocupado} onClick={mandarActuacion}
-          title="Un cuadro de la actuación por cuadro de la escena, desde la cámara de ahora, en una capa de referencia para rotoscopiar">Mandar la actuación al 2D</button>
-      </div>
+      <button className="persp3d-boton" onClick={()=>setSeccion("Al 2D")}>Preparar envío al 2D →</button>
     </>}
 
     {t.modo === 'esculpir' && (() => {
@@ -406,6 +391,37 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
       </>;
     })()}
 
+    </>}
+    {seccion==="Rostro" && <>      {t.tieneCara && <><div className="mh-tools"><button onClick={()=>e?.vistaPersonaje(0,true)}>Primer plano</button><button onClick={()=>e?.vistaPersonaje(40,true)}>¾</button><button onClick={()=>e?.vistaPersonaje(0)}>Cuerpo entero</button></div>
+      {t.base.startsWith('mh-') && <div className="mh-tools"><button aria-pressed={!modelar} onClick={()=>setModelar(false)}>Animar</button><button aria-pressed={modelar} onClick={()=>setModelar(true)}>Modelar</button></div>}
+      {(!modelar || !t.base.startsWith('mh-')) && <>
+        <h3>Expresión y mirada</h3>
+        <p className="persp3d-nota">Cuadro {t.cuadro} de {t.cuadros} · {t.claves.includes(t.cuadro) ? "Con clave" : "Sin clave"}</p>
+        <button className="persp3d-boton persp3d-repetir-ya" onClick={()=>e?.claveTaller()}>Guardar pose y cara · {t.cuadro}</button>
+        <input type="range" min={1} max={t.cuadros} value={t.cuadro} aria-label="Cuadro facial" onChange={ev=>e?.setCuadroTaller(+ev.target.value)}/>
+        <div className="taller3d-claves" aria-label="Expresiones">
+          {listas.expresiones.map((x) => <button key={x.id} data-expresion={x.id} onClick={() => e?.expresionTaller(x.id)}>{x.nombre}</button>)}
+        </div>
+        <p className="persp3d-nota">Bocas para hablar · visemas</p>
+        <div className="taller3d-claves" aria-label="Visemas">
+          {listas.visemas.filter(x=>t.base.startsWith("mh-") || !["L","T"].includes(x.id)).map((x) => <button key={x.id} data-visema={x.id} onClick={() => e?.expresionTaller(x.id)}>{x.nombre}</button>)}
+        </div>
+        {DIALES_CARA.concat(t.base.startsWith('mh-') ? [['lengua','Lengua · avance',-1,1],['punta','Punta de la lengua',-1,1],['sello','Presión de labios',0,1],['ojoI','Párpado izquierdo',-0.4,1],['ojoD','Párpado derecho',-0.4,1]] as typeof DIALES_CARA : []).map(([k, n, mn, mx]) => {
+          const v = k === 'ojos' ? (t.cara.ojoI + t.cara.ojoD) / 2 : (t.cara as unknown as Record<string, number>)[k];
+          return <label key={k} className="toma3d-fila taller3d-desl">{n}
+            <input type="range" aria-label={'Cara: ' + n} data-cara={k} min={mn} max={mx} step={0.02} value={v}
+              onChange={(ev) => { const x = Number(ev.target.value); e?.verCaraTaller(k === 'ojos' ? { ojoI: x, ojoD: x } : { [k]: x }); }}
+              onPointerUp={() => e?.confirmarVivo()} onKeyUp={() => e?.confirmarVivo()} onBlur={() => e?.confirmarVivo()}/>
+            <output>{fmt(v)}</output></label>;
+        })}
+      </>}
+</>}{!t.tieneCara && <p className="persp3d-nota">Elegí un cuerpo MakeHuman en Cuerpo para editar y animar la cara.</p>}
+    {modelar && t.base.startsWith('mh-') && <><h3>Modelar el rostro</h3><p className="persp3d-nota">Estos rasgos se mantienen en todas las poses.</p>
+    {([['nose-scale-horiz','Ancho de nariz'],['nose-scale-depth','Proyección de nariz'],['chin-width','Ancho de mentón'],['chin-height','Altura de mentón'],['mouth-upperlip-volume','Labio superior'],['mouth-lowerlip-volume','Labio inferior'],['mouth-cupidsbow','Arco de Cupido']] as const).map(([k,n])=>{
+      const v=t.forma.rostro?.[k]??0;
+      return <label key={k} className="toma3d-fila taller3d-desl">{n}<input type="range" aria-label={n} data-rasgo={k} min={-1} max={1} step={0.02} value={v} onChange={ev=>e?.verFormaTaller({rostro:{[k]:+ev.target.value}})} onPointerUp={()=>e?.confirmarVivo(false)} onBlur={()=>e?.confirmarVivo(false)} onKeyUp={()=>e?.confirmarVivo(false)}/><output>{fmt(v)}</output></label>
+    })}</>}</>}
+    {seccion==="Vistas" && <>
     <h3>Vistas</h3>
     <div className="taller3d-vistas" role="group" aria-label="Vistas del personaje">
       {VISTAS.map(([g, n]) => <button key={g} data-vista={g} aria-pressed={Math.round(vista) === g} onClick={() => ponerVista(g)}>{n}</button>)}
@@ -455,7 +471,17 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
       </>;
     })()}
 
+    </>}
+    {seccion==="Cuerpo" && <>
     <h3>Cuerpo y proporciones</h3>
+    <p className="persp3d-nota">Siluetas · cambian las nueve proporciones. Conservan la escala y la pose.</p>
+    <div className="taller3d-claves" aria-label="Siluetas">
+      {[
+        {nombre:'Compacta', cabeza:1.24, cuello:0.8, torso:0.92, hombros:1.12, caderas:1.12, brazos:0.9, piernas:0.78, manos:1.12, pies:1.14},
+        {nombre:'Longilínea', cabeza:0.9, cuello:1.14, torso:1.06, hombros:0.88, caderas:0.9, brazos:1.14, piernas:1.22, manos:1, pies:1},
+        {nombre:'Robusta', cabeza:1, cuello:0.86, torso:1, hombros:1.32, caderas:1.14, brazos:1.04, piernas:0.94, manos:1.22, pies:1.1}
+      ].map(({nombre: forma, ...prop}) => <button key={forma} onClick={() => { e?.verProporciones(prop); e?.confirmarProporciones(); }}>{forma}</button>)}
+    </div>
     <label className="toma3d-fila">Cuerpo<select aria-label="Cuerpo" value={t.base} onChange={(ev) => e?.cambiarCuerpo(ev.target.value as BaseCuerpo)}>
       {CUERPOS.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
     {t.aceptaContextura && <><p className="persp3d-nota">Contextura</p>
@@ -485,7 +511,18 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
         onChange={(ev) => { const v = Number(ev.target.value); if (v > 0 && t.alto > 0) e?.setProporciones({ escala: t.prop.escala * v / t.alto }); }}/></label>
     <label className="toma3d-fila">Color<input type="color" aria-label="Color del personaje" value={t.color} onChange={(ev) => e?.setColorPersonaje(ev.target.value)}/></label>
 
-    <h3>Al 2D</h3>
+    </>}
+    {seccion==="Al 2D" && <>
+    <h3>Referencia para rotoscopia</h3><label className="toma3d-fila">Calidad<select aria-label="Calidad de la actuación" value={calidad} onChange={(ev) => setCalidad(Number(ev.target.value))}>
+        <option value={0.5}>Media (la mitad: más liviana)</option><option value={1}>Completa</option></select></label>
+      <div className="mh-envio">
+        <label className="toma3d-fila">Inicio en 2D<input type="number" min={1} max={10000} step={1} value={inicio2D} onChange={ev => setInicio2D(ev.target.value)} /></label>
+      <p className="persp3d-nota">{inicioValido ? 'Cuadros ' + inicio2D + ' a ' + (+inicio2D + t.cuadros - 1) + ' · Reemplaza la actuación del mismo nombre.' : 'Elegí un cuadro entero entre 1 y 10000.'}</p>
+      <button className="persp3d-boton persp3d-repetir-ya taller3d-actuacion" disabled={ocupado || !inicioValido} onClick={mandarActuacion}
+          title="Un cuadro de la actuación por cuadro de la escena, desde la cámara de ahora, en una capa de referencia para rotoscopiar">Mandar la actuación al 2D</button>
+      </div>
+    <button className="persp3d-boton" onClick={()=>{e?.setModoTaller('animar');setSeccion('Acción')}}>Editar la actuación</button>
+    <h3>Hoja y giro</h3>
     <div className="taller3d-vistas" role="group" aria-label="Vistas para el 2D">
       {VISTAS.map(([g, n]) => <label key={g}><input type="checkbox" data-hoja={g} checked={vistasHoja.includes(g)}
         onChange={(ev) => setVistasHoja(ev.target.checked ? [...vistasHoja, g] : vistasHoja.filter((x) => x !== g))}/>{n}</label>)}
@@ -496,6 +533,7 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
       <button className="persp3d-boton taller3d-giro" disabled={ocupado} onClick={() => mandar('giro')} title="Cada vista en un cuadro de una capa nueva: el giro, listo para animarlo">Mandar el giro en cuadros</button>
     </div>
 
+    </>}
     <div className="biblio3d-acciones taller3d-cierre">
       <button className="persp3d-boton persp3d-repetir-ya taller3d-guardar" onClick={guardar}>Guardar en la biblioteca</button>
       <button className="persp3d-boton" onClick={cancelar}>Cancelar</button>
