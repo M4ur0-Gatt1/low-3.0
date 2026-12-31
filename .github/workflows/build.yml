@@ -290,6 +290,7 @@ jobs:
           node tools/check_pdf_al_iniciar_ui.js
           node tools/check_pdf_sumar_ui.js
           node tools/check_abrir_imagen_ui.js
+          node tools/check_abrir_imagen_bordes_ui.js
           node tools/check_imprimir_panel_ui.js
           node tools/check_marioneta_ui.js
           node tools/check_sesion_larga.js 8

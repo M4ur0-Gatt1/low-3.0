@@ -36,8 +36,8 @@
   /** El documento de una imagen: hoja de su tamaño, imagen en la capa 1. */
   function armar(r, w, h) {
     const doc = new LOW.animation.LowDoc();
-    doc.scene.setSize(w, h);
-    const W = doc.scene.width, H = doc.scene.height;   // el modelo acota: de 16 a 16384 px
+    doc.scene.setSize(Math.max(16, w), Math.max(16, h));   // con menos de 16 el modelo ignora la medida y deja 1920 × 1080
+    const W = doc.scene.width, H = doc.scene.height;       // y de arriba acota a 16384
     const k = Math.min(1, W / w, H / h), iw = +(w * k).toFixed(2), ih = +(h * k).toFixed(2);
     const nombre = String(r.name || "imagen"), sinExt = nombre.replace(EXT, "") || nombre;
     doc.scene.name = sinExt;
@@ -57,12 +57,17 @@
     if (!document.querySelector("#dzWorkspaces")?.children.length) dzWsInit();
     dzDocumentTabPrepareNew();
     doc.path = null;
+    // la hoja del lienzo es siempre la misma: sin esto hereda el origen del SVG anterior y la imagen queda afuera
+    document.querySelector("#dzCanvas > svg:not([id])")?.setAttribute("viewBox", `0 0 ${doc.scene.width} ${doc.scene.height}`);
     dzDocUse(doc);
     document.querySelector("#designView").hidden = false;
     document.querySelector("#dzTitle").textContent = nombre;
     dzDocumentTabRegister(clave, nombre);
     dzBuildLayers();
     requestAnimationFrame(() => dzFitView());
+    // como dzSceneOpen: si el espacio activo pide la línea de tiempo, se vuelve a armar
+    const W = LOW.workspace?.workspaces, ws = W?.get?.(W.activeId);
+    if (!DZ.anim && ws?.panels?.some((p) => p.id === "timeline" && !p.hidden)) W.activate(ws.id, global.dzWsAplicar);
     despejar();
   }
 
@@ -91,7 +96,8 @@
 
   async function abrirAhora(ruta) {
     const clave = claveDe(ruta), ya = dzDocumentTabFind(clave);
-    if (ya) { await dzDocumentTabActivate(ya.id); despejar(); anotar("imagen: ya estaba abierta " + ruta); return true; }
+    despejar();   // antes de preguntar o avisar nada: el editor PDF taparía el diálogo
+    if (ya) { await dzDocumentTabActivate(ya.id); document.querySelector("#designView").hidden = false; anotar("imagen: ya estaba abierta " + ruta); return true; }
     if (typeof api.imagen_abrir !== "function") throw Error("reiniciá LOW para terminar de actualizarlo");
     const r = await api.imagen_abrir(ruta);
     if (!r || r.error || !r.data) throw Error((r && r.error) || "no se pudo leer");
@@ -121,7 +127,8 @@
     cola = p; return p;
   }
 
-  /** Archivo → Abrir, «Abrir con → LOW» y el rescate de la pantalla inicial. */
+  /** Archivo → Abrir, «Abrir con → LOW» y el rescate de la pantalla inicial.
+   *  Devuelve la promesa: quien abre varios archivos espera a que éste termine. */
   function abrirSiEsImagen(r) {
     if (!r || r.error) return false;
     if (esClave(r.path)) {              // trabajo sin guardar sobre una imagen
@@ -131,8 +138,7 @@
       return true;
     }
     if (!r.imagen && !es(r.path)) return false;
-    abrir(r.path);
-    return true;
+    return abrir(r.path);
   }
   function enganchar() {
     const pdf = (LOW.pdf = LOW.pdf || {}), antes = pdf.abrirSiEsPdf;
