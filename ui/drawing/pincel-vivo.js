@@ -106,11 +106,24 @@
       drawing.bitmap.sellar(x, tip, d, d.opacity * (1 - g));
       if (g > 0) drawing.bitmap.sellar(x2, tip, d, d.opacity * g);
     }
+    if (!dabs.length) return;
+    // SÓLO LA ZONA NUEVA. Recomponer la hoja entera en cada cuadro costaba 50 ms
+    // en una pantalla grande con el lápiz acostado: la línea quedaba atrás de la mano.
+    const k = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * dpr, W = v.lienzo.width, H = v.lienzo.height;
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (const d of dabs) {
+      const r = Math.hypot(d.width, d.height) / 2 * k + 2, cx = (m.a * d.x + m.c * d.y + m.e - v.caja.left) * dpr, cy = (m.b * d.x + m.d * d.y + m.f - v.caja.top) * dpr;
+      x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r);
+    }
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+    const w = x1 - x0, h = y1 - y0;
+    if (w <= 0 || h <= 0) return;
+    const recortar = (c) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(x0, y0, w, h); c.clip(); };
     // la capa visible: el trazo, con el color del pincel y el grano de la hoja
     const out = v.lienzo.getContext("2d");
-    out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, v.lienzo.width, v.lienzo.height);
-    out.globalCompositeOperation = "source-over"; out.drawImage(v.trazo, 0, 0);
-    out.globalCompositeOperation = "source-in"; out.fillStyle = v.color; out.fillRect(0, 0, v.lienzo.width, v.lienzo.height);
+    recortar(out); out.clearRect(x0, y0, w, h);
+    out.globalCompositeOperation = "source-over"; out.drawImage(v.trazo, x0, y0, w, h, x0, y0, w, h);
+    out.globalCompositeOperation = "source-in"; out.fillStyle = v.color; out.fillRect(x0, y0, w, h);
     const tex = brush.texture;
     if (tex && drawing.bitmap.GRANOS.has(tex)) {
       const g = drawing.bitmap.grano(tex === "dry" ? "paper" : tex, tex === "dry" ? .35 : Math.max(0, Math.min(1, brush.textureStrength ?? .6)), (brush.seed || 1) >>> 0);
@@ -119,19 +132,19 @@
       if (patron && patron.setTransform) {
         // el grano en coordenadas del DIBUJO: el mismo que va a quedar al soltar
         patron.setTransform(new DOMMatrix([m.a * dpr * e, m.b * dpr * e, m.c * dpr * e, m.d * dpr * e, (m.e - v.caja.left) * dpr, (m.f - v.caja.top) * dpr]));
-        out.globalCompositeOperation = "destination-in"; out.fillStyle = patron; out.fillRect(0, 0, v.lienzo.width, v.lienzo.height);
+        out.globalCompositeOperation = "destination-in"; out.fillStyle = patron; out.fillRect(x0, y0, w, h);
         if (x2) {
-          const h = v.hoja2 || (v.hoja2 = document.createElement("canvas")); if (h.width !== v.lienzo.width) { h.width = v.lienzo.width; h.height = v.lienzo.height; }
-          const hx = h.getContext("2d"); hx.globalCompositeOperation = "source-over"; hx.clearRect(0, 0, h.width, h.height); hx.drawImage(v.acostado, 0, 0);
-          hx.globalCompositeOperation = "source-in"; hx.fillStyle = v.color; hx.fillRect(0, 0, h.width, h.height);
+          const h2 = v.hoja2 || (v.hoja2 = document.createElement("canvas")); if (h2.width !== W) { h2.width = W; h2.height = H; }
+          const hx = h2.getContext("2d"); recortar(hx); hx.globalCompositeOperation = "source-over"; hx.clearRect(x0, y0, w, h); hx.drawImage(v.acostado, x0, y0, w, h, x0, y0, w, h);
+          hx.globalCompositeOperation = "source-in"; hx.fillStyle = v.color; hx.fillRect(x0, y0, w, h);
           const fuerte = hx.createPattern(drawing.bitmap.granoAcostado(brush).lienzo, "repeat");
           fuerte.setTransform(new DOMMatrix([m.a * dpr * e, m.b * dpr * e, m.c * dpr * e, m.d * dpr * e, (m.e - v.caja.left) * dpr, (m.f - v.caja.top) * dpr]));
-          hx.globalCompositeOperation = "destination-in"; hx.fillStyle = fuerte; hx.fillRect(0, 0, h.width, h.height);
-          out.globalCompositeOperation = "source-over"; out.drawImage(h, 0, 0);
+          hx.globalCompositeOperation = "destination-in"; hx.fillStyle = fuerte; hx.fillRect(x0, y0, w, h); hx.restore();
+          out.globalCompositeOperation = "source-over"; out.drawImage(h2, x0, y0, w, h, x0, y0, w, h);
         }
       }
     }
-    out.globalCompositeOperation = "source-over";
+    out.restore();
     if (brush.opacity < 1) v.lienzo.style.opacity = "1";
   }
 
