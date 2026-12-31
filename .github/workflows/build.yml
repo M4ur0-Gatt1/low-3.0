@@ -48,6 +48,7 @@ jobs:
           node tools/run_pinceles_tests.js
           node tools/run_esculpir_tests.js
           node tools/run_rhythm_tests.js
+          node tools/run_inclinacion_tests.js
           node tools/run_safe_mode_tests.js
       - name: Modelos de composición, colaboración y storyboard
         run: |
@@ -232,6 +233,8 @@ jobs:
           node tools/check_contadores_cuadro_ui.js
           node tools/check_hojear_ui.js
           node tools/check_ritmo_ui.js
+          node tools/check_inclinacion_ui.js
+          node tools/check_papel_ui.js
           node tools/check_calzar_ui.js
           node tools/check_cebolla_al_reproducir_ui.js
           node tools/check_atajos_ui.js

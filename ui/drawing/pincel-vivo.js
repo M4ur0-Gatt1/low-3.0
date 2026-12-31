@@ -31,7 +31,7 @@
     const b = b0 && global.dzPresionAplicada ? global.dzPresionAplicada(b0) : b0;   // igual que el trazo final
     if (!D || !b) return null;
     const fijo = !!D.anchoFijo;
-    return { ...b, size: D.drawW || b.size || 6, seed: b.seed || 1, ...(fijo ? { pressureSize: 0, tiltSize: 0, velocitySize: 0 } : {}) };
+    return { ...b, size: D.drawW || b.size || 6, seed: b.seed || 1, ...(fijo ? { pressureSize: 0, tiltSize: 0, tiltWide: 0, velocitySize: 0 } : {}) };
   }
 
   /** La vista en vivo de un trazo de pincel. Devuelve true si la dibujó (así
@@ -94,15 +94,18 @@
     v.hechos = pts.length;
     const tip = drawing.bitmap.punta(brush);
     if (!tip) return;
-    const x = v.trazo.getContext("2d"), dpr = v.dpr, escala = Math.hypot(m.a, m.b) * dpr;
+    const x = v.trazo.getContext("2d"), dpr = v.dpr;
     x.setTransform(m.a * dpr, m.b * dpr, m.c * dpr, m.d * dpr, (m.e - v.caja.left) * dpr, (m.f - v.caja.top) * dpr);
+    // el lápiz ACOSTADO sella en otra hoja, con más grano (igual que el trazo final)
+    const conGrano = !brush.grainData && drawing.bitmap.GRANOS.has(brush.texture) && brush.texture !== "dry";
+    if (conGrano && !v.acostado && dabs.some((d) => d.grano > 0)) { v.acostado = document.createElement("canvas"); v.acostado.width = v.trazo.width; v.acostado.height = v.trazo.height; }
+    const x2 = v.acostado && v.acostado.getContext("2d");
+    if (x2) x2.setTransform(x.getTransform());
     for (const d of dabs) {
-      x.save(); x.globalAlpha = Math.max(0, Math.min(1, d.opacity));
-      x.translate(d.x, d.y); x.rotate((d.angle || 0) * Math.PI / 180);
-      x.drawImage(tip, -d.width / 2, -d.height / 2, d.width, d.height);
-      x.restore();
+      const g = x2 ? d.grano || 0 : 0;
+      drawing.bitmap.sellar(x, tip, d, d.opacity * (1 - g));
+      if (g > 0) drawing.bitmap.sellar(x2, tip, d, d.opacity * g);
     }
-    void escala;
     // la capa visible: el trazo, con el color del pincel y el grano de la hoja
     const out = v.lienzo.getContext("2d");
     out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, v.lienzo.width, v.lienzo.height);
@@ -117,6 +120,15 @@
         // el grano en coordenadas del DIBUJO: el mismo que va a quedar al soltar
         patron.setTransform(new DOMMatrix([m.a * dpr * e, m.b * dpr * e, m.c * dpr * e, m.d * dpr * e, (m.e - v.caja.left) * dpr, (m.f - v.caja.top) * dpr]));
         out.globalCompositeOperation = "destination-in"; out.fillStyle = patron; out.fillRect(0, 0, v.lienzo.width, v.lienzo.height);
+        if (x2) {
+          const h = v.hoja2 || (v.hoja2 = document.createElement("canvas")); if (h.width !== v.lienzo.width) { h.width = v.lienzo.width; h.height = v.lienzo.height; }
+          const hx = h.getContext("2d"); hx.globalCompositeOperation = "source-over"; hx.clearRect(0, 0, h.width, h.height); hx.drawImage(v.acostado, 0, 0);
+          hx.globalCompositeOperation = "source-in"; hx.fillStyle = v.color; hx.fillRect(0, 0, h.width, h.height);
+          const fuerte = hx.createPattern(drawing.bitmap.granoAcostado(brush).lienzo, "repeat");
+          fuerte.setTransform(new DOMMatrix([m.a * dpr * e, m.b * dpr * e, m.c * dpr * e, m.d * dpr * e, (m.e - v.caja.left) * dpr, (m.f - v.caja.top) * dpr]));
+          hx.globalCompositeOperation = "destination-in"; hx.fillStyle = fuerte; hx.fillRect(0, 0, h.width, h.height);
+          out.globalCompositeOperation = "source-over"; out.drawImage(h, 0, 0);
+        }
       }
     }
     out.globalCompositeOperation = "source-over";
