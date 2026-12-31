@@ -49,6 +49,7 @@ jobs:
           node tools/run_esculpir_tests.js
           node tools/run_rhythm_tests.js
           node tools/run_peso_tests.js
+          node tools/run_revisar_peso_tests.js
           node tools/run_safe_mode_tests.js
       - name: Modelos de composición, colaboración y storyboard
         run: |
