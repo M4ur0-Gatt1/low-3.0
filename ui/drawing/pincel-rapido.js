@@ -6,8 +6,8 @@
    espesor y la presión; quiero poder desactivar, activar o variar la presión
    del pincel».
 
-   Con el Lápiz o el Pincel elegidos, el botón lateral del lápiz (con la punta
-   apoyada o en el aire) abre, ahí donde está la punta, un panel chico:
+   Con el Lápiz o el Pincel elegidos, el botón lateral del lápiz (o Shift+B)
+   abre, ahí donde está la punta, un panel chico:
    - Espesor y Suavizado: los mismos valores del inspector y de la barra;
    - Presión: prendida (el trazo engorda y adelgaza con la mano) o apagada
      (= «Ancho fijo» del inspector);
@@ -24,8 +24,15 @@
    la punta. Así que vale el tipo del evento, o que el clic caiga DONDE el
    lápiz estaba flotando hace menos de 600 ms (a menos de 24 px): un mouse de
    verdad no aparece justo ahí en ese instante. El clic derecho
-   del mouse sigue abriendo el menú de siempre. El que llega durante un trazo
-   del lápiz o enseguida después (pulsación larga) sigue descartándose.
+   del mouse sigue abriendo el menú de siempre.
+
+   LA PUNTA APOYADA ES PARA DIBUJAR, y para nada más. Pedido de Mauro (dic-2026):
+   «al presionar la lapicera me salen opciones… la presión al dibujar debe ser
+   para dibujar, no para otras tareas». Desde la 3.36.1 se adivinaba el botón por
+   el toque: punta quieta y clic derecho de Windows al levantar abrían el panel y
+   BORRABAN el punto dibujado. Pero apoyar y sostener es también dibujar, y no hay
+   forma de distinguirlos. Ahora ningún clic derecho que venga de un contacto de
+   la punta abre nada, ni Shift+B mientras se traza.
 
    Además el botón derecho ya no DIBUJA con el Lápiz ni el Pincel (antes el
    botón lateral con la punta apoyada hacía un trazo).
@@ -157,8 +164,8 @@
           <li><b>XP-Pen</b>: Pentablet → <i>Lápiz</i> → el botón → <i>Teclado</i>.</li>
           <li><b>Gaomon, Veikk, Ugee, Parblo</b> y otras: el mismo camino en su programa: <i>Lápiz</i> → el botón → <i>Teclado</i> o <i>Atajo</i>.</li>
         </ul>
-        <p class="lap-nota">Si el botón queda como <b>botón derecho del ratón</b> también funciona, pero con Windows Ink el clic suele llegar recién
-          al <b>levantar</b> la punta después de apoyarla quieta un momento, y no siempre. Con la tecla es inmediato.
+        <p class="lap-nota">Como <b>botón derecho del ratón</b> puede no andar: muchas lapiceras lo mandan igual que un toque de la punta,
+          y con la punta apoyada LOW sólo dibuja. Con la tecla anda siempre.
           Si tu programa no deja asignar teclas, apretá <kbd>Shift+B</kbd> en el teclado: se abre donde está la lapicera.</p>
       </div>
       <div class="lap-prueba" id="lapPrueba" tabindex="-1">Probalo acá: apretá el botón de la lapicera…</div>
@@ -178,7 +185,7 @@
       if (!caja || !caja.isConnected || doc.querySelector("#overlay")?.hidden) return global.removeEventListener("contextmenu", oirClic, true);
       e.preventDefault(); e.stopImmediatePropagation();
       caja.className = "lap-prueba otra";
-      caja.textContent = "Llegó un clic derecho. Funciona, pero sólo al levantar la punta quieta: asignale Shift+B para que sea inmediato.";
+      caja.textContent = "Llegó un clic derecho. Con la punta apoyada LOW lo ignora, para no cortar el dibujo: asignale Shift+B.";
     };
     global.addEventListener("keydown", oir, true);
     global.addEventListener("contextmenu", oirClic, true);
@@ -201,6 +208,7 @@
   let cursor = null;
   function abrirAqui() {
     if (abierto()) { cerrar(); return false; }
+    if (trazando) return false;                           // con la punta apoyada se dibuja
     if (!esDibujo()) global.dzSetTool?.("brush");
     let p = ahora() - flota.t < 3000 ? flota : cursor;
     if (!p) { const r = $("#dzCanvas")?.getBoundingClientRect(); p = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 200, y: 200 }; }
@@ -210,23 +218,15 @@
   const abierto = () => !!(panel && !panel.hidden);
 
   // ── ¿es el lápiz? ──
-  /* LAS TRES FORMAS EN QUE LLEGA EL BOTÓN LATERAL (v3.36.1). En la 3.35 sólo
-     se reconocía «clic derecho» y con la lapicera de Mauro no pasaba nada
-     («si hago clic derecho con la lapicera no hace nada»). Según el
-     controlador, el botón lateral llega como:
-     1. BOTÓN + TOCAR: un TOQUE normal (button 0) y, al levantar, Windows manda
-        el clic derecho. Ese clic llegaba < 700 ms después de un «trazo» y se
-        descartaba como pulsación larga. Un toque corto (< 350 ms, < 8 px) no es
-        una pulsación larga: es el botón.
-     2. BOTÓN APRETADO CON LA PUNTA APOYADA: pointerdown con button 2, o con
-        button 0 y el bit del botón lateral en `buttons` (3).
-     3. BOTÓN CON LA PUNTA EN EL AIRE: un pointermove del lápiz con el bit 2 en
-        `buttons`, sin pointerdown.
-     Y si el controlador lo emula como clic del MOUSE, cuenta que el lápiz
-     estaba flotando ahí (< 600 ms, < 24 px). */
-  const TOQUE_MS = 350, TOQUE_PX = 8;
+  /* CÓMO LLEGA EL BOTÓN LATERAL, según el controlador:
+     1. APRETADO AL APOYAR: pointerdown con button 2. No es la punta sola: abre.
+     2. EN EL AIRE: un pointermove del lápiz con el bit 2 en `buttons`. Abre.
+     3. EMULADO COMO MOUSE: un clic derecho donde el lápiz estaba flotando
+        (< 600 ms, < 24 px), sin un contacto de la punta de por medio. Abre.
+     4. COMO UN TOQUE COMÚN (button 0) y un clic derecho al levantar: es lo que
+        manda la lapicera de Mauro, e IGUAL a dibujar un punto. No abre: para
+        esas lapiceras el botón se configura con Shift+B (ayudaLapicera). */
   let flota = { x: 0, y: 0, t: -Infinity, botones: 0 }, trazando = false, fin = -Infinity, tragarHasta = -Infinity;
-  let contacto = null, ultimoToque = null;
   /** Sobre la hoja: el lienzo o lo que flota encima de ella (el marco de la
    *  cámara, guías), pero no un botón o un panel. */
   const enLienzo = (e) => {
@@ -240,50 +240,8 @@
   const delLapiz = (e) => e.pointerType === "pen"
     || (ahora() - flota.t < FLOTANDO && Math.hypot(e.clientX - flota.x, e.clientY - flota.y) < 24);
   const reciente = () => trazando || ahora() - fin < VENTANA;
-  /** El último contacto del lápiz fue el botón lateral: lo marcó el bit, o fue un toque corto. */
-  const fueBoton = () => {
-    const c = trazando ? contacto && { dur: ahora() - contacto.t, mov: contacto.mov, boton: contacto.boton } : ultimoToque;
-    return !!c && (c.boton || (c.dur < TOQUE_MS && c.mov < TOQUE_PX));
-  };
-  /* MEDIDO CON LA LAPICERA DE MAURO (v3.36.1, registro de eventos en la app
-     real): el botón lateral NUNCA llega como botón —todo es button 0 /
-     buttons 1— y con la punta en el aire no manda nada. Lo único que llega es
-     el clic derecho que Windows arma al LEVANTAR la punta tras un contacto de
-     ~700 ms (pointerType "pen"). Lo que lo separa de la pulsación larga sin
-     querer (un círculo chico, el reporte de la 3.11) es el MOVIMIENTO: el
-     botón es un toque con la punta quieta; el círculo se mueve. */
-  const QUIETO_PX = 10;
-  const fueQuieto = () => {
-    const c = trazando ? contacto : ultimoToque;
-    return !!c && (c.boton || c.mov < QUIETO_PX);
-  };
-  /* Lo que dibujó el toque del botón: un MutationObserver anota lo que se
-     agrega a la hoja mientras la punta está apoyada (y un instante después,
-     cuando el trazo se cierra). Si el toque resultó ser el botón, se saca. */
-  let agregados = [], observador = null, apagarObs = 0;
-  function observar() {
-    const svg = $("#dzCanvas > svg"); if (!svg || typeof MutationObserver === "undefined") return;
-    agregados = []; global.clearTimeout(apagarObs);
-    observador?.disconnect();
-    observador = new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) agregados.push(n); });
-    observador.observe(svg, { childList: true, subtree: true });
-  }
-  function dejarDeObservar() { global.clearTimeout(apagarObs); apagarObs = global.setTimeout(() => { observador?.disconnect(); observador = null; agregados = []; }, 1500); }
-  function borrarLoDelToque() {
-    const hechos = agregados.filter((n) => n.isConnected && !n.closest?.("g.dz-onion") && (n.hasAttribute?.("data-low-brush-points") || n.hasAttribute?.("data-low-pencil-points") || /^(path|g|image)$/i.test(n.tagName)));
-    // sólo lo de primer nivel (no los hijos de un trazo que ya se borra)
-    const raices = hechos.filter((n) => !hechos.some((o) => o !== n && o.contains(n)));
-    for (const n of raices) n.remove();
-    agregados = [];
-    if (raices.length) { global.dzMarkDirty?.(); global.dzBuildLayers?.(); }
-    return raices.length;
-  }
   function abrirPorBoton(x, y, porque) {
     if (!esDibujo()) return false;
-    // si ya arrancó un trazo con ese toque, se cancela (no deja un punto ni un sello);
-    // si ya se cerró (el clic de Windows llega al levantar), se borra lo que dejó
-    if (trazando) global._drawCancel?.("botón lateral del lápiz");
-    else if (porque === "toque") borrarLoDelToque();
     abrir(x, y); tragarHasta = ahora() + 1000;
     try { (global.LOW.drawing.pincelRapido.ultimoMotivo = porque); } catch (_) { /* nada */ }
     return true;
@@ -301,28 +259,23 @@
       const antes = flota.botones;
       flota = { x: e.clientX, y: e.clientY, t: ahora(), botones: e.buttons };
       const nuevo = (e.buttons & 2) && !(antes & 2);
-      // apretado con la punta recién apoyada (toque corto) = el botón; en medio
-      // de un trazo largo = apretado sin querer al girar la lapicera: nada
-      const corto = !trazando || (contacto && ahora() - contacto.t < TOQUE_MS && contacto.mov < TOQUE_PX);
-      if (contacto) { contacto.mov = Math.max(contacto.mov, Math.hypot(e.clientX - contacto.x, e.clientY - contacto.y)); if (nuevo && corto) contacto.boton = true; }
-      // 2b y 3. aparece el bit del botón lateral: con la punta en el aire o recién apoyada
-      if (nuevo && corto && enLienzo(e) && !abierto()) abrirPorBoton(e.clientX, e.clientY, (e.buttons & 1) ? "apoyado" : "aire");
+      // sólo con la punta en el AIRE: apoyada se está dibujando, y apretar el
+      // botón ahí es casi siempre sin querer, al girar la lapicera
+      if (nuevo && !trazando && !(e.buttons & 1) && enLienzo(e) && !abierto()) abrirPorBoton(e.clientX, e.clientY, "aire");
     }, true);
     global.addEventListener("pointerdown", (e) => {
       if (abierto() && !panel.contains(e.target)) cerrar();
       if (!enLienzo(e)) return;
-      const lateral = e.button === 2 || (e.pointerType === "pen" && (e.buttons & 2));
-      if (e.pointerType === "pen" && !lateral) { trazando = true; contacto = { t: ahora(), x: e.clientX, y: e.clientY, mov: 0, boton: false }; observar(); }
+      const lateral = e.button === 2;
+      if (e.pointerType === "pen" && !lateral) trazando = true;
       if (!lateral || !esDibujo()) return;
       // 2. el botón apretado (o el derecho): no dibuja
       e.preventDefault(); e.stopImmediatePropagation();
-      if (delLapiz(e) && !(reciente() && !fueBoton())) abrirPorBoton(e.clientX, e.clientY, "apoyado");
+      if (delLapiz(e) && !reciente()) abrirPorBoton(e.clientX, e.clientY, "apoyado");
     }, true);
     const soltar = (e) => {
       if (e.pointerType !== "pen" || !trazando) return;
       trazando = false; fin = ahora();
-      ultimoToque = contacto ? { dur: fin - contacto.t, mov: contacto.mov, boton: contacto.boton } : null;
-      contacto = null; dejarDeObservar();
     };
     global.addEventListener("pointerup", soltar, true);
     global.addEventListener("pointercancel", soltar, true);
@@ -330,10 +283,9 @@
       if (!enLienzo(e) || !esDibujo()) return;
       if (ahora() < tragarHasta || abierto()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (!delLapiz(e) && !reciente()) return;            // el mouse: su menú de siempre
-      // 1. botón + tocar: el clic llega pegado a un toque corto
-      if (reciente() && !fueBoton() && !fueQuieto()) return;   // pulsación larga mientras se DIBUJA (la punta se movió): la descarta pulsacion-larga.js
       e.preventDefault(); e.stopImmediatePropagation();
-      abrirPorBoton(e.clientX, e.clientY, reciente() ? "toque" : "clic");
+      if (reciente()) return;                             // viene de la punta apoyada: se estaba dibujando
+      abrirPorBoton(e.clientX, e.clientY, "clic");
     }, true);
     doc.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto()) { e.preventDefault(); e.stopPropagation(); cerrar(); } }, true);
   }
@@ -343,7 +295,7 @@
   global.LOW.drawing = global.LOW.drawing || {};
   global.LOW.drawing.pincelRapido = { abrir, abrirAqui, ayudaLapicera, cerrar, abierto, variacion, ponerVariacion, presionAplicada, ponerEspesor, ponerSuavizado,
     /** para diagnosticar desde las pruebas: qué sabe el detector del lápiz */
-    detector: () => ({ flota: { ...flota }, trazando, fin, tragarHasta, ahora: ahora(), contacto: contacto && { ...contacto }, ultimoToque }) };
+    detector: () => ({ flota: { ...flota }, trazando, fin, tragarHasta, ahora: ahora() }) };
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", enganchar, { once: true });
   else enganchar();
 })(typeof window !== "undefined" ? window : globalThis);
