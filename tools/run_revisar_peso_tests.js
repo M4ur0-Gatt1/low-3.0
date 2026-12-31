@@ -41,7 +41,8 @@ raro("sube rápido y baja flotando", "mitades", (t) => (t < .28 ? 500 * ((t - .2
 raro("un dibujo corrido", "salto", (t) => 600 * t * t + (Math.abs(t - .5) < .01 ? 70 : 0));
 for (const cada of [1, 2]) {
   const ps = mano(arma((t) => (t <= .5 ? 400 * (t / .5) ** 2 : 400 - 700 * (1 - ((t - .75) / .25) ** 2)), { n: 49, cada }), 2);
-  check("rebota más alto de lo que cayó, cada " + cada, tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true })) === "rebote", tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true })));
+  check("rebota más alto de lo que cayó, cada " + cada, tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true, cosa: "bocha" })) === "rebote");
+  check("un personaje que se impulsa no rebota, cada " + cada, !/rebote/.test(tipos(revisar(ps, { contactos: [25], arrancaEnAire: true, terminaEnAire: true, cosa: "personaje" }))));
 }
 
 // ── QUEDARSE COLGADO ARRIBA, de varias alturas y largos; y el mismo salto bien hecho
@@ -75,6 +76,13 @@ for (const cada of [1, 2]) {
     const c = cuenta(() => saltoX((u) => 150 * u, cada).map((p) => ({ ...p, y: 200 * y((p.cuadro - 1) / 20) })), [1, 21], limpio); check(`no aprueba si ${n}, cada ${cada}`, n.includes("20") ? c <= 2 : true, c); if (n.includes("10")) console.log(`  (dato) ${n}, cada ${cada}: ${c} de 100 pasan sin notarse`); }
   for (const [n, y] of [["deja de acelerar a la mitad", (u) => (u < .5 ? u * u : u - .25) / .75], ["cae de golpe", (u) => u ** 4]]) {
     let c = 0; for (let i = 0; i < 100; i++) if (limpio(revisar(mano(arma((u) => 400 * y(u), { n: 21, cada, x: 0 }), 2), { arrancaEnAire: true, contactos: [21] }))) c++; check(`no aprueba si ${n}, cada ${cada}`, c <= 2, c); }
+}
+// ── DOS SALTOS CON AGACHADA EN EL MEDIO, marcando todo el piso o sólo las puntas
+for (const f of [1, 2]) for (const todo of [true, false]) for (const cada of [1, 2]) for (const g of [12, 20]) {
+  let n = 0; for (let i = 0; i < 60; i++) {
+    const ps = [], con = []; for (let q = 0; q <= 40 + g; q += cada) { const u = q <= 20 ? q / 20 : (q - 20 - g) / 20, suelo = q > 20 && q < 20 + g; ps.push({ cuadro: q + 1, x: q * 5, y: suelo ? 50 * Math.sin(Math.PI * (q - 20) / g) : -800 / (q > 20 ? f : 1) * u * (1 - u) }); if (suelo ? todo : u === 0 || u === 1) con.push(q + 1); }
+    if (tipos(revisar(mano(ps, 2), { contactos: con, cosa: "personaje" })) === (f === 1 ? "" : "gravedad")) n++; }
+  check(`dos saltos, el segundo ${f === 1 ? "igual" : "a media gravedad"}, ${todo ? "todo el piso" : "sólo las puntas"}, cada ${cada}, piso ${g}`, n >= 58, n + " de 60");
 }
 // ── NUNCA CALLAR SIN DECIRLO: cae parejo, corto o largo
 for (const cada of [1, 2]) for (const [n, alto] of [[11, 150], [13, 250], [19, 300], [25, 600]]) {

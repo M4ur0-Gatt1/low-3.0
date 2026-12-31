@@ -234,6 +234,7 @@ jobs:
           node tools/check_hojear_ui.js
           node tools/check_ritmo_ui.js
           node tools/check_calzar_ui.js
+          node tools/check_mesa_peso_ui.js
           node tools/check_cebolla_al_reproducir_ui.js
           node tools/check_atajos_ui.js
           node tools/check_flechas_ui.js

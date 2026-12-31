@@ -197,7 +197,8 @@
   /** puntos: [{ cuadro, x, y }], uno por DIBUJO (el cuadro en que aparece).
    *  contactos: cuadros en que toca el piso. Ese dibujo se usa para partir los
    *  tramos y saber dónde está el piso, no para medir: suele correrse a propósito.
-   *  cosa: clave de peso.COSAS, o { liviana: true }; sin eso se la supone pesada.
+   *  cosa: "personaje", clave de peso.COSAS, o { liviana: true }; sin eso se la
+   *  supone pesada. El rebote alto sólo se pregunta en una cosa: un personaje se impulsa.
    *  arrancaEnAire, terminaEnAire: lo de antes del primer contacto, o de después
    *  del último, también es aire (la pelota que se suelta).
    *  → tres respuestas por tramo: avisos [{ tipo, desde, hasta, texto }] pregunta;
@@ -210,13 +211,16 @@
     const ps = (puntos || []).filter((p) => p && [p.cuadro, p.x, p.y].every(Number.isFinite)).sort((a, b) => a.cuadro - b.cuadro)
       .filter((p) => !vistos.has(p.cuadro) && vistos.add(p.cuadro));
     const toca = new Set(op.contactos || []);
-    const liviana = !!op.cosa && (op.cosa.liviana === true || (op.cosa.liviana == null && Math.abs(animation.peso.velocidadLimite(op.cosa)) < LIVIANO));
+    const pelota = !!op.cosa && op.cosa !== "personaje";     // una cosa no se impulsa sola; un personaje sí
+    const liviana = pelota && (op.cosa.liviana === true || (op.cosa.liviana == null && Math.abs(animation.peso.velocidadLimite(op.cosa)) < LIVIANO));
     const sdMano = Math.hypot(temblor / Math.sqrt(3), .3);
     const avisos = [], callados = [], tramos = [], arcos = [];
     const avisar = (tipo, desde, hasta, mas) => avisos.push({ tipo, desde, hasta, texto: TEXTOS[tipo], ...mas });
     let aire = [], antes = null;
     const cerrar = (despues) => {
       const t = aire; aire = [];
+      // agachada entre dos saltos: si nunca sube por encima de los contactos, es piso
+      if (antes && despues && t.length && Math.min(...t.map((p) => p.y)) >= Math.min(antes.y, despues.y) - Math.max(2 * temblor, 1)) return;
       // el piso es lo más bajo: si el dibujo de al lado está a la altura del contacto
       // marcado, el golpe fue ahí (se marcó un cuadro corrido) y ése no es aire
       if (antes && t.length && t[0].y >= antes.y - temblor) t.shift();
@@ -251,7 +255,7 @@
     cerrar(null);
     // rebote: la altura de la que venía sale de la velocidad con que llega, así
     // una pelota TIRADA contra el piso puede rebotar alto sin que nadie avise
-    for (let i = 1; i < arcos.length; i++) {
+    for (let i = 1; i < arcos.length && pelota; i++) {
       const a = arcos[i - 1], b = arcos[i]; if (!b.antes || a.despues !== b.antes || !a.firme) continue;
       const piso = b.antes.y, min = Math.max(1, a.ac.v - HOLGURA * a.ac.e);
       const tFin = (a.t[a.t.length - 1].cuadro - a.t[0].cuadro) / 2 / fps, tToque = tFin + (b.antes.cuadro - a.hasta) / fps;
@@ -261,8 +265,9 @@
     }
     // el mismo cuerpo cae siempre igual: cada salto se compara con el anterior. La
     // cámara o irse para el fondo cambian la escala de verdad, por eso se pregunta
-    for (let i = 1; i < arcos.length && !liviana; i++) {
-      const a = arcos[i - 1], b = arcos[i]; if (!b.antes || a.despues !== b.antes || !a.firme || !b.firme) continue;
+    const firmes = liviana ? [] : arcos.filter((a) => a.firme);
+    for (let i = 1; i < firmes.length; i++) {
+      const a = firmes[i - 1], b = firmes[i];
       const l = Math.log(b.ac.v / a.ac.v), e = HOLGURA * Math.hypot(a.ac.e / a.ac.v, b.ac.e / b.ac.v);
       if (Math.abs(l) > Math.log(1.2) + e) {
         const ya = avisos.some((v) => v.desde >= a.desde && v.hasta <= b.hasta); b.tramo.sinRarezas = false;
