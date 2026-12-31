@@ -86,6 +86,7 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
   const [vel, setVel] = useState(1);
   const [modelar, setModelar] = useState(false);
   const [seccion, setSeccion] = useState("Acción");
+  const [actualizar, setActualizar] = useState(false);
   const [inicio2D, setInicio2D] = useState('1');
   const inicioValido = Number.isSafeInteger(+inicio2D) && +inicio2D >= 1 && +inicio2D <= 10000;
   const [calidad, setCalidad] = useState(0.5);
@@ -171,7 +172,8 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
     const cuadros = await e.actuacionRender(W, H, (h, n) => setAviso(`Preparando la actuación: cuadro ${h} de ${n}…`));
     if (!cuadros.length) { setOcupado(false); setAviso('No hay nada para mandar'); return; }
     setAviso('Mandando la actuación al 2D…');
-    window.parent.postMessage({ type: 'low:send-hoja-modelo', modo: 'actuacion', inicio: Number(inicio2D), nombre: nombre.trim() || 'Personaje', ancho: W, alto: H,
+    setActualizar(false);
+    window.parent.postMessage({ type: 'low:send-hoja-modelo', modo: 'actuacion', actualizar, inicio: Number(inicio2D), nombre: nombre.trim() || 'Personaje', ancho: W, alto: H,
       vistas: cuadros.map((c) => ({ grados: 0, nombre: 'F' + String(c.cuadro).padStart(3, '0'), png: c.png })) }, '*');
   };
   const guardar = async () => {
@@ -517,7 +519,9 @@ export function TallerPanel3D({ engine }: { engine: React.MutableRefObject<WebGL
         <option value={0.5}>Media (la mitad: más liviana)</option><option value={1}>Completa</option></select></label>
       <div className="mh-envio">
         <label className="toma3d-fila">Inicio en 2D<input type="number" min={1} max={10000} step={1} value={inicio2D} onChange={ev => setInicio2D(ev.target.value)} /></label>
-      <p className="persp3d-nota">{inicioValido ? 'Cuadros ' + inicio2D + ' a ' + (+inicio2D + t.cuadros - 1) + ' · Reemplaza la actuación del mismo nombre.' : 'Elegí un cuadro entero entre 1 y 10000.'}</p>
+      <p className="persp3d-nota">{inicioValido ? 'Cuadros ' + inicio2D + ' a ' + (+inicio2D + t.cuadros - 1) : 'Elegí un cuadro entero entre 1 y 10000.'}</p>
+      <label className="taller3d-ver"><input type="checkbox" checked={actualizar} onChange={ev=>setActualizar(ev.target.checked)}/> Actualizar la última actuación del mismo nombre</label>
+      <p className="persp3d-nota">{actualizar ? 'Si hay trazos, cambios de tiempo, bloqueo o capas compartidas, se crea otra referencia.' : 'Se crea una referencia nueva. Las anteriores se conservan.'}</p>
       <button className="persp3d-boton persp3d-repetir-ya taller3d-actuacion" disabled={ocupado || !inicioValido} onClick={mandarActuacion}
           title="Un cuadro de la actuación por cuadro de la escena, desde la cámara de ahora, en una capa de referencia para rotoscopiar">Mandar la actuación al 2D</button>
       </div>

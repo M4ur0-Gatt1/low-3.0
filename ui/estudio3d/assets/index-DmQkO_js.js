@@ -52955,6 +52955,7 @@ function TallerPanel3D({ engine }) {
   const [vel, setVel] = reactExports.useState(1);
   const [modelar, setModelar] = reactExports.useState(false);
   const [seccion, setSeccion] = reactExports.useState("Acción");
+  const [actualizar, setActualizar] = reactExports.useState(false);
   const [inicio2D, setInicio2D] = reactExports.useState("1");
   const inicioValido = Number.isSafeInteger(+inicio2D) && +inicio2D >= 1 && +inicio2D <= 1e4;
   const [calidad, setCalidad] = reactExports.useState(0.5);
@@ -53096,9 +53097,11 @@ function TallerPanel3D({ engine }) {
       return;
     }
     setAviso("Mandando la actuación al 2D…");
+    setActualizar(false);
     window.parent.postMessage({
       type: "low:send-hoja-modelo",
       modo: "actuacion",
+      actualizar,
       inicio: Number(inicio2D),
       nombre: nombre.trim() || "Personaje",
       ancho: W2,
@@ -53831,7 +53834,12 @@ function TallerPanel3D({ engine }) {
           "Inicio en 2D",
           /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "number", min: 1, max: 1e4, step: 1, value: inicio2D, onChange: (ev) => setInicio2D(ev.target.value) })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "persp3d-nota", children: inicioValido ? "Cuadros " + inicio2D + " a " + (+inicio2D + t2.cuadros - 1) + " · Reemplaza la actuación del mismo nombre." : "Elegí un cuadro entero entre 1 y 10000." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "persp3d-nota", children: inicioValido ? "Cuadros " + inicio2D + " a " + (+inicio2D + t2.cuadros - 1) : "Elegí un cuadro entero entre 1 y 10000." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "taller3d-ver", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: actualizar, onChange: (ev) => setActualizar(ev.target.checked) }),
+          " Actualizar la última actuación del mismo nombre"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "persp3d-nota", children: actualizar ? "Si hay trazos, cambios de tiempo, bloqueo o capas compartidas, se crea otra referencia." : "Se crea una referencia nueva. Las anteriores se conservan." }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
