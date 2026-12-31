@@ -50,6 +50,13 @@ for (const x of [5, 40, 200]) {
 // ── el resultado no depende de los fps, y a doses es la misma caída
 const a24 = trayectoria("tenis", { cuadros: 25, piso: 300 }), a60 = trayectoria("tenis", { cuadros: 61, piso: 300, fps: 60 });
 cerca("24 y 60 fps dan la misma caída", ult(a24).y, ult(a60).y, .3);
+// 12 y 24 fps, cuadro contra cuadro, con aire, viento y botes
+for (const c of ["tenis", "playa", "pluma"]) {
+  const op = { escala: 200, piso: 500, velocidad: { x: 2, y: -2 }, viento: { x: 3 } };
+  const a12 = trayectoria(c, { ...op, fps: 12, cuadros: 37 }), b24 = trayectoria(c, { ...op, fps: 24, cuadros: 73 });
+  const peor = Math.max(...a12.map((p, i) => Math.hypot(p.x - b24[i * 2].x, p.y - b24[i * 2].y)));
+  check("12 y 24 fps dan el mismo movimiento: " + c, peor < .5, peor + " px");
+}
 const dos = trayectoria("tenis", { cuadros: 25, piso: 300, cada: 2 });
 check("a doses: un dibujo cada dos cuadros, en los mismos lugares", dos.length === 13 && dos.every((p) => Math.abs(p.y - a24[p.cuadro - 1].y) < 1e-9));
 check("a doses no se pierde ningún contacto", dos.filter((p) => p.contacto).length > 0 && a24.filter((p) => p.contacto).every((p) => dos.some((q) => q.contacto && (q.cuadro === p.cuadro || q.cuadro === p.cuadro + 1))));
