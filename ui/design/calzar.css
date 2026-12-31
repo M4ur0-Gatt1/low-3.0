@@ -1,6 +1,6 @@
 /* ══ CALZAR LOS DIBUJOS VECINOS (animation/calzar.js) ═══════════════════════ */
 .dz-calzar {
-  position: fixed; z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  position: fixed; z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
   padding: 6px 8px 6px 12px; border-radius: 8px; border: 1px solid var(--line, rgba(255,255,255,.12));
   background: var(--panel, #17181c); color: var(--fg, #e6e9f0); font: 500 12px Figtree, sans-serif;
   box-shadow: 0 6px 20px rgba(0,0,0,.35); white-space: nowrap;

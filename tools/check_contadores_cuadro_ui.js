@@ -4,7 +4,8 @@
    cuadro 6 de 6, la barra de estado decía «cuadro 1/1», la pestaña de la línea
    de tiempo «1 / 1» y al lado de los botones «7 cuadro(s)». Y todo aviso de
    una acción pedida con el teclado se perdía: el atajo escribía encima su
-   cartel genérico («no hay un dibujo siguiente» no se leía nunca). */
+   cartel genérico («no hay un dibujo siguiente» no se leía nunca).
+   Y el menú Animación, en 768 px de alto, dejaba opciones fuera de alcance. */
 const assert = require("node:assert/strict");
 const endpoint = process.argv[2] || "http://127.0.0.1:9223";
 const url = process.argv[3] || "http://127.0.0.1:8791/ui/index.html?mock=1";
@@ -69,6 +70,14 @@ async function main() {
     // y si la acción no dice nada, sigue diciendo qué tecla la pidió
     await tecla("z");
     assert.match(await aviso(), /la tecla «Z»/, "una tecla sin aviso propio tiene que decir de dónde vino");
+    // los menús entran en la ventana (768 de alto) y se llega a la última opción
+    const menus = await ev(`[...document.querySelectorAll("#dzMenubar .dz-menu")].map((m) => {
+      m.classList.add("open");
+      const d = m.querySelector(".dz-dd"), u = [...d.querySelectorAll("span[data-act]")].pop();
+      u.scrollIntoView({ block: "nearest" });
+      const r = u.getBoundingClientRect(), ok = r.height > 0 && r.bottom <= innerHeight && d.contains(document.elementFromPoint(r.x + 12, r.y + r.height / 2));
+      m.classList.remove("open"); return [m.dataset.menu, ok]; }).filter((x) => !x[1])`);
+    assert.deepEqual(menus, [], "en estos menús no se llega a la última opción");
     assert.deepEqual(errores, [], "errores de JavaScript: " + errores.join(" | "));
     console.log("E2E contadores de cuadro y avisos de los atajos OK");
   } finally { ws.close(); await fetch(endpoint + "/json/close/" + tab.id).catch(() => {}); }

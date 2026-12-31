@@ -55,6 +55,9 @@
 /* ── 2. menú, espacios de trabajo y solapas de documento ───────────────── */
 #designView .dz-menu { padding: 6px var(--esp-2); font-size: var(--fs-control); }
 #designView .dz-dd { padding: var(--esp-1); }
+/* Un menú más alto que la ventana se recorre: en 768 px de alto, el de Animación
+   medía 1121 y sus últimas opciones quedaban fuera de la pantalla, sin forma de llegar. */
+#designView .dz-dd { max-height: calc(100vh - 40px); overflow-y: auto; }
 #designView .dz-dd > span { padding: 6px var(--esp-3); font-size: var(--fs-control); }
 #designView .dz-dd kbd { font-size: var(--fs-chico); }
 #designView .dz-ws-tab { padding: 0 var(--esp-2); font-size: var(--fs-rotulo); }
