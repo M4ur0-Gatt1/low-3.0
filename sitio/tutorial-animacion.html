@@ -3,17 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LOW · Animación y recorridos</title>
-<meta name="description" content="Cuadros, X-sheet e intercalado, y la carta de espaciado que anima: «Seguir un recorrido» con péndulo y rebote. Además, cámara, sonido y exportación.">
+<title>Cómo hacer animación 2D cuadro a cuadro · LOW</title>
+<meta name="description" content="Aprendé a animar cuadro a cuadro: papel cebolla, X-sheet, animar a doses, intercalar a mano, péndulo, rebote y exportar a MP4 o GIF. Gratis y en español.">
 <link rel="canonical" href="https://low.maurogatti.art/tutorial-animacion.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="LOW · Animación y recorridos">
-<meta property="og:description" content="Cuadros, X-sheet e intercalado, y la carta de espaciado que anima: «Seguir un recorrido» con péndulo y rebote. Además, cámara, sonido y exportación.">
+<meta property="og:site_name" content="LOW">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://low.maurogatti.art/tutorial-animacion.html">
+<meta property="og:title" content="Cómo hacer animación 2D cuadro a cuadro · LOW">
+<meta property="og:description" content="Aprendé a animar cuadro a cuadro: papel cebolla, X-sheet, animar a doses, intercalar a mano, péndulo, rebote y exportar a MP4 o GIF. Gratis y en español.">
 <meta property="og:image" content="https://low.maurogatti.art/img/estudio-2d.png">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Animación y recorridos">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="apple-touch-icon" href="img/low.png">
 <link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/sitio.css?v=897f41e9">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://low.maurogatti.art/"},{"@type":"ListItem","position":2,"name":"Tutoriales","item":"https://low.maurogatti.art/tutoriales.html"},{"@type":"ListItem","position":3,"name":"Animación y recorridos","item":"https://low.maurogatti.art/tutorial-animacion.html"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Animación y recorridos","description":"Aprendé a animar cuadro a cuadro: papel cebolla, X-sheet, animar a doses, intercalar a mano, péndulo, rebote y exportar a MP4 o GIF. Gratis y en español.","image":"https://low.maurogatti.art/img/estudio-2d.png","inLanguage":"es-AR","url":"https://low.maurogatti.art/tutorial-animacion.html","author":{"@type":"Person","name":"Mauro Gatti","url":"https://maurogatti.art"},"isPartOf":{"@type":"WebSite","name":"LOW","url":"https://low.maurogatti.art/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Animación y recorridos en LOW","description":"La pelota que rebota: cuadro a cuadro con el papel cebolla y después a velocidad.","uploadDate":"2026-12-20","thumbnailUrl":"https://low.maurogatti.art/video/animacion.jpg","contentUrl":"https://low.maurogatti.art/video/animacion.mp4"}</script>
 </head>
 <body>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -38,7 +49,7 @@
 <div class="migas"><a href="tutoriales.html">Tutoriales</a> / Animación y recorridos</div>
 <div class="cabeza-tutorial"><span class="icono"><svg class="ic" aria-hidden="true"><use href="img/iconos.svg?v=bdd099a0#i-recorrido"/></svg></span><h1>Animación y recorridos</h1></div>
 <p class="bajada">Cuadros, X-sheet e intercalado, y la carta de espaciado que anima: «Seguir un recorrido» con péndulo y rebote. Además, cámara, sonido y exportación.</p>
-<div class="datos"><span><b>02</b> de 12</span><span>12 min de lectura</span><span>LOW 3.72</span></div>
+<div class="datos"><span><b>02</b> de 12</span><span>12 min de lectura</span><span>LOW 3.73</span></div>
 <figure class="revelar"><div class="captura"><video data-auto muted loop playsinline preload="metadata" poster="video/animacion.jpg" width="1440" height="900" aria-label="La pelota que rebota: cuadro a cuadro con el papel cebolla y después a velocidad."><source src="video/animacion.mp4" type="video/mp4"></video><span class="marca-video">Grabado en LOW</span></div><figcaption>La pelota que rebota: cuadro a cuadro con el papel cebolla y después a velocidad.</figcaption></figure>
 <h2><span class="n">01</span>La línea de tiempo y la X-sheet</h2>
 <p>Abajo está la <b>línea de tiempo</b>: una fila por capa y una columna por cuadro. A la derecha, la <b>X-sheet</b>, la planilla de exposición de la animación tradicional: el tiempo corre hacia abajo y cada columna es una capa. Las dos muestran lo mismo; usá la que te resulte más cómoda. Se cambian con los botones <b>Timeline</b> y <b>X-sheet</b> de la línea de tiempo.</p>
@@ -53,6 +64,8 @@
 <tr><td>Dibujo anterior / siguiente (salta los sostenidos)</td><td><kbd>Alt</kbd>+<kbd>,</kbd> / <kbd>Alt</kbd>+<kbd>.</kbd></td></tr>
 <tr><td>Primer / último cuadro</td><td><kbd>Inicio</kbd> / <kbd>Fin</kbd></td></tr>
 <tr><td>Repetir en loop</td><td><kbd>Alt</kbd>+<kbd>L</kbd></td></tr>
+<tr><td>Repetir sólo los cuadros elegidos en la línea de tiempo</td><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td></tr>
+<tr><td>Hojear los dibujos vecinos</td><td>mantener <kbd>1</kbd></td></tr>
 </table></div>
 <p>Los campos <b>FPS</b>, <b>IN</b> y <b>OUT</b> de la línea de tiempo fijan la velocidad y el tramo que se reproduce y se exporta.</p>
 
@@ -67,7 +80,22 @@
 </table></div>
 <p>El menú <b>Animación</b> tiene además <b>Intercalar toda la secuencia…</b>, <b>Mover varios cuadros…</b>, <b>Cuadro de barrido (smear)…</b>, <b>Interpolación de movimiento</b> (marcás el inicio, movés el objeto y marcás el final) y <b>Arcos y espaciado</b>, que muestra el camino y el espaciado del movimiento.</p>
 
-<h2 id="recorrido"><span class="n">04</span>Seguir un recorrido: una vez, péndulo y rebote</h2>
+<p>Un dibujo nuevo respeta el ritmo que traés: si venís a doses, <kbd>Alt</kbd>+<kbd>N</kbd> y <kbd>Alt</kbd>+<kbd>I</kbd> crean uno que dura dos cuadros.</p>
+
+<h2 id="a-mano"><span class="n">04</span>Hojear y calzar: intercalar a mano</h2>
+<h3>Hojear</h3>
+<p>Mantené apretada la tecla <kbd>1</kbd>: LOW muestra el dibujo anterior, el actual y el siguiente, saltando los sostenidos y sin papel cebolla, como las hojas entre los dedos. Al soltar volvés al cuadro donde estabas. Un toque corto es un vistazo al dibujo anterior.</p>
+<h3>Calzar los dibujos vecinos</h3>
+<p>Cuando el anterior y el siguiente están lejos, es difícil mantener las proporciones en el dibujo del medio. En la mesa de luz se sacan las dos hojas de los pernos y se enciman. En LOW:</p>
+<ol class="pasos">
+<li>Parado en el dibujo del medio, apretá <kbd>Alt</kbd>+<kbd>S</kbd> o elegí <b>Animación → Calzar los dibujos vecinos</b>. Los dos vecinos se enciman en el punto medio de su recorrido.</li>
+<li>Con <b>Posición</b> los corrés hacia uno u otro, para acelerar o frenar. Arrastrando en la hoja ajustás el arco; con <kbd>Shift</kbd>, los girás.</li>
+<li>Tocá <b>Listo</b> y dibujá entre las líneas.</li>
+</ol>
+<p>Lo que se mueve es sólo el papel cebolla: tus dibujos quedan donde están.</p>
+<figure class="revelar"><div class="captura"><img src="img/calzar.png" alt="La ventana Calzar de LOW con el dibujo anterior y el siguiente encimados" width="1440" height="900" loading="lazy"></div><figcaption>Calzar: el anterior y el siguiente, encimados donde va el dibujo del medio.</figcaption></figure>
+
+<h2 id="recorrido"><span class="n">05</span>Seguir un recorrido: una vez, péndulo y rebote</h2>
 <p>Es la <b>carta de espaciado</b> del dibujo animado clásico, hecha herramienta. Dibujás el camino y lo cruzás con rayitas, como en el papel, y el objeto lo recorre: un cuadro por marca. El timing es tu dibujo, sin claves ni curvas.</p>
 <ol class="pasos">
 <li>En una capa de referencia, dibujá el camino como un solo trazo y crucelo con rayitas. Cada rayita es un cuadro: juntas, el objeto va lento; separadas, rápido.</li>
@@ -87,13 +115,13 @@
 <p>En la misma ventana, el tamaño puede seguir <b>la perspectiva de la escena</b>: lo que apoya en el piso se achica al alejarse hacia el horizonte y crece al venir hacia adelante. El recorrido marca dónde apoya; si el objeto vuela, dibujá el recorrido de su sombra. También podés pedir <b>a mano</b> un tamaño final en porcentaje.</p>
 <div class="nota"><p>Una capa puede tener varios recorridos, y lo que sigue uno se puede volver a pasar: <b>sumar</b> (de fábrica) deja lo que ya había en esos cuadros, así vas armando la animación de a capas, por ejemplo el cuerpo y después cada brazo.</p></div>
 
-<h2><span class="n">05</span>Cámara</h2>
+<h2><span class="n">06</span>Cámara</h2>
 <p>Con el botón de cámara o <kbd>C</kbd> movés, acercás y girás el encuadre. <kbd>Shift</kbd>+<kbd>C</kbd> deja una clave de cámara en el cuadro actual. La <b>cámara multiplano</b> (<b>Vista → Cámara multiplano</b>) usa la profundidad <b>Z</b> de cada capa para que los fondos se muevan a distinta velocidad. Hay un tutorial guiado en <b>Ayuda → Tutorial: mover la cámara</b>.</p>
 
-<h2><span class="n">06</span>Sonido</h2>
+<h2><span class="n">07</span>Sonido</h2>
 <p><b>Animación → Cargar audio…</b> acepta WAV y MP3. Con <b>Sincronizar con el audio y exportar XML…</b> llevás la animación con su sonido a un editor de video.</p>
 
-<h2><span class="n">07</span>Exportar</h2>
+<h2><span class="n">08</span>Exportar</h2>
 <p><kbd>Alt</kbd>+<kbd>E</kbd> o <b>Archivo → Exportar animación…</b>. Exporta el tramo IN-OUT y, si hay claves de cámara, lo que ve la cámara.</p>
 <figure class="revelar"><div class="captura"><img src="img/exportar.png" alt="Las opciones de Exportar animación en LOW" width="1440" height="900" loading="lazy"></div><figcaption>Las opciones de Exportar animación en LOW</figcaption></figure>
 <ul>
