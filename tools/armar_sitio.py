@@ -16,10 +16,18 @@ Lo que usan las páginas:
                       pocos del sitio dibujados igual.
   · img/*.png       — capturas de LOW de verdad: tools/capturas_sitio.js.
   · video/*.mp4     — LOW grabado de verdad: tools/videos_sitio.js.
+  · img/compartir.jpg — lo que se ve al compartir el sitio: tools/compartir_sitio.html.
+
+Para los buscadores: los títulos y descripciones están en BUSCADORES, cada
+página lleva sus datos estructurados (schema.org) y se arman sitemap.xml y
+robots.txt. Los datos estructurados dicen sólo lo que la página muestra.
 """
 import hashlib
+import datetime
 import html
+import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -79,6 +87,50 @@ VIDEO_TUTORIAL = {
 }
 
 
+# Lo que muestran los buscadores: (título, descripción). El título, con lo que la gente
+# escribe para buscar eso; hasta unas 60 letras el título y 160 la descripción.
+BUSCADORES = {
+    "index.html": ("LOW · Programa de animación 2D gratis y en español", "Programa de animación 2D y 3D gratis y libre para Windows, macOS y Linux: cuadro a cuadro, rigging, storyboard, guion y trabajo en equipo. Sin cuenta ni suscripción."),
+    "primeros-pasos.html": ("Descargar LOW gratis para Windows, Mac y Linux", "Cómo descargar e instalar LOW, hacer tu primer dibujo y animar una pelota que rebota. Gratis, sin cuenta y sin permisos de administrador."),
+    "tutoriales.html": ("Tutoriales de animación 2D en español · LOW", "Tutoriales gratis para aprender a animar con LOW: dibujo, animación cuadro a cuadro, rigging, 3D, storyboard, guion y trabajo en equipo, con videos."),
+    "tutorial-dibujo.html": ("Dibujo digital y capas para animación 2D · LOW", "Pinceles con presión, vectores, capas y papel cebolla para dibujar tu animación. Todas las herramientas de LOW con sus atajos, paso a paso."),
+    "tutorial-animacion.html": ("Cómo hacer animación 2D cuadro a cuadro · LOW", "Aprendé a animar cuadro a cuadro: papel cebolla, X-sheet, animar a doses, intercalar a mano, péndulo, rebote y exportar a MP4 o GIF. Gratis y en español."),
+    "tutorial-rigging.html": ("Rigging 2D: animar un personaje con huesos · LOW", "Armá un esqueleto para un personaje recortado y animalo moviendo huesos, con cinemática directa e inversa, sin redibujarlo. Tutorial gratis."),
+    "tutorial-3d.html": ("Dibujar escenarios y fondos en 3D · LOW", "Dibujá en el espacio sobre cajas, guías y superficies, con la perspectiva resuelta, y mandá el encuadre al 2D como fondo de tu animación."),
+    "tutorial-storyboard.html": ("Programa para hacer storyboard gratis · LOW", "Planificá tu película plano por plano: paneles, generador de tomas, animática con tiempos y páginas de storyboard en PDF. Gratis y en español."),
+    "tutorial-guiones.html": ("Programa gratis para escribir guiones de cine · LOW", "Escribí un guion con formato de cine, abrí y guardá Final Draft y Fountain, y convertilo en guion técnico y storyboard. Gratis y en español."),
+    "tutorial-documentos.html": ("Abrir y editar archivos de Word sin Office · LOW", "Abrí, editá y guardá documentos .docx con su formato, sin tener Office instalado, con el editor de documentos gratuito de LOW."),
+    "tutorial-planillas.html": ("Abrir y editar archivos de Excel sin Office · LOW", "Abrí, editá y guardá planillas .xlsx con fórmulas en castellano, varias hojas y filtros, sin tener Office instalado. Gratis con LOW."),
+    "tutorial-equipo.html": ("Animación en equipo y en red, en tu servidor · LOW", "Varias personas en la misma animación, cada una desde su computadora: presencia, piezas tomadas y comentarios en el cuadro, en un servidor propio."),
+    "tutorial-pdf.html": ("Editor de PDF gratis: anotar, editar e imprimir · LOW", "Leé y anotá PDF, editá sus textos, trazos e imágenes, ordená y uní páginas, llená formularios e imprimí. Gratis y sin subir tus archivos a la web."),
+    "tutorial-ia.html": ("Editor de código con IA: Gemini, Claude y otros · LOW", "Configurá un proveedor de IA y pedile cambios al código, explicaciones y arreglos, revisando cada cambio antes de aceptarlo."),
+    "tutorial-mcp.html": ("Animar con Claude por MCP · LOW", "Conectá Claude Code, Claude Desktop u otro agente por MCP para que dibuje y anime en el documento abierto en LOW mientras lo mirás."),
+    "preguntas.html": ("Preguntas frecuentes: precio, instalación y formatos · LOW", "¿LOW es gratis? ¿Anda en Mac y Linux? ¿Abre Photoshop, Word y PDF? Precio, instalación, trabajo en equipo, IA, privacidad y formatos."),
+    "contanos.html": ("Contanos un error o una idea · LOW", "Contanos un error, una idea o algo que le falta a LOW. Un formulario corto que arma el correo por vos, sin crear cuentas."),
+}
+VIDEOS_DESDE = "2026-12-20"   # cuándo se publicaron los videos del sitio
+
+
+def ld(*datos):
+    """Datos estructurados (schema.org) para los buscadores. El «<» va escapado: no puede cerrar el script."""
+    return "".join('<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", **d}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + "</script>\n" for d in datos)
+
+
+def sin_etiquetas(t):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</(li|p|ul)>", " ", t)))).strip()
+
+
+def url(nombre):
+    return f'{DOMINIO}/{"" if nombre == "index.html" else nombre}'
+
+
+AUTOR = {"@type": "Person", "name": "Mauro Gatti", "url": "https://maurogatti.art"}
+
+
+def migas(*pasos):
+    return {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": t, "item": url(h)} for i, (h, t) in enumerate((("index.html", "Inicio"),) + pasos, 1)]}
+
+
 def ic(nombre, clase="ic"):
     return f'<svg class="{clase}" aria-hidden="true"><use href="{ICONOS}#{nombre}"/></svg>'
 
@@ -136,8 +188,22 @@ document.write('<base href="' + (/github\\.io$/.test(location.hostname) ? "/low-
 '''
 
 
-def documento(nombre, titulo, descripcion, cuerpo, imagen="img/estudio-2d.png"):
-    t = "LOW · " + titulo if nombre != "index.html" else titulo
+def medidas(imagen):
+    """El ancho y el alto de una imagen del sitio: un PNG por su encabezado, un JPG por su marca SOF."""
+    d = (RAIZ / imagen).read_bytes()
+    if d[:4] == b"\x89PNG":
+        return int.from_bytes(d[16:20], "big"), int.from_bytes(d[20:24], "big")
+    i = 2
+    while i < len(d) - 9:
+        if d[i + 1] in (0xC0, 0xC1, 0xC2):
+            return int.from_bytes(d[i + 7:i + 9], "big"), int.from_bytes(d[i + 5:i + 7], "big")
+        i += 2 + int.from_bytes(d[i + 2:i + 4], "big")
+    raise ValueError(f"no se pudo medir {imagen}")
+
+
+def documento(nombre, titulo, descripcion, cuerpo, imagen="img/estudio-2d.png", datos=()):
+    t, descripcion = BUSCADORES.get(nombre, ("LOW · " + titulo, descripcion))
+    ancho, alto = medidas(imagen)
     canonico = "" if nombre == "404.html" else f'<link rel="canonical" href="{DOMINIO}/{"" if nombre == "index.html" else nombre}">\n'
     return f'''<!DOCTYPE html>
 <html lang="es-AR">
@@ -146,15 +212,22 @@ def documento(nombre, titulo, descripcion, cuerpo, imagen="img/estudio-2d.png"):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {BASE_404 if nombre == "404.html" else ""}<title>{html.escape(t)}</title>
 <meta name="description" content="{html.escape(descripcion)}">
-{canonico}<meta property="og:type" content="website">
+{canonico or '<meta name="robots" content="noindex">' + chr(10)}<meta property="og:type" content="website">
+<meta property="og:site_name" content="LOW">
+<meta property="og:locale" content="es_AR">{"" if nombre == "404.html" else f'{chr(10)}<meta property="og:url" content="{url(nombre)}">'}
 <meta property="og:title" content="{html.escape(t)}">
 <meta property="og:description" content="{html.escape(descripcion)}">
 <meta property="og:image" content="{DOMINIO}/{imagen}">
+<meta property="og:image:width" content="{ancho}">
+<meta property="og:image:height" content="{alto}">
+<meta property="og:image:alt" content="{html.escape(titulo if nombre != "index.html" else "LOW, programa de animación 2D y 3D libre")}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0B0B0C">
 <link rel="icon" href="img/low.png">
+<link rel="apple-touch-icon" href="img/low.png">
 <link rel="preload" href="fonts/Figtree-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{con_version("css/sitio.css")}">
-</head>
+{ld(*datos)}</head>
 <body>
 {cabecera(nombre)}
 <main id="contenido">
@@ -219,7 +292,14 @@ def tutorial(nombre, titulo, bajada, cuerpo, descripcion=None, imagen=None):
 <div class="siguiente"><a class="boton secundario" href="{ant[0]}">← {ant[1]}</a><a class="boton" href="{sig[0]}">{sig[1]} →</a></div>
 </article>
 </div></div>'''
-    return documento(nombre, titulo, descripcion or bajada, c, imagen or "img/estudio-2d.png")
+    imagen = imagen or "img/estudio-2d.png"
+    datos = [migas(("tutoriales.html", "Tutoriales"), (nombre, titulo)),
+             {"@type": "TechArticle", "headline": titulo, "description": BUSCADORES[nombre][1], "image": f"{DOMINIO}/{imagen}", "inLanguage": "es-AR",
+              "url": url(nombre), "author": AUTOR, "isPartOf": {"@type": "WebSite", "name": "LOW", "url": DOMINIO + "/"}}]
+    if vid:
+        datos.append({"@type": "VideoObject", "name": f"{titulo} en LOW", "description": vid[1], "uploadDate": VIDEOS_DESDE,
+                      "thumbnailUrl": f"{DOMINIO}/video/{vid[0]}.jpg", "contentUrl": f"{DOMINIO}/video/{vid[0]}.mp4"})
+    return documento(nombre, titulo, descripcion or bajada, c, imagen, datos)
 
 
 def tarjetas_tutoriales():
@@ -254,7 +334,7 @@ VERSION = ".".join(version_actual().split(".")[:2])
 paginas = {}
 
 # ═══════════════════════════════ PORTADA ═══════════════════════════════
-CINTA = ["Dibujo con presión", "Animación cuadro a cuadro", "X-sheet", "Papel cebolla", "Carta de espaciado",
+CINTA = ["Dibujo con presión", "Animación cuadro a cuadro", "X-sheet", "Papel cebolla", "Hojear los dibujos", "Carta de espaciado",
          "Péndulo", "Rebote con aplastamiento", "Rigging", "Estudio 3D", "Cámara multiplano", "Guion de cine",
          "Storyboard", "Animática", "Planilla de producción", "Editor de PDF", "Equipo en red", "Agentes por MCP"]
 
@@ -286,7 +366,7 @@ PARA_QUIEN = [
     ("i-libro", "Docentes y talleres", "Es gratis, no pide cuenta ni permisos de administrador y anda en las máquinas del aula."),
 ]
 
-paginas["index.html"] = documento("index.html", "LOW · estudio de animación libre: 2D, 3D, storyboard, guion y trabajo en equipo",
+paginas["index.html"] = documento("index.html", "LOW",
   "LOW es un estudio de animación libre y gratuito para generalistas y para equipos: dibujo, animación 2D cuadro a cuadro, carta de espaciado que anima, rigging, 3D, storyboard, guion, PDF y trabajo en red.",
   f'''<section class="heroe">
   <div class="envoltura">
@@ -294,7 +374,7 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
       <span class="etiqueta">Lado A · Hacer</span> <span class="etiqueta b">Lado B · Contar</span>
       <h1>Dibujá, animá y contá tu historia <span class="rojo">en un solo programa</span>.</h1>
       <p class="lema">Un lado de canciones, un lado de paisajes.</p>
-      <p class="bajada">LOW es un estudio de animación libre y gratuito, para quien hace todo y para equipos que producen juntos en red: dibujo, animación cuadro a cuadro, rigging, un 3D que se dibuja, storyboard, guion con formato de cine, PDF e IA que usás si querés.</p>
+      <p class="bajada">LOW es un programa de animación 2D y 3D libre, gratis y en español, para quien hace todo y para equipos que producen juntos en red: dibujo, animación cuadro a cuadro, rigging, un 3D que se dibuja, storyboard, guion con formato de cine, PDF e IA que usás si querés.</p>
       <div class="acciones">
         <a class="boton grande" href="{REL}" data-descarga="principal">{ic("i-play")}<span data-nombre>Descargar LOW</span> <small data-detalle>último release</small></a>
         <a class="boton grande secundario" href="#trayectorias">Ver cómo anima</a>
@@ -427,30 +507,36 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
       {video("dibujar", "Una cara dibujada a mano alzada con el pincel.")}
     </div>
     <div class="fila">
+      <div class="revelar"><span class="etiqueta b">Nuevo en 3.73</span><h2>Animar a mano, como con papel</h2>
+        <p>Mantené apretado el <kbd>1</kbd> y LOW hojea los dibujos, como las hojas entre los dedos. Con <kbd>Alt</kbd>+<kbd>S</kbd> encima el anterior y el siguiente para dibujar el intercalado entre las líneas.</p>
+        <p><a class="mas" href="tutorial-animacion.html#a-mano">Hojear y calzar →</a></p></div>
+      {fig("calzar", "Calzar los dibujos vecinos en LOW: el anterior y el siguiente, encimados para dibujar el intercalado", "Los dos dibujos vecinos, encimados donde va el del medio. Sólo se mueve el papel cebolla.")}
+    </div>
+    <div class="fila invertida">
       <div class="revelar"><span class="etiqueta b">Rigging</span><h2>Personajes de recorte con huesos</h2>
         <p>Piezas separadas, un esqueleto de la biblioteca, y a posar: rotando hueso por hueso o arrastrando la mano y que el brazo acompañe.</p>
         <p><a class="mas" href="tutorial-rigging.html">Rigging →</a></p></div>
       {video("rigging", "El personaje de ejemplo que trae LOW, riggeado, en movimiento.")}
     </div>
-    <div class="fila invertida">
+    <div class="fila">
       <div class="revelar"><span class="etiqueta">3D</span><h2>Un estudio 3D que dibuja</h2>
         <p>Cajas sobre el piso, trazos sobre sus caras que fugan solos y una cámara que se mueve alrededor. El encuadre pasa al 2D como fondo.</p>
         <p><a class="mas" href="tutorial-3d.html">Estudio 3D →</a></p></div>
       {video("estudio3d", "Tres cajas, ventanas dibujadas sobre sus caras y una vuelta de cámara. Al doble de velocidad.")}
     </div>
-    <div class="fila">
+    <div class="fila invertida">
       <div class="revelar"><span class="etiqueta b">Guion</span><h2>Del guion al storyboard</h2>
         <p>Escribís con formato de cine: Enter pasa del personaje al diálogo y Tab cambia el tipo. Con un botón el guion pasa a un guion técnico editable, y de ahí a un panel de storyboard por plano.</p>
         <p><a class="mas" href="tutorial-guiones.html">Guiones →</a></p></div>
       {video("guion", "Escribiendo una escena con el teclado, como en un editor de guiones profesional.")}
     </div>
-    <div class="fila invertida">
+    <div class="fila">
       <div class="revelar"><span class="etiqueta">MCP</span><h2>Agentes de IA que manejan LOW</h2>
         <p>Por MCP, Claude Code, Claude Desktop u otro agente dibuja, expone cuadros y arma el storyboard en tu documento mientras mirás. Todo se deshace con <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
         <p><a class="mas" href="tutorial-mcp.html">LOW por MCP →</a></p></div>
       {video("mcp", "Un agente arma la escena por MCP: el paisaje, la capa y los cuadros de la pelota.")}
     </div>
-    <div class="fila">
+    <div class="fila invertida">
       <div class="revelar"><span class="etiqueta b">PDF</span><h2>Leer, anotar, editar e imprimir</h2>
         <p>Abrí un plan de rodaje o un contrato y resaltá, comentá o mové cualquier objeto de la página como en un programa de diseño. Imprimir recuerda la impresora y el papel de la última vez.</p>
         <p><a class="mas" href="tutorial-pdf.html">Editor de PDF →</a></p></div>
@@ -525,7 +611,12 @@ paginas["index.html"] = documento("index.html", "LOW · estudio de animación li
     </div>
     <a class="boton grande" href="{REL}" data-descarga="principal">{ic("i-play")}<span data-nombre>Descargar LOW</span> <small data-detalle>último release</small></a>
   </div>
-</section>''', "video/rebote-detalle.jpg")
+</section>''', "img/compartir.jpg", [
+  {"@type": "SoftwareApplication", "name": "LOW", "description": BUSCADORES["index.html"][1], "url": DOMINIO + "/", "image": f"{DOMINIO}/img/estudio-2d.png",
+   "applicationCategory": "MultimediaApplication", "applicationSubCategory": "Animación 2D y 3D", "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
+   "softwareVersion": version_actual(), "releaseNotes": url("novedades.html"), "downloadUrl": REL, "license": "https://opensource.org/license/mit",
+   "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": AUTOR, "sameAs": [REPO]},
+  {"@type": "WebSite", "name": "LOW", "url": DOMINIO + "/", "inLanguage": "es-AR", "publisher": AUTOR}])
 
 # ═══════════════════════════════ PRIMEROS PASOS ═══════════════════════════════
 paginas["primeros-pasos.html"] = documento("primeros-pasos.html", "Primeros pasos",
@@ -613,7 +704,7 @@ paginas["tutorial-dibujo.html"] = tutorial("tutorial-dibujo.html", "Dibujo y cap
 <tr><td>Selección directa</td><td><kbd>D</kbd></td><td>Tomar una parte de un grupo sin desarmarlo.</td></tr>
 <tr><td>Nodos</td><td><kbd>A</kbd></td><td>Editar los puntos y las curvas de un trazo.</td></tr>
 <tr><td>Lápiz</td><td><kbd>N</kbd></td><td>Línea de boceto.</td></tr>
-<tr><td>Pincel</td><td><kbd>B</kbd></td><td>Trazo con presión. <kbd>Shift</kbd>+<kbd>B</kbd> abre las opciones del pincel.</td></tr>
+<tr><td>Pincel</td><td><kbd>B</kbd></td><td>Trazo con presión. Apretar la punta sólo dibuja: las opciones se abren con <kbd>Shift</kbd>+<kbd>B</kbd> o con el botón lateral del lápiz.</td></tr>
 <tr><td>Pluma vectorial</td><td><kbd>P</kbd></td><td>Curvas punto por punto, como en un programa de ilustración.</td></tr>
 <tr><td>Borrador</td><td><kbd>E</kbd></td><td>Borrar.</td></tr>
 <tr><td>Balde</td><td><kbd>G</kbd></td><td>Rellenar zonas cerradas.</td></tr>
@@ -644,8 +735,9 @@ paginas["tutorial-dibujo.html"] = tutorial("tutorial-dibujo.html", "Dibujo y cap
 </ul>
 <p>Cada dibujo de animación tiene dos partes: la <b>Línea</b> y el <b>Color</b>. Así pintás debajo de la línea sin taparla. <b>Capa → Mover selección a Línea / a Color</b> pasa lo elegido de una a otra.</p>
 
-<h2><span class="n">04</span>Importar</h2>
+<h2 id="imagenes"><span class="n">04</span>Abrir e importar imágenes</h2>
 <ul>
+<li><b>Archivo → Abrir documento…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) abre una imagen en su propia pestaña, en una hoja de su tamaño: PNG, JPG, WebP, GIF, BMP, AVIF, TIFF, ICO y TGA. Desde Windows, clic derecho en la imagen → <b>Abrir con → LOW</b>. El archivo original no se toca, y un GIF animado se abre como imagen fija.</li>
 <li><b>Archivo → Importar imagen de referencia…</b> (PNG, JPG, GIF, WebP o BMP) para calcar.</li>
 <li><b>Archivo → Importar capas (PSD, ORA)…</b> trae un archivo de Photoshop o de Krita con sus capas separadas.</li>
 <li>Los pinceles de otros programas (ABR, Procreate, Krita, GIMP, MyPaint) se importan desde las opciones del pincel.</li>
@@ -673,6 +765,8 @@ paginas["tutorial-animacion.html"] = tutorial("tutorial-animacion.html", "Animac
 <tr><td>Dibujo anterior / siguiente (salta los sostenidos)</td><td><kbd>Alt</kbd>+<kbd>,</kbd> / <kbd>Alt</kbd>+<kbd>.</kbd></td></tr>
 <tr><td>Primer / último cuadro</td><td><kbd>Inicio</kbd> / <kbd>Fin</kbd></td></tr>
 <tr><td>Repetir en loop</td><td><kbd>Alt</kbd>+<kbd>L</kbd></td></tr>
+<tr><td>Repetir sólo los cuadros elegidos en la línea de tiempo</td><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td></tr>
+<tr><td>Hojear los dibujos vecinos</td><td>mantener <kbd>1</kbd></td></tr>
 </table></div>
 <p>Los campos <b>FPS</b>, <b>IN</b> y <b>OUT</b> de la línea de tiempo fijan la velocidad y el tramo que se reproduce y se exporta.</p>
 
@@ -687,7 +781,22 @@ paginas["tutorial-animacion.html"] = tutorial("tutorial-animacion.html", "Animac
 </table></div>
 <p>El menú <b>Animación</b> tiene además <b>Intercalar toda la secuencia…</b>, <b>Mover varios cuadros…</b>, <b>Cuadro de barrido (smear)…</b>, <b>Interpolación de movimiento</b> (marcás el inicio, movés el objeto y marcás el final) y <b>Arcos y espaciado</b>, que muestra el camino y el espaciado del movimiento.</p>
 
-<h2 id="recorrido"><span class="n">04</span>Seguir un recorrido: una vez, péndulo y rebote</h2>
+<p>Un dibujo nuevo respeta el ritmo que traés: si venís a doses, <kbd>Alt</kbd>+<kbd>N</kbd> y <kbd>Alt</kbd>+<kbd>I</kbd> crean uno que dura dos cuadros.</p>
+
+<h2 id="a-mano"><span class="n">04</span>Hojear y calzar: intercalar a mano</h2>
+<h3>Hojear</h3>
+<p>Mantené apretada la tecla <kbd>1</kbd>: LOW muestra el dibujo anterior, el actual y el siguiente, saltando los sostenidos y sin papel cebolla, como las hojas entre los dedos. Al soltar volvés al cuadro donde estabas. Un toque corto es un vistazo al dibujo anterior.</p>
+<h3>Calzar los dibujos vecinos</h3>
+<p>Cuando el anterior y el siguiente están lejos, es difícil mantener las proporciones en el dibujo del medio. En la mesa de luz se sacan las dos hojas de los pernos y se enciman. En LOW:</p>
+<ol class="pasos">
+<li>Parado en el dibujo del medio, apretá <kbd>Alt</kbd>+<kbd>S</kbd> o elegí <b>Animación → Calzar los dibujos vecinos</b>. Los dos vecinos se enciman en el punto medio de su recorrido.</li>
+<li>Con <b>Posición</b> los corrés hacia uno u otro, para acelerar o frenar. Arrastrando en la hoja ajustás el arco; con <kbd>Shift</kbd>, los girás.</li>
+<li>Tocá <b>Listo</b> y dibujá entre las líneas.</li>
+</ol>
+<p>Lo que se mueve es sólo el papel cebolla: tus dibujos quedan donde están.</p>
+{fig("calzar", "La ventana Calzar de LOW con el dibujo anterior y el siguiente encimados", "Calzar: el anterior y el siguiente, encimados donde va el dibujo del medio.")}
+
+<h2 id="recorrido"><span class="n">05</span>Seguir un recorrido: una vez, péndulo y rebote</h2>
 <p>Es la <b>carta de espaciado</b> del dibujo animado clásico, hecha herramienta. Dibujás el camino y lo cruzás con rayitas, como en el papel, y el objeto lo recorre: un cuadro por marca. El timing es tu dibujo, sin claves ni curvas.</p>
 <ol class="pasos">
 <li>En una capa de referencia, dibujá el camino como un solo trazo y crucelo con rayitas. Cada rayita es un cuadro: juntas, el objeto va lento; separadas, rápido.</li>
@@ -707,13 +816,13 @@ paginas["tutorial-animacion.html"] = tutorial("tutorial-animacion.html", "Animac
 <p>En la misma ventana, el tamaño puede seguir <b>la perspectiva de la escena</b>: lo que apoya en el piso se achica al alejarse hacia el horizonte y crece al venir hacia adelante. El recorrido marca dónde apoya; si el objeto vuela, dibujá el recorrido de su sombra. También podés pedir <b>a mano</b> un tamaño final en porcentaje.</p>
 <div class="nota"><p>Una capa puede tener varios recorridos, y lo que sigue uno se puede volver a pasar: <b>sumar</b> (de fábrica) deja lo que ya había en esos cuadros, así vas armando la animación de a capas, por ejemplo el cuerpo y después cada brazo.</p></div>
 
-<h2><span class="n">05</span>Cámara</h2>
+<h2><span class="n">06</span>Cámara</h2>
 <p>Con el botón de cámara o <kbd>C</kbd> movés, acercás y girás el encuadre. <kbd>Shift</kbd>+<kbd>C</kbd> deja una clave de cámara en el cuadro actual. La <b>cámara multiplano</b> (<b>Vista → Cámara multiplano</b>) usa la profundidad <b>Z</b> de cada capa para que los fondos se muevan a distinta velocidad. Hay un tutorial guiado en <b>Ayuda → Tutorial: mover la cámara</b>.</p>
 
-<h2><span class="n">06</span>Sonido</h2>
+<h2><span class="n">07</span>Sonido</h2>
 <p><b>Animación → Cargar audio…</b> acepta WAV y MP3. Con <b>Sincronizar con el audio y exportar XML…</b> llevás la animación con su sonido a un editor de video.</p>
 
-<h2><span class="n">07</span>Exportar</h2>
+<h2><span class="n">08</span>Exportar</h2>
 <p><kbd>Alt</kbd>+<kbd>E</kbd> o <b>Archivo → Exportar animación…</b>. Exporta el tramo IN-OUT y, si hay claves de cámara, lo que ve la cámara.</p>
 {fig("exportar", "Las opciones de Exportar animación en LOW")}
 <ul>
@@ -1076,13 +1185,14 @@ paginas["tutorial-mcp.html"] = tutorial("tutorial-mcp.html", "LOW por MCP",
 # ═══════════════════════════════ PREGUNTAS (se completan abajo) ═══════════════════════════════
 PREG = [
  ("¿LOW es gratis?", "<p>Sí. LOW es software libre con licencia MIT: se usa gratis, para lo que quieras, también para trabajos comerciales. No pide cuenta ni suscripción. El código está en <a href=\"https://github.com/M4ur0-Gatt1/low-3.0\">GitHub</a>.</p>"),
+ ("¿Está en español?", "<p>Sí, es su idioma de origen. En <b>Edición → Preferencias y atajos…</b> se puede pasar al inglés o al portugués.</p>"),
  ("¿En qué sistemas funciona?", "<p>Windows 10 y 11 es la plataforma principal. Cada versión también publica una compilación para macOS (<code>LOW-macos.zip</code>) y otra para Linux (<code>LOW-linux</code>). Ver <a href=\"primeros-pasos.html#instalar\">Instalar</a>.</p>"),
  ("¿Necesito permisos de administrador para instalarlo?", "<p>No. El instalador de Windows instala LOW para tu usuario, en <code>%LOCALAPPDATA%\\Programs\\LOW</code>. Si no querés instalar nada, usá <code>LOW.exe</code>, la versión portable.</p>"),
  ("Windows dice «Windows protegió su PC». ¿Es seguro?", "<p>Es el aviso de SmartScreen para programas que todavía descargó poca gente. Tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>. Descargá LOW siempre desde la <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/releases/latest\">página de releases de GitHub</a>.</p>"),
  ("¿Tengo que usar inteligencia artificial?", "<p>No. Todas las herramientas de dibujo, animación, rigging, 3D, storyboard, guiones y PDF funcionan sin IA. La IA es una opción: la activás vos poniendo la clave de un proveedor, o conectando un agente por MCP.</p>"),
  ("¿La IA cuesta plata?", "<p>LOW no cobra nada. Si usás un proveedor como Gemini, Anthropic u OpenAI, pagás lo que ese proveedor cobre por su API (muchos tienen un nivel gratuito). El panel de la IA dice cuánto costó cada pedido. Con un modelo local, como Ollama, no se paga nada.</p>"),
  ("¿Mis dibujos o mis claves van a algún servidor?", "<p>No a uno de LOW: LOW no tiene servidores propios. Tus archivos quedan en tu computadora. Las claves de API se guardan en <code>%APPDATA%\\LOW\\config.json</code>. Cuando usás la IA, el pedido va directo al proveedor que elegiste.</p>"),
- ("¿Qué formatos abre y exporta?", "<p>Escenas <code>.low</code> y proyectos 3D <code>.low3d</code>. Importa imágenes (PNG, JPG, GIF, WebP, BMP), PSD y ORA por capas, personajes en SVG, AI o PDF, pinceles de otros programas, audio WAV y MP3, storyboards de Storyboarder y guiones en Fountain, FDX, Word, OpenDocument, PDF o texto. Exporta MP4, GIF, secuencia PNG, spritesheet, XML para Premiere, guiones en Fountain, FDX y PDF, y storyboards en PDF.</p>"),
+ ("¿Qué formatos abre y exporta?", "<p>Escenas <code>.low</code> y proyectos 3D <code>.low3d</code>. Abre imágenes (PNG, JPG, WebP, GIF, BMP, AVIF, TIFF, ICO y TGA) y PDF. Importa PSD y ORA por capas, personajes en SVG, AI o PDF, pinceles de otros programas, audio WAV y MP3, storyboards de Storyboarder y guiones en Fountain, FDX, Word, OpenDocument, PDF o texto. Exporta MP4, GIF, secuencia PNG, spritesheet, XML para Premiere, guiones en Fountain, FDX y PDF, y storyboards en PDF.</p>"),
  ("¿Puedo abrir archivos de Word sin tener Office?", "<p>Sí: el <a href=\"tutorial-documentos.html\">editor de documentos</a> abre, edita y guarda <code>.docx</code> con su formato, y no necesita Office ni ningún otro programa. Todavía no guarda encabezados y pies de página, notas al pie, comentarios, control de cambios ni cuadros de texto.</p>"),
  ("¿Y planillas de Excel?", "<p>También: el <a href=\"tutorial-planillas.html\">editor de planillas</a> abre, edita y guarda <code>.xlsx</code>, con fórmulas en castellano y sin Office. No crea gráficos, tablas dinámicas ni macros, pero conserva los que trae el archivo.</p>"),
  ("¿Puedo abrir mis archivos de Photoshop o Krita?", "<p>Sí: <b>Archivo → Importar capas (PSD, ORA)…</b> los trae con sus capas separadas. Los pinceles de Photoshop (ABR), Procreate, Krita, GIMP y MyPaint también se importan.</p>"),
@@ -1094,6 +1204,14 @@ PREG = [
 ]
 # ═══════════════════════════════ VERSIONES DESTACADAS ═══════════════════════════════
 V = [
+ ("3.73.0", "Animar a mano y abrir imágenes", "tutorial-animacion.html#a-mano", """<ul>
+<li><b>Hojear</b> (mantener <kbd>1</kbd>): pasa por el dibujo anterior, el actual y el siguiente, y al soltar vuelve a tu cuadro.</li>
+<li><b>Calzar los dibujos vecinos</b> (Alt+S): encima el anterior y el siguiente para dibujar el intercalado. Sólo mueve el papel cebolla.</li>
+<li><b>Repetir los cuadros elegidos</b> (Shift+Enter), sin tocar In ni Out. Y el dibujo nuevo respeta el ritmo: si venís a doses, dura dos cuadros.</li>
+<li><b>El lápiz sólo dibuja:</b> con el Pincel, apretar la punta ya no abre opciones. Quedan en Shift+B y en el botón lateral.</li>
+<li><b>LOW <a href="tutorial-dibujo.html#imagenes">abre imágenes</a>:</b> PNG, JPG, WebP, GIF, BMP, AVIF, TIFF, ICO y TGA, desde Abrir documento o con «Abrir con → LOW».</li>
+<li><b>Arreglos:</b> cambiar de cuadro enseguida ya no pierde el trazo, y guardar mientras cambiás de pestaña ya no anota el archivo en el documento equivocado.</li></ul>"""),
+ ("3.72.1", "Abrir varios PDF", "tutorial-pdf.html", """<p>Al sumar un PDF con «Abrir con → LOW», la ventana pasa al frente y cada PDF queda en su pestaña. Si uno no se puede abrir, LOW dice por qué.</p>"""),
  ("3.72.0", "Word y Excel sin Office", "tutorial-planillas.html", """<ul>
 <li><b>Editor de planillas</b> (Ventana → Editor de planillas…): abre, edita y guarda Excel, con 159 funciones en castellano, varias hojas, formato, ordenar, filtrar e inmovilizar. Conserva los gráficos, comentarios y macros del archivo, imprime y exporta PDF.</li>
 <li><b>Editor de documentos</b> (Ventana → <a href="tutorial-documentos.html">Editor de documentos</a>…): abre, edita y guarda Word con su formato. También OpenDocument, RTF, HTML, Markdown y texto, y exporta PDF.</li>
@@ -1173,16 +1291,17 @@ paginas["tutorial-equipo.html"] = tutorial("tutorial-equipo.html", "Trabajo en e
 <p>El guion, el storyboard y la planilla de producción viven en el mismo archivo, así que el equipo tiene a mano el plan entero: quién hace cada paso está en la <a href="tutorial-storyboard.html">planilla</a>.</p>''', imagen="img/equipo.png")
 
 # ═══════════════════════════════ PREGUNTAS ═══════════════════════════════
-PREG = PREG[:5] + [
+PREG = PREG[:6] + [
  ("¿Sirve para una producción profesional, con equipo?", "<p>Sí. Además de un archivo con toda la película (guion, storyboard, animática, animación y planilla de producción), LOW trae <a href=\"tutorial-equipo.html\">trabajo en equipo en red</a>: varias personas en el mismo proyecto, con roles, niveles tomados para no pisarse y comentarios en el cuadro. El servidor es de ustedes: un archivo de Python sin dependencias.</p>"),
  ("¿Por qué es libre? ¿Cuál es la trampa?", "<p>No hay trampa. LOW nace de la idea de que las herramientas para contar historias tienen que estar al alcance de cualquiera: de un estudiante, de una escuela, de un estudio chico. Al ser libre se puede usar en cualquier cantidad de máquinas, adaptar y compartir, y cualquiera puede ver cómo está hecho. Lo que pedimos a cambio es que lo pruebes y nos cuentes qué mejorar.</p>"),
-] + PREG[5:]
+] + PREG[6:]
 
 paginas["preguntas.html"] = documento("preguntas.html", "Preguntas frecuentes",
   "Preguntas frecuentes sobre LOW: precio, sistemas, instalación, trabajo en equipo, IA, privacidad, formatos y actualizaciones.",
   '<div class="pagina sola"><div class="envoltura"><div class="sobretitulo">Ayuda</div><h1>Preguntas frecuentes</h1><p class="bajada" style="margin-bottom:28px">Lo que más se pregunta antes de empezar con LOW.</p>'
   + "".join(f'<details class="revelar"><summary>{q}</summary><div>{a}</div></details>' for q, a in PREG)
-  + f'<p style="margin-top:28px">¿No está tu pregunta? Mirá los <a href="tutoriales.html">tutoriales</a> o <a href="contanos.html">preguntanos</a>.</p></div></div>', "img/bienvenida.png")
+  + f'<p style="margin-top:28px">¿No está tu pregunta? Mirá los <a href="tutoriales.html">tutoriales</a> o <a href="contanos.html">preguntanos</a>.</p></div></div>', "img/bienvenida.png",
+  [migas(("preguntas.html", "Preguntas frecuentes")), {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": sin_etiquetas(a)}} for q, a in PREG]}])
 
 # ═══════════════════════════════ ÍNDICE DE TUTORIALES ═══════════════════════════════
 paginas["tutoriales.html"] = documento("tutoriales.html", "Tutoriales",
@@ -1254,11 +1373,13 @@ paginas["404.html"] = documento("404.html", "Página no encontrada", "Esta pági
   </div>
 </section>''')
 
+ANTES = {p.name: p.read_text(encoding="utf-8") for p in RAIZ.glob("*.html")}   # para saber qué cambió (sitemap)
 for nombre, contenido in paginas.items():
     (RAIZ / nombre).write_text(contenido, encoding="utf-8", newline="\n")
     print("✓", nombre)
 
 # ═══════════════════════════════ NOVEDADES ═══════════════════════════════
+BUSCADORES["novedades.html"] = (f"Novedades de LOW {VERSION}: qué trae cada versión", f"Lo nuevo de LOW {VERSION}: {V[0][1][0].lower() + V[0][1][1:]}. Y todo lo que trajo cada versión anterior del programa de animación libre.")
 tarjetas = "\n".join(
   f'<section class="version revelar" id="v{n}"><span class="num">LOW {n}</span><h2>{t}</h2>{c}<p><a href="{l}">Cómo se usa →</a></p></section>'
   for n, t, l, c in V)
@@ -1277,3 +1398,16 @@ tarjetas = "\n".join(
 print("✓ novedades.html")
 
 subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("novedades_sitio.py"))], check=True)
+
+# ═══════════════════════════════ BUSCADORES ═══════════════════════════════
+# La fecha de cada página es la del día en que cambió: si quedó igual, se conserva la que tenía.
+mapa = RAIZ / "sitemap.xml"
+fechas = dict(re.findall(r"<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>", mapa.read_text(encoding="utf-8"))) if mapa.exists() else {}
+hoy = datetime.date.today().isoformat()
+filas = []
+for nombre in ["index.html"] + sorted(set(paginas) - {"index.html", "404.html"} | {"novedades.html"}):
+    igual = ANTES.get(nombre) == (RAIZ / nombre).read_text(encoding="utf-8")
+    filas.append(f"<url><loc>{url(nombre)}</loc><lastmod>{fechas.get(url(nombre), hoy) if igual else hoy}</lastmod></url>")
+mapa.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(filas) + "\n</urlset>\n", encoding="utf-8", newline="\n")
+(RAIZ / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {DOMINIO}/sitemap.xml\n", encoding="utf-8", newline="\n")
+print(f"✓ sitemap.xml ({len(filas)} páginas) y robots.txt")
