@@ -6,7 +6,7 @@
 ; (el workflow la deriva del tag). El default acá es solo para builds manuales
 ; y debe coincidir con LOW_VERSION en main.py.
 #ifndef AppVersion
-  #define AppVersion "3.72.1"
+  #define AppVersion "3.73.0"
 #endif
 #define AppExe "LOW.exe"
 #define AppExt ".low"
@@ -53,7 +53,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Registry]
 ; Asociación de .low POR USUARIO (HKCU): el instalador corre sin permisos de
 ; administrador (PrivilegesRequired=lowest), así que no puede escribir en HKLM.
-; No se toca ningún otro tipo de archivo.
+; No se cambia el programa predeterminado de ningún otro tipo de archivo.
 ; LA VERSION QUE SE ACABA DE INSTALAR. El programa la compara con la que trae
 ; compilada adentro: si el registro dice una MAS NUEVA que la que esta
 ; corriendo, es que se instalo con LOW abierto y esa ventana quedo con codigo
@@ -69,6 +69,21 @@ Root: HKCU; Subkey: "Software\Classes\{#AppProgId}\shell\open\command"; ValueTyp
 ; Que aparezca en «Abrir con» y en la lista de programas del panel de control
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""
 Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: "{#AppExt}"; ValueType: string; ValueData: ""
+; PDF e imágenes: LOW se OFRECE en «Abrir con». El programa predeterminado de
+; esos archivos no cambia.
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".pdf"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".png"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".jpg"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".jpeg"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".jfif"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".webp"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".gif"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".bmp"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".avif"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".tif"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".tiff"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".ico"; ValueType: string; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueName: ".tga"; ValueType: string; ValueData: ""
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\{#AppExe}"; ValueType: string; ValueData: "{app}\{#AppExe}"; Flags: uninsdeletekey
 
 [Run]

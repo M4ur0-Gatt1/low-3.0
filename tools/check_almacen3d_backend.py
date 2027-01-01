@@ -151,6 +151,8 @@ def rescate():
     grande = json.dumps({"path": "C:/x.svg", "content": "<svg>" + "x" * (8 * 1024 * 1024) + "</svg>", "savedAt": 1})
     assert R.guardar(doc, grande).get("ok"), "un rescate de 8 MB (antes no entraba) no se guardó"
     assert R.guardar("low.scene.recovery.v2.index", '["path:c:/a.low"]').get("ok")
+    larga = "low.scene.recovery.v2." + "%C3%B1" * 250      # una ruta válida de Windows, toda con eñes
+    assert R.guardar(larga, "{}").get("ok") and R.borrar(larga).get("ok"), "una ruta con muchos acentos se quedó sin rescate"
     assert "error" in R.guardar("low.brushes.v1", "[]"), "aceptó una clave que no es de rescate"
     assert "error" in R.guardar("../../x", "{}"), "aceptó una clave armada"
     todo = R.leer_todo()["registros"]

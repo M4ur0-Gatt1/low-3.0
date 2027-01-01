@@ -18,8 +18,10 @@ import socket
 import sys
 import threading
 
+import imagen_archivo
+
 PUERTO = 47143
-EXTENSIONES = (".low", ".lowscene", ".pdf")
+EXTENSIONES = (".low", ".lowscene", ".pdf") + imagen_archivo.EXTENSIONES
 _MARCA = "low-una-ventana-1"
 
 

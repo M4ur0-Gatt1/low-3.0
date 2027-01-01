@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Config, data_dir
 import fondos_archivo
 import guion_archivo
+import imagen_archivo
 import documento_archivo
 import planilla_archivo
 from providers import get_provider, PROVIDERS, is_custom_provider
@@ -61,7 +62,7 @@ DOC_EDITOR_PLANILLAS = planilla_archivo.EXT_ABRIR
 LANG_BY_EXT = {".py": "python", ".js": "javascript", ".ts": "javascript",
                ".sh": "bash", ".ps1": "powershell"}
 
-LOW_VERSION = "3.72.1"
+LOW_VERSION = "3.73.0"
 # El puerto desde el que se sirve la interfaz. FIJO a propósito: `localStorage`
 # es por origen, y con un puerto al azar en cada arranque LOW estrenaba
 # almacenamiento vacío cada vez —se perdían el rescate ante caída, los pinceles
@@ -3603,6 +3604,10 @@ class Api:
             s._rutas_guion().add(str(p.resolve()))
         return {"path": str(p), "name": p.name, "guion": out}
 
+    def imagen_abrir(s, ruta):
+        """Una imagen del disco para abrirla como documento (ui/animation/abrir-imagen.js)."""
+        return imagen_archivo.leer(ruta)
+
     def open_file(s, path):
         # no se desvía acá: open_file también llena las pestañas de código del panel de IA
         return s._file_payload(path)
@@ -3615,8 +3620,10 @@ class Api:
         "%PDF-1.4"… is not valid JSON»."""
         kw = {"directory": s.ws or ""}
         if tipo == "documento":
-            kw["file_types"] = ("Documentos (*.low;*.lowscene;*.pdf;*.docx;*.doc;*.odt;*.rtf;*.md;*.fountain;*.fdx;*.xlsx;*.xlsm;*.xls;*.ods;*.csv)",
+            imagenes = ";".join("*" + e for e in imagen_archivo.EXTENSIONES)
+            kw["file_types"] = ("Documentos (*.low;*.lowscene;*.pdf;*.docx;*.doc;*.odt;*.rtf;*.md;*.fountain;*.fdx;*.xlsx;*.xlsm;*.xls;*.ods;*.csv;" + imagenes + ")",
                                 "Documentos de LOW (*.low;*.lowscene)", "PDF (*.pdf)",
+                                "Imágenes (" + imagenes + ")",
                                 "Word y texto (*.docx;*.doc;*.odt;*.rtf;*.html;*.htm;*.md;*.txt)",
                                 "Planillas (*.xlsx;*.xlsm;*.xls;*.ods;*.csv;*.tsv)",
                                 "Guiones (*.fountain;*.fdx)",
@@ -3627,6 +3634,8 @@ class Api:
         ruta = r[0] if isinstance(r, (list, tuple)) else str(r)
         if tipo == "documento" and ruta.lower().endswith(".pdf"):
             return {"path": str(Path(ruta)), "name": Path(ruta).name, "pdf": True}
+        if tipo == "documento" and imagen_archivo.es_imagen(ruta):
+            return {"path": str(Path(ruta)), "name": Path(ruta).name, "imagen": True}
         if tipo == "documento" and Path(ruta).suffix.lower() in DOC_EDITOR_DOCUMENTOS:
             # un Word (y lo que se escribe como un Word) va al editor de documentos, con su formato
             return {"path": str(Path(ruta)), "name": Path(ruta).name, "documento": s._documento_leido(ruta)}
@@ -7139,7 +7148,7 @@ EXT_LOW = (".low", ".lowscene")
 
 def archivo_de_argv(argv):
     """El archivo con el que Windows abre LOW al hacer doble clic en un .low
-    (o «Abrir con → LOW» en un PDF: lo abre el editor PDF).
+    (o «Abrir con → LOW» en un PDF o una imagen).
 
     Se aceptan .low y .lowscene: la extensión cambió en la v4.19.0 y los
     archivos viejos tienen que seguir abriéndose (§14). Se ignoran las banderas
@@ -7149,7 +7158,7 @@ def archivo_de_argv(argv):
     for a in argv[1:]:
         if a.startswith("-"):
             continue
-        if a.lower().endswith(EXT_LOW + (".pdf",)) and os.path.isfile(a):
+        if a.lower().endswith(EXT_LOW + (".pdf",) + imagen_archivo.EXTENSIONES) and os.path.isfile(a):
             return os.path.abspath(a)
     return None
 
