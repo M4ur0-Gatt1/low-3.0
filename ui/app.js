@@ -3939,7 +3939,7 @@ function _otDevType(e) {
 
 
 function _drawAddPoint(track, x, y, pr, meta = null) {
-  const q = { x, y }; window.dzCircuito?.("punto", track, q); x = q.x; y = q.y;   // imán de perspectiva, paralelas… (ui/drawing/circuito-trazo.js)
+  const q = { x, y, tiltX: meta?.tiltX || 0, tiltY: meta?.tiltY || 0 }; window.dzCircuito?.("punto", track, q, meta); x = q.x; y = q.y;   // imán de perspectiva, paralelas… (ui/drawing/circuito-trazo.js)
   const last = track.pts[track.pts.length - 1];
   if (track.stabilizer) {
     const stable = track.stabilizer.push({ x, y, pressure: pr || .03 });
@@ -3954,7 +3954,7 @@ function _drawAddPoint(track, x, y, pr, meta = null) {
   
   ({ x, y } = dzGuiaShift(track, x, y));   // Shift: el primer tramo se pega a 15° (ui/drawing/guia-shift.js)
   
-  track.pts.push([x, y, smPr, meta?.tiltX || 0, meta?.tiltY || 0, meta?.twist || 0, meta?.timeStamp || performance.now()]);
+  track.pts.push([x, y, smPr, q.tiltX, q.tiltY, meta?.twist || 0, meta?.timeStamp || performance.now()]);
   if (track.mode !== "pencil" && !window.dzCircuito?.("vivo", track) && !(window.dzPincelVivo && window.dzPincelVivo(track))) {   // el pincel DE VERDAD mientras se dibuja (ui/drawing/pincel-vivo.js); si no, las rayitas
     const seg = document.createElementNS(SVGNS, "path");
     seg.setAttribute("d", `M ${last[0].toFixed(1)} ${last[1].toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)}`);

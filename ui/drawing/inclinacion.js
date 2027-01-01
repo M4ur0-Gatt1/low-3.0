@@ -91,14 +91,12 @@
 
   drawing.inclinacion = { filtrar, simplificar };
 
-  // ── lo que usa app.js: el punto que entra y el trazo que se cierra ──
-  const punto = global._drawAddPoint;
-  if (typeof punto === "function") global._drawAddPoint = function (track, x, y, pr, meta) {
-    if (!meta || !track) return punto(track, x, y, pr, meta);
+  // ── el punto que entra, en el circuito del trazo (ui/drawing/circuito-trazo.js) ──
+  drawing.circuitoTrazo?.registrar("punto", "inclinacion", (track, p, meta) => {
+    if (!meta || !track) return;
     if (!track._incl) filtrar(track, { tiltX: track.pts[0][3], tiltY: track.pts[0][4], timeStamp: track.pts[0][6] });
-    const [tiltX, tiltY] = filtrar(track, meta);
-    return punto(track, x, y, pr, { tiltX, tiltY, twist: meta.twist, timeStamp: meta.timeStamp });
-  };
+    [p.tiltX, p.tiltY] = filtrar(track, meta);
+  }, { prioridad: 5 });
   // el grano y la punta se preparan al ELEGIR el pincel: el primer trazo no los espera
   const elegir = global.dzBrushSelect;
   if (typeof elegir === "function") global.dzBrushSelect = function (b) {
