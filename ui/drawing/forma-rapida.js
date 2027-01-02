@@ -104,15 +104,38 @@
    *  al menos unas tres cuartas partes de la vuelta siempre para el mismo lado
    *  (un garabato va y viene: el giro se compensa). */
   const VUELTA_MINIMA = DOS_PI * .72;
-  function esLazo(pts) {
+  function detectarLazo(pts) {
     const m = medidas(pts);
-    if (!(m.tam > 4)) return false;
-    if (cierraJusto(pts, m)) return true;
-    if (Math.min(m.w, m.h) < m.tam * .2) return false;
-    const g = giro(pts, m), total = Math.abs(g[g.length - 1]);
+    if (!(m.tam > 4)) return null;
+    if (cierraJusto(pts, m)) return ajuste(parejo(pts, 96));
+    if (Math.min(m.w, m.h) < m.tam * .2) return null;
+    const curva = ajusteAbierto(pts);
+    // El centro de la caja se corre hacia el arco que sí se dibujó. Medir
+    // el giro en los ejes de la elipse evita cerrar media vuelta en diagonal.
+    let g;
+    if (curva.ajustada) {
+      const { cx, cy, a, b, ang } = curva, c = Math.cos(ang), s = Math.sin(ang);
+      const local = pts.map(([x, y]) => [(x - cx) * c + (y - cy) * s, (y - cy) * c - (x - cx) * s]);
+      g = giro(local, { cx: 0, cy: 0, w: a, h: b });
+    } else {
+      // Sin ajuste fiable, una media elipse apenas ocupa π/4 del
+      // rectángulo definido por la cuerda y la máxima distancia a ella.
+      // Comparar áreas evita que el resultado dependa de la inclinación.
+      const [x0, y0] = pts[0], [x1, y1] = pts[pts.length - 1];
+      let areaDoble = 0, caja = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const x = pts[i][0] - x0, y = pts[i][1] - y0;
+        areaDoble += (pts[i - 1][0] - x0) * y - (pts[i - 1][1] - y0) * x;
+        caja = Math.max(caja, Math.abs((x1 - x0) * y - (y1 - y0) * x));
+      }
+      if (Math.abs(areaDoble) < 2 * caja) return null;
+      g = giro(pts, m);
+    }
+    const total = Math.abs(g[g.length - 1]);
     let ida = 0; for (let i = 1; i < g.length; i++) ida += Math.abs(g[i] - g[i - 1]);
-    return total >= VUELTA_MINIMA && total > ida * .85;
+    return total >= VUELTA_MINIMA && total > ida * .85 ? curva : null;
   }
+  const esLazo = (pts) => !!detectarLazo(pts);
 
   /** Resuelve A·x = b (chico, con pivoteo). null si no tiene solución. */
   function resolver(A, b) {
@@ -156,7 +179,7 @@
         const F = 1 + A * x * x + B * x * y + C * y * y;
         const t = (A + C) / 2, d = Math.hypot((A - C) / 2, B / 2), a = Math.sqrt(F / (t - d)) * k, b = Math.sqrt(F / (t + d)) * k;
         if (razonable(m.cx + x * k, m.cy + y * k, a, b))
-          Object.assign(out, { cx: m.cx + x * k, cy: m.cy + y * k, a, b, ang: .5 * Math.atan2(B, A - C) + Math.PI / 2 });
+          Object.assign(out, { ajustada: true, cx: m.cx + x * k, cy: m.cy + y * k, a, b, ang: .5 * Math.atan2(B, A - C) + Math.PI / 2 });
       }
     }
     return out;
@@ -229,9 +252,9 @@
     if (track.mode !== "pencil" && track.mode !== "brush") return null;
     if (!mods.shift && !mods.alt) return null;
     const pts = track.pts;
-    if (esLazo(pts)) {
+    let g = detectarLazo(pts);
+    if (g) {
       const circulo = mods.shift && !mods.alt;
-      let g = cierraJusto(pts, medidas(pts)) ? ajuste(parejo(pts, 96)) : ajusteAbierto(pts);
       if (circulo && g.circulo) g = { ...g, ...g.circulo };
       track.pts = puntosDeLazo(pts, g, circulo);
       track.formaRapida = circulo ? "círculo" : "elipse";
@@ -272,3 +295,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", anotarEnElCircuito, { once: true });
   else anotarEnElCircuito();
 })(window);
+
