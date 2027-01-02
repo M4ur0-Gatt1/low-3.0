@@ -76,6 +76,9 @@ def correr(orden):
         codigo = subprocess.run(shlex.split(orden), timeout=TOPE).returncode
     except subprocess.TimeoutExpired:
         return "pasó los %d s" % TOPE
+    except (OSError, ValueError) as e:
+        # Si no se pudo interpretar o iniciar esta orden, seguir con el grupo.
+        return "no se pudo ejecutar: %s" % e
     return None if codigo == 0 else "salió con %d" % codigo
 
 
