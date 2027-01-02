@@ -277,6 +277,15 @@
       }
       else if (b.tramo.sinRarezas && Math.log(1.5) < Math.log(1.2) + e) { b.tramo.sinRarezas = false; callados.push({ desde: b.desde, hasta: b.hasta, motivo: "No alcanza para compararlo con el salto anterior." }); }
     }
+    // La comparación entre saltos se hace después del análisis individual.
+    // Si dio un aviso, ese mismo tramo no puede figurar también como
+    // «Sin revisar» o «No vi nada raro». Conservar el resto de los tramos.
+    const rango = (t) => t.desde + ":" + t.hasta;
+    const comparados = new Set(avisos.filter(a => a.tipo === "gravedad" || a.tipo === "rebote").map(rango));
+    if (comparados.size) {
+      for (const t of tramos) if (comparados.has(rango(t))) t.sinRarezas = false;
+      return { avisos, callados: callados.filter(t => !comparados.has(rango(t))), tramos };
+    }
     return { avisos, callados, tramos };
   }
 
