@@ -2,7 +2,7 @@
 
    Uso:
      python tools/servidor_mock.py 8795          (desde la raíz del repo)
-     node tools/capturas_sitio.js [puerto-mock] [solo-esta]
+     node tools/capturas_sitio.js [puerto-mock] [solo-esta[,y-esta]]
 
    Abre Edge (o Chrome) sin ventana con CDP, carga ui/index.html?mock=1, arma
    una escena de ejemplo con las mismas herramientas que usa un agente por MCP
@@ -14,7 +14,7 @@ const path = require("path");
 const os = require("os");
 
 const PUERTO_MOCK = Number(process.argv[2] || 8795);
-const SOLO = require.main === module ? (process.argv[3] || "") : "";
+const SOLO = require.main === module ? (process.argv[3] || "").split(",").filter(Boolean) : [];
 const SALIDA = path.join(__dirname, "..", "sitio", "img");
 const PAGINA = `http://127.0.0.1:${PUERTO_MOCK}/ui/index.html?mock=1`;
 const NAVEGADORES = [
@@ -79,14 +79,14 @@ async function tamano(c, ancho, alto, movil = false) {
 }
 
 async function foto(c, nombre, recorte) {
-  if (SOLO && SOLO !== nombre) return;
+  if (SOLO.length && !SOLO.includes(nombre)) return;
   await espera(700);
   const params = { format: "png" };
   if (recorte) params.clip = { ...recorte, scale: 1 };
   const r = await c.send("Page.captureScreenshot", params);
   fs.writeFileSync(path.join(SALIDA, nombre + ".png"), Buffer.from(r.data, "base64"));
   console.log("  ✓", nombre);
-  if (SOLO) { c.cerrar(); process.exit(0); }   // se pidió una sola: no hace falta recorrer el resto
+  if (SOLO.length && SOLO.splice(SOLO.indexOf(nombre), 1) && !SOLO.length) { c.cerrar(); process.exit(0); }   // ya están las pedidas: no hace falta recorrer el resto
 }
 
 async function cargar(c) {
@@ -97,6 +97,9 @@ async function cargar(c) {
   }
   await espera(1200);
 }
+
+/** La referencia de la pantalla dividida: un florero dibujado acá. */
+const FLORERO = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100"><rect width="900" height="1100" fill="#efe4cf"/><rect y="820" width="900" height="280" fill="#b9814f"/><ellipse cx="450" cy="870" rx="250" ry="38" fill="#7a5232" opacity=".55"/><path d="M330 480 C 230 560 220 800 330 860 H 570 C 680 800 670 560 570 480 Z" fill="#3d6f8e"/><path d="M330 480 C 260 560 250 790 345 850 C 300 760 300 590 380 480 Z" fill="#6fa3c0"/><rect x="355" y="400" width="190" height="90" rx="22" fill="#3d6f8e"/><ellipse cx="450" cy="402" rx="95" ry="20" fill="#20394a"/><path d="M450 400 C 440 280 400 230 360 170" stroke="#4c6b52" stroke-width="12" fill="none"/><path d="M455 400 C 470 300 520 240 560 210" stroke="#4c6b52" stroke-width="12" fill="none"/><circle cx="350" cy="155" r="62" fill="#e8432b"/><circle cx="350" cy="155" r="22" fill="#f2c14e"/><circle cx="575" cy="200" r="52" fill="#f2a541"/><circle cx="575" cy="200" r="18" fill="#7a3a1c"/></svg>';
 
 /* La escena de ejemplo: un paisaje y una pelota que rebota en 16 cuadros. */
 const ESCENA = `
@@ -209,6 +212,25 @@ async function main() {
     await c.ev(`dzMenuAction("calzar"); return 1`);
     await foto(c, "calzar");
     await c.ev(`LOW.animation.calzar.cerrar(); return 1`);
+    // revisar el peso: la pelota, con su punto en cada dibujo
+    await c.ev(`DZ.doc.selectLayer(DZ.doc.scene.layers.find((l) => l.name === "Pelota").id); dzMenuAction("revisar-peso"); return 1`);
+    await c.ev(`const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = [...s.options].find((o) => /básquet/.test(o.textContent)).value;
+      s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector('#dzMesaPeso [data-a="proponer"]').click(); return 1`);
+    await foto(c, "revisar-peso");
+    await c.ev(`document.querySelector('#dzMesaPeso [data-a="cerrar"]').click(); return 1`);
+    // la referencia al lado
+    await c.ev(`return await LOW.referenciaAlLado.poner("data:image/svg+xml;base64," + btoa(${JSON.stringify(FLORERO)}), "florero.png")`);
+    await foto(c, "pantalla-dividida");
+    await c.ev(`LOW.referenciaAlLado.cerrar(); return 1`);
+    // textura de papel: se elige una para verla en la hoja (sin el paisaje, que la tapa), y se cancela
+    await c.ev(`const d = DZ.doc; d.setLayerProperty(d.scene.layers.find((l) => l.name === "Capa 1").id, "visible", false); dzMenuAction("papel"); document.querySelector('[data-papel="antiguo"]').click(); return 1`);
+    await foto(c, "textura-papel");
+    await c.ev(`document.querySelector("#mCancel").click(); const d = DZ.doc; d.setLayerProperty(d.scene.layers.find((l) => l.name === "Capa 1").id, "visible", true); return 1`);
+    // timelapse: el disco es de mentira (acá no hay programa que guarde los cuadros)
+    await c.ev(`let n = 46; api.timelapse_cuadro = async (id) => ({ id, n: ++n }); api.timelapse_abrir = async (id) => ({ id, n, bytes: 3984588 });
+      await LOW.timelapse.prender(DZ.doc); await LOW.timelapse.ventana(); return 1`);
+    await foto(c, "timelapse", { x: 400, y: 260, width: 640, height: 380 });
+    await c.ev(`closeModal(); DZ.doc.scene.timelapse = null; return 1`);
     // guion
     await c.ev(`LOW.editorGuion.cargarTexto(${JSON.stringify(GUION)}, "la-pelota-roja.fountain"); return 1`);
     await foto(c, "editor-guion");

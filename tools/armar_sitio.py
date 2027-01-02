@@ -56,8 +56,8 @@ NAV = [("index.html", "Inicio"), ("primeros-pasos.html", "Primeros pasos"), ("tu
 
 # (página, título, ícono, de qué se trata, minutos de lectura)
 TUTORIALES = [
-    ("tutorial-dibujo.html", "Dibujo y capas", "i-brush", "Pinceles, vectores, capas, grupos y papel cebolla.", 8),
-    ("tutorial-animacion.html", "Animación y recorridos", "i-recorrido", "Cuadros, X-sheet, intercalar, y la carta de espaciado que anima: péndulo y rebote.", 12),
+    ("tutorial-dibujo.html", "Dibujo y capas", "i-brush", "Pinceles, capas, papel cebolla, referencia al lado, textura de papel y timelapse.", 12),
+    ("tutorial-animacion.html", "Animación y recorridos", "i-recorrido", "Cuadros, X-sheet, intercalar, la carta de espaciado que anima (péndulo y rebote) y revisar el peso.", 13),
     ("tutorial-rigging.html", "Rigging", "i-skull", "Esqueletos, cut-out, cinemática directa e inversa.", 8),
     ("tutorial-3d.html", "Estudio 3D", "i-cube", "Cajas, guías y trazos en el espacio; mandar la toma al 2D.", 7),
     ("tutorial-storyboard.html", "Storyboard", "i-templates", "Paneles, generador de tomas, animática y páginas PDF.", 6),
@@ -93,7 +93,7 @@ BUSCADORES = {
     "index.html": ("LOW · Programa de animación 2D gratis y en español", "Programa de animación 2D y 3D gratis y libre para Windows, macOS y Linux: cuadro a cuadro, rigging, storyboard, guion y trabajo en equipo. Sin cuenta ni suscripción."),
     "primeros-pasos.html": ("Descargar LOW gratis para Windows, Mac y Linux", "Cómo descargar e instalar LOW, hacer tu primer dibujo y animar una pelota que rebota. Gratis, sin cuenta y sin permisos de administrador."),
     "tutoriales.html": ("Tutoriales de animación 2D en español · LOW", "Tutoriales gratis para aprender a animar con LOW: dibujo, animación cuadro a cuadro, rigging, 3D, storyboard, guion y trabajo en equipo, con videos."),
-    "tutorial-dibujo.html": ("Dibujo digital y capas para animación 2D · LOW", "Pinceles con presión, vectores, capas y papel cebolla para dibujar tu animación. Todas las herramientas de LOW con sus atajos, paso a paso."),
+    "tutorial-dibujo.html": ("Dibujo digital y capas para animación 2D · LOW", "Pinceles con presión e inclinación, capas, papel cebolla, referencia al lado, textura de papel y timelapse: todas las herramientas de dibujo de LOW, paso a paso."),
     "tutorial-animacion.html": ("Cómo hacer animación 2D cuadro a cuadro · LOW", "Aprendé a animar cuadro a cuadro: papel cebolla, X-sheet, animar a doses, intercalar a mano, péndulo, rebote y exportar a MP4 o GIF. Gratis y en español."),
     "tutorial-rigging.html": ("Rigging 2D: animar un personaje con huesos · LOW", "Armá un esqueleto para un personaje recortado y animalo moviendo huesos, con cinemática directa e inversa, sin redibujarlo. Tutorial gratis."),
     "tutorial-3d.html": ("Dibujar escenarios y fondos en 3D · LOW", "Dibujá en el espacio sobre cajas, guías y superficies, con la perspectiva resuelta, y mandá el encuadre al 2D como fondo de tu animación."),
@@ -507,36 +507,42 @@ paginas["index.html"] = documento("index.html", "LOW",
       {video("dibujar", "Una cara dibujada a mano alzada con el pincel.")}
     </div>
     <div class="fila">
-      <div class="revelar"><span class="etiqueta b">Nuevo en 3.73</span><h2>Animar a mano, como con papel</h2>
+      <div class="revelar"><span class="etiqueta b">Nuevo en 3.74</span><h2>La referencia al lado, y tu proceso en video</h2>
+        <p>Partí la pantalla en dos para copiar una imagen a ojo, sin calcarla. Y con el timelapse, LOW graba cómo dibujás y te arma un MP4 de 15, 30 o 60 segundos.</p>
+        <p><a class="mas" href="tutorial-dibujo.html#pantalla-dividida">Pantalla dividida →</a> <a class="mas" href="tutorial-dibujo.html#timelapse">Timelapse →</a></p></div>
+      {fig("pantalla-dividida", "La pantalla dividida de LOW: la referencia a la izquierda y la hoja a la derecha", "La referencia de un lado, tu hoja del otro. Cada una con su propio acercamiento.")}
+    </div>
+    <div class="fila invertida">
+      <div class="revelar"><span class="etiqueta b">Animación</span><h2>Animar a mano, como con papel</h2>
         <p>Mantené apretado el <kbd>1</kbd> y LOW hojea los dibujos, como las hojas entre los dedos. Con <kbd>Alt</kbd>+<kbd>S</kbd> encima el anterior y el siguiente para dibujar el intercalado entre las líneas.</p>
         <p><a class="mas" href="tutorial-animacion.html#a-mano">Hojear y calzar →</a></p></div>
       {fig("calzar", "Calzar los dibujos vecinos en LOW: el anterior y el siguiente, encimados para dibujar el intercalado", "Los dos dibujos vecinos, encimados donde va el del medio. Sólo se mueve el papel cebolla.")}
     </div>
-    <div class="fila invertida">
+    <div class="fila">
       <div class="revelar"><span class="etiqueta b">Rigging</span><h2>Personajes de recorte con huesos</h2>
         <p>Piezas separadas, un esqueleto de la biblioteca, y a posar: rotando hueso por hueso o arrastrando la mano y que el brazo acompañe.</p>
         <p><a class="mas" href="tutorial-rigging.html">Rigging →</a></p></div>
       {video("rigging", "El personaje de ejemplo que trae LOW, riggeado, en movimiento.")}
     </div>
-    <div class="fila">
+    <div class="fila invertida">
       <div class="revelar"><span class="etiqueta">3D</span><h2>Un estudio 3D que dibuja</h2>
         <p>Cajas sobre el piso, trazos sobre sus caras que fugan solos y una cámara que se mueve alrededor. El encuadre pasa al 2D como fondo.</p>
         <p><a class="mas" href="tutorial-3d.html">Estudio 3D →</a></p></div>
       {video("estudio3d", "Tres cajas, ventanas dibujadas sobre sus caras y una vuelta de cámara. Al doble de velocidad.")}
     </div>
-    <div class="fila invertida">
+    <div class="fila">
       <div class="revelar"><span class="etiqueta b">Guion</span><h2>Del guion al storyboard</h2>
         <p>Escribís con formato de cine: Enter pasa del personaje al diálogo y Tab cambia el tipo. Con un botón el guion pasa a un guion técnico editable, y de ahí a un panel de storyboard por plano.</p>
         <p><a class="mas" href="tutorial-guiones.html">Guiones →</a></p></div>
       {video("guion", "Escribiendo una escena con el teclado, como en un editor de guiones profesional.")}
     </div>
-    <div class="fila">
+    <div class="fila invertida">
       <div class="revelar"><span class="etiqueta">MCP</span><h2>Agentes de IA que manejan LOW</h2>
         <p>Por MCP, Claude Code, Claude Desktop u otro agente dibuja, expone cuadros y arma el storyboard en tu documento mientras mirás. Todo se deshace con <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
         <p><a class="mas" href="tutorial-mcp.html">LOW por MCP →</a></p></div>
       {video("mcp", "Un agente arma la escena por MCP: el paisaje, la capa y los cuadros de la pelota.")}
     </div>
-    <div class="fila invertida">
+    <div class="fila">
       <div class="revelar"><span class="etiqueta b">PDF</span><h2>Leer, anotar, editar e imprimir</h2>
         <p>Abrí un plan de rodaje o un contrato y resaltá, comentá o mové cualquier objeto de la página como en un programa de diseño. Imprimir recuerda la impresora y el papel de la última vez.</p>
         <p><a class="mas" href="tutorial-pdf.html">Editor de PDF →</a></p></div>
@@ -716,8 +722,11 @@ paginas["tutorial-dibujo.html"] = tutorial("tutorial-dibujo.html", "Dibujo y cap
 <tr><td>Esculpir trazos</td><td><kbd>W</kbd></td><td>Empujar y ajustar líneas ya dibujadas.</td></tr>
 <tr><td>Modo espejo</td><td><kbd>M</kbd></td><td>Dibujar con simetría.</td></tr>
 <tr><td>Mano</td><td><kbd>H</kbd> o <kbd>Espacio</kbd></td><td>Mover la vista.</td></tr>
-</table>
-<p id="forma-rapida"><b>Formas a mano, con el Lápiz o el Pincel:</b> dibujá la forma y levantá el lápiz con la tecla apretada. Con <kbd>Shift</kbd>, una vuelta queda en círculo perfecto y un trazo abierto queda en recta. Con <kbd>Alt</kbd>, la vuelta queda en elipse. Sin tecla, queda lo que dibujaste.</p></div>
+</table></div>
+<p id="forma-rapida"><b>Formas a mano, con el Lápiz o el Pincel:</b> dibujá la forma y levantá el lápiz con la tecla apretada. Con <kbd>Shift</kbd>, una vuelta queda en círculo perfecto y un trazo abierto queda en recta. Con <kbd>Alt</kbd>, la vuelta queda en elipse. Sin tecla, queda lo que dibujaste.</p>
+<h3 id="inclinacion">El lápiz acostado sombrea</h3>
+<p>Como con un lápiz de verdad: parado traza fino, acostado se ensancha y muestra el grano. Lo hacen los pinceles <b>Lápiz HB (se acuesta)</b>, <b>Lápiz 6B (se acuesta)</b> y <b>Carbonilla de costado</b>. La <b>Plumilla que gira con el lápiz</b> y el <b>Marcador biselado</b> giran la punta siguiendo tu mano.</p>
+<p>Hace falta una tableta que informe la inclinación. Para saber si la tuya lo hace, abrí <b>Edición → Preferencias y atajos…</b>, tocá <b>Probar con la tableta</b> y hacé un trazo con el lápiz acostado: LOW te dice hasta cuántos grados llegó. Si no la informa, el pincel dibuja como siempre.</p>
 <p>Más atajos útiles: <kbd>Tab</kbd> esconde los paneles para dibujar con toda la pantalla, <kbd>Shift</kbd>+<kbd>X</kbd> intercambia relleno y trazo, <kbd>[</kbd> y <kbd>]</kbd> giran la mesa como una hoja de verdad, y <kbd>Shift</kbd>+<kbd>F</kbd> la endereza.</p>
 <div class="nota"><p>Todos los atajos se pueden cambiar en <b>Edición → Preferencias y atajos…</b>. La lista completa está en <b>Ayuda → Atajos de teclado…</b>.</p></div>
 
@@ -748,7 +757,40 @@ paginas["tutorial-dibujo.html"] = tutorial("tutorial-dibujo.html", "Dibujo y cap
 <p>Muestra transparentes los dibujos de antes y de después, para animar calcando. Se prende y se apaga con <kbd>Alt</kbd>+<kbd>O</kbd> o con su botón en la línea de tiempo.</p>
 <p>Para ajustarlo, abrí <b>Vista → Papel cebolla</b>: es una mezcladora con hasta diez dibujos para atrás y diez para adelante, cada uno con su fader.</p>
 <div class="nota ojo"><p>La <kbd>O</kbd> sola es la Elipse. El papel cebolla es <kbd>Alt</kbd>+<kbd>O</kbd>.</p></div>
-{fig("estudio-2d", "Papel cebolla en LOW: los cuadros anteriores y siguientes de una pelota se ven transparentes", "Con el papel cebolla prendido, el cuadro anterior se ve en rojo claro y el siguiente en verde.")}''')
+{fig("estudio-2d", "Papel cebolla en LOW: los cuadros anteriores y siguientes de una pelota se ven transparentes", "Con el papel cebolla prendido, el cuadro anterior se ve en rojo claro y el siguiente en verde.")}
+
+<h2 id="pantalla-dividida"><span class="n">06</span>Pantalla dividida: copiar una referencia a ojo</h2>
+<p>Pone una imagen al lado de la hoja, para mirarla y dibujarla sin calcar.</p>
+<ol class="pasos">
+<li>Elegí <b>Vista → Pantalla dividida: referencia al lado</b>. La mesa se parte en dos.</li>
+<li>Tocá <b>Elegir una imagen</b> o arrastrala hasta el panel, y dibujá en la otra mitad.</li>
+<li>Con la rueda acercás la referencia, arrastrando la movés y con doble clic la ves entera. Tu hoja no se mueve.</li>
+<li>Para terminar, cerrala con la <b>×</b>: la hoja vuelve a la vista que tenía.</li>
+</ol>
+{fig("pantalla-dividida", "La pantalla dividida de LOW: un florero de referencia a la izquierda y la hoja de dibujo a la derecha", "La referencia a la izquierda y la hoja a la derecha, cada una con su propio acercamiento.")}
+<ul>
+<li><b>Espejar</b> la da vuelta, para encontrar errores de proporción.</li>
+<li><b>Grises</b> le saca el color, para comparar luces y sombras.</li>
+<li><b>Cambiar de lado</b> la pasa a la otra mitad. La barra del medio reparte el espacio, y con doble clic queda mitad y mitad.</li>
+</ul>
+<p>Es una imagen a la vez. No entra al dibujo ni se exporta, y al cerrar LOW hay que volver a cargarla. Si lo que querés es calcar, usá <b>Archivo → Importar imagen de referencia…</b>.</p>
+
+<h2 id="textura-papel"><span class="n">07</span>Textura de papel</h2>
+<p><b>Archivo → Textura de papel…</b> pone un papel detrás del dibujo: de dibujo, acuarela, lienzo, madera (kraft), envejecido o de arroz, o una <b>imagen propia</b>. Se ve igual en todos los cuadros, se guarda con el documento y sale al exportar.</p>
+{fig("textura-papel", "La ventana Textura de papel de LOW con el papel envejecido puesto en la hoja", "Papel envejecido: la hoja lo muestra mientras elegís.")}
+<p>Con <b>Fuerza</b> y <b>Tamaño del grano</b> lo ajustás. Si pintaste todo el fondo, la pintura tapa el papel: marcá <b>También sobre el dibujo</b> y la textura se repite encima, como si estuviera pintado en él.</p>
+
+<h2 id="timelapse"><span class="n">08</span>Timelapse: grabar cómo dibujás</h2>
+<p>LOW graba el proceso y arma un video acelerado, listo para compartir. Sólo sale el lienzo: sin paneles, sin papel cebolla y sin importar cuánto acerques la vista.</p>
+<ol class="pasos">
+<li>Antes de dibujar, elegí <b>Archivo → Timelapse (grabar el proceso)…</b> y tocá <b>Empezar a grabar</b>.</li>
+<li>Dibujá como siempre. LOW guarda un cuadro cuando el dibujo cambia y levantás el lápiz.</li>
+<li>Mientras graba, arriba se ve una luz con la palabra <b>Timelapse</b>. Tocala para pausar o para exportar.</li>
+<li>Elegí la <b>duración</b> (15, 30 o 60 segundos, o todo), el <b>tamaño</b> y la <b>proporción</b>: 9:16 es la vertical de las historias y los reels. Tocá <b>Exportar video…</b> y sale un MP4.</li>
+</ol>
+{fig("timelapse", "La ventana Timelapse de LOW: grabando, con la duración, el tamaño y la proporción del video", "La ventana del timelapse mientras graba.")}
+<div class="nota"><p>Lo que dibujaste antes de empezar no se puede recuperar. Para no olvidarte, marcá <b>Grabar siempre los documentos nuevos</b>.</p></div>
+<div class="nota ojo"><p>La grabación queda en tu computadora y no viaja adentro del <code>.low</code>. Si vas a cambiar de cuadro, esperá un segundo después del último trazo para que entre en el video.</p></div>''')
 
 # ─────────────────────────────── ANIMACIÓN ───────────────────────────────
 paginas["tutorial-animacion.html"] = tutorial("tutorial-animacion.html", "Animación y recorridos",
@@ -817,13 +859,24 @@ paginas["tutorial-animacion.html"] = tutorial("tutorial-animacion.html", "Animac
 <p>En la misma ventana, el tamaño puede seguir <b>la perspectiva de la escena</b>: lo que apoya en el piso se achica al alejarse hacia el horizonte y crece al venir hacia adelante. El recorrido marca dónde apoya; si el objeto vuela, dibujá el recorrido de su sombra. También podés pedir <b>a mano</b> un tamaño final en porcentaje.</p>
 <div class="nota"><p>Una capa puede tener varios recorridos, y lo que sigue uno se puede volver a pasar: <b>sumar</b> (de fábrica) deja lo que ya había en esos cuadros, así vas armando la animación de a capas, por ejemplo el cuerpo y después cada brazo.</p></div>
 
-<h2><span class="n">06</span>Cámara</h2>
+<h2 id="peso"><span class="n">06</span>Revisar el peso</h2>
+<p>Un salto o una caída se sienten falsos cuando algo flota o frena en el aire. <b>Animación → Revisar el peso…</b> sigue un punto de tu dibujo, cuadro por cuadro, y te pregunta dónde pasa. Nunca cambia tus dibujos.</p>
+<ol class="pasos">
+<li>Parado en la capa, abrí la ventana y elegí <b>Qué es</b>: un personaje, una pelota de básquet, una pluma…</li>
+<li>Tocá <b>Proponer</b> para que LOW ponga el punto en el centro de cada dibujo, o <b>Marcar el punto</b> y hacé clic en la hoja, dibujo por dibujo. En un personaje, marcá siempre la cadera.</li>
+<li>En la fila de abajo, arrastrá sobre los cuadros donde <b>toca el piso</b>.</li>
+<li>Leé las preguntas: «Frena antes de llegar al piso. ¿Algo lo sostiene?». Cada una te lleva a sus cuadros. Si es a propósito, descartala con la <b>×</b>.</li>
+</ol>
+{fig("revisar-peso", "La ventana Revisar el peso de LOW sobre una pelota que rebota, con su recorrido marcado", "El recorrido de la pelota, el cuadro donde toca el piso y lo que LOW pregunta.")}
+<p>Necesita al menos cinco dibujos en el aire. Con menos, dice que no alcanza para saberlo.</p>
+
+<h2><span class="n">07</span>Cámara</h2>
 <p>Con el botón de cámara o <kbd>C</kbd> movés, acercás y girás el encuadre. <kbd>Shift</kbd>+<kbd>C</kbd> deja una clave de cámara en el cuadro actual. La <b>cámara multiplano</b> (<b>Vista → Cámara multiplano</b>) usa la profundidad <b>Z</b> de cada capa para que los fondos se muevan a distinta velocidad. Hay un tutorial guiado en <b>Ayuda → Tutorial: mover la cámara</b>.</p>
 
-<h2><span class="n">07</span>Sonido</h2>
+<h2><span class="n">08</span>Sonido</h2>
 <p><b>Animación → Cargar audio…</b> acepta WAV y MP3. Con <b>Sincronizar con el audio y exportar XML…</b> llevás la animación con su sonido a un editor de video.</p>
 
-<h2><span class="n">08</span>Exportar</h2>
+<h2><span class="n">09</span>Exportar</h2>
 <p><kbd>Alt</kbd>+<kbd>E</kbd> o <b>Archivo → Exportar animación…</b>. Exporta el tramo IN-OUT y, si hay claves de cámara, lo que ve la cámara.</p>
 {fig("exportar", "Las opciones de Exportar animación en LOW")}
 <ul>
@@ -1199,12 +1252,19 @@ PREG = [
  ("¿Puedo abrir mis archivos de Photoshop o Krita?", "<p>Sí: <b>Archivo → Importar capas (PSD, ORA)…</b> los trae con sus capas separadas. Los pinceles de Photoshop (ABR), Procreate, Krita, GIMP y MyPaint también se importan.</p>"),
  ("LOW se cerró de golpe. ¿Perdí el trabajo?", "<p>Probablemente no. LOW guarda una copia de rescate mientras trabajás, y al volver a abrirlo ofrece recuperar lo que quedó sin guardar. Si la interfaz quedó rara, <b>Ayuda → Reiniciar interfaz en modo seguro…</b> arranca con todo de fábrica.</p>"),
  ("Perdí la configuración y las claves de API", "<p>Desde la versión 3.65.1, si el archivo de configuración se rompe, LOW lo aparta y recupera la copia <code>config.json.bak</code>, con las claves. Si la configuración se había roto en una versión anterior, no hay copia: LOW arranca de fábrica y hay que volver a cargar las claves.</p>"),
+ ("¿Puedo grabar un timelapse de mi dibujo?", "<p>Sí: <b>Archivo → Timelapse (grabar el proceso)…</b> graba el lienzo mientras dibujás y exporta un MP4 de 15, 30 o 60 segundos, o completo, también en vertical. Está explicado en <a href=\"tutorial-dibujo.html#timelapse\">Dibujo y capas</a>.</p>"),
  ("¿Cómo actualizo LOW?", "<p>Descargá el instalador nuevo de la <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/releases/latest\">página del último release</a> y ejecutalo encima: tus archivos y tu configuración se conservan. Lo nuevo de cada versión está en <a href=\"novedades.html\">Novedades</a>.</p>"),
  ("Encontré un error o tengo una idea. ¿Dónde lo cuento?", "<p>En la página <a href=\"contanos.html\">Contanos</a>: llenás un formulario corto y se abre tu correo con todo listo para mandar, sin crear ninguna cuenta. También en <b>Ayuda → Informe de fallo…</b> adentro de LOW, o en los <a href=\"https://github.com/M4ur0-Gatt1/low-3.0/issues\">issues de GitHub</a> si usás GitHub. Si podés, contá qué hiciste, qué esperabas y qué pasó.</p>"),
  ("¿Por qué se llama LOW?", "<p>Por el disco que David Bowie publicó en 1977, grabado entre Francia y Berlín: un lado de canciones, otro de paisajes instrumentales. Bowie era músico, actor, mimo y pintor a la vez, y LOW sale de esa idea: no elegir un solo oficio. Es una obra de Mauro Gatti y Tropa Circa.</p>"),
 ]
 # ═══════════════════════════════ VERSIONES DESTACADAS ═══════════════════════════════
 V = [
+ ("3.74.0", "Timelapse, pantalla dividida y lápiz inclinado", "tutorial-dibujo.html#timelapse", """<ul>
+<li><b><a href="tutorial-dibujo.html#timelapse">Timelapse</a></b> (Archivo): graba cómo se va haciendo el dibujo y lo exporta en un MP4 de 15, 30 o 60 segundos, o completo.</li>
+<li><b><a href="tutorial-dibujo.html#pantalla-dividida">Pantalla dividida</a></b> (Vista): una imagen al lado de la hoja, para copiarla a ojo sin calcarla.</li>
+<li><b><a href="tutorial-dibujo.html#inclinacion">El lápiz acostado sombrea</a></b>, si tu tableta informa la inclinación. Trae lápices, carbonilla, plumilla y marcador que responden a cómo lo tenés.</li>
+<li><b><a href="tutorial-dibujo.html#textura-papel">Textura de papel</a></b> (Archivo): papel de dibujo, acuarela, lienzo y otros, o una imagen tuya, detrás del dibujo.</li>
+<li><b><a href="tutorial-animacion.html#peso">Revisar el peso</a></b> (Animación): LOW te pregunta dónde tu dibujo flota o frena en el aire, sin tocarlo.</li></ul>"""),
  ("3.73.1", "Círculos con Shift y el color de los lápices", "tutorial-dibujo.html#forma-rapida", """<ul>
 <li><b>Círculo a mano:</b> dibujás la vuelta y levantás el lápiz con <kbd>Shift</kbd> apretado. Ya no hace falta cerrarla justo: antes, una vuelta apenas abierta terminaba hecha una recta.</li>
 <li><b>Lápiz azul y lápiz rojo:</b> el trazo conserva su color al soltar. También quedaron arreglados el cuentagotas, las muestras y el intercambio de colores.</li></ul>"""),
