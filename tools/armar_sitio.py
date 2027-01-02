@@ -716,7 +716,8 @@ paginas["tutorial-dibujo.html"] = tutorial("tutorial-dibujo.html", "Dibujo y cap
 <tr><td>Esculpir trazos</td><td><kbd>W</kbd></td><td>Empujar y ajustar líneas ya dibujadas.</td></tr>
 <tr><td>Modo espejo</td><td><kbd>M</kbd></td><td>Dibujar con simetría.</td></tr>
 <tr><td>Mano</td><td><kbd>H</kbd> o <kbd>Espacio</kbd></td><td>Mover la vista.</td></tr>
-</table></div>
+</table>
+<p id="forma-rapida"><b>Formas a mano, con el Lápiz o el Pincel:</b> dibujá la forma y levantá el lápiz con la tecla apretada. Con <kbd>Shift</kbd>, una vuelta queda en círculo perfecto y un trazo abierto queda en recta. Con <kbd>Alt</kbd>, la vuelta queda en elipse. Sin tecla, queda lo que dibujaste.</p></div>
 <p>Más atajos útiles: <kbd>Tab</kbd> esconde los paneles para dibujar con toda la pantalla, <kbd>Shift</kbd>+<kbd>X</kbd> intercambia relleno y trazo, <kbd>[</kbd> y <kbd>]</kbd> giran la mesa como una hoja de verdad, y <kbd>Shift</kbd>+<kbd>F</kbd> la endereza.</p>
 <div class="nota"><p>Todos los atajos se pueden cambiar en <b>Edición → Preferencias y atajos…</b>. La lista completa está en <b>Ayuda → Atajos de teclado…</b>.</p></div>
 
@@ -1204,6 +1205,9 @@ PREG = [
 ]
 # ═══════════════════════════════ VERSIONES DESTACADAS ═══════════════════════════════
 V = [
+ ("3.73.1", "Círculos con Shift y el color de los lápices", "tutorial-dibujo.html#forma-rapida", """<ul>
+<li><b>Círculo a mano:</b> dibujás la vuelta y levantás el lápiz con <kbd>Shift</kbd> apretado. Ya no hace falta cerrarla justo: antes, una vuelta apenas abierta terminaba hecha una recta.</li>
+<li><b>Lápiz azul y lápiz rojo:</b> el trazo conserva su color al soltar. También quedaron arreglados el cuentagotas, las muestras y el intercambio de colores.</li></ul>"""),
  ("3.73.0", "Animar a mano y abrir imágenes", "tutorial-animacion.html#a-mano", """<ul>
 <li><b>Hojear</b> (mantener <kbd>1</kbd>): pasa por el dibujo anterior, el actual y el siguiente, y al soltar vuelve a tu cuadro.</li>
 <li><b>Calzar los dibujos vecinos</b> (Alt+S): encima el anterior y el siguiente para dibujar el intercalado. Sólo mueve el papel cebolla.</li>
