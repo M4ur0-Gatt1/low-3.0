@@ -90,7 +90,7 @@ function dzToolOptsRender() {
     const brush = LOW.drawing.brushes.get(e.target.value); if (!brush) return;
     DZ.brushPreset = brush.id; DZ.drawW = brush.size || DZ.drawW;
     DZ.smooth = Math.round((brush.smoothing || 0) * 100);
-    if (brush.color) DZ.drawColor = brush.color;
+    LOW.colorElegido.dePincel(brush);   // si trae su color (lápiz azul), es el elegido
     dzToolOptsRender(); dzSetStatus("Pincel: " + brush.name);
   };
   const brushStudio = $("#toBrushStudio"); if (brushStudio) brushStudio.onclick = dzBrushStudioOpen;
@@ -117,7 +117,7 @@ function dzBrushSelect(brush) {
   if (!brush) return;
   DZ.brushPreset = brush.id; DZ.drawW = brush.size || DZ.drawW;
   DZ.smooth = Math.round((brush.smoothing || 0) * 100);
-  if (brush.color) DZ.drawColor = brush.color;
+  LOW.colorElegido.dePincel(brush);   // si trae su color (lápiz azul), es el elegido
   dzToolOptsRender(); dzSetStatus("Pincel: " + brush.name);
 }
 function dzBrushStudioOpen() {

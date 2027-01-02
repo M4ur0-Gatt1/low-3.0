@@ -23,6 +23,10 @@
      · Recolorear un estilo DESDE la paleta sigue siendo lo de siempre: cambia
        todo lo que usa ese estilo. Elegir un estilo de la paleta deja sin
        efecto un color elegido antes con el selector.
+     · Un PINCEL que trae su color (el lápiz azul, el rojo) lo elige igual que
+       el selector. Al pasar a otro sin color propio vuelve el que había, salvo
+       que en el medio se haya elegido otro. Antes el lápiz azul se veía azul
+       mientras se trazaba y quedaba negro (reporte de Mauro, ene-2027).
 
    @module animation/color-elegido
    ══════════════════════════════════════════════════════════════════════════ */
@@ -151,9 +155,39 @@
     return true;
   }
 
+  /** El color de un papel, elegido por fuera de los selectores (el cuentagotas,
+   *  las muestras, el intercambio): el trazo siguiente sale con su estilo. */
+  function poner(papel, color) {
+    const c = hex(color);
+    if (c) pendiente[papel === "paint" ? "paint" : "ink"] = c;
+  }
+
+  /* Un pincel con color propio: se llama cada vez que se elige un pincel. */
+  let propio = null;                  // { color, antes, estilo, doc } del pincel con color en uso
+  function dePincel(brush) {
+    const D = dz(), c = brush && hex(brush.color);
+    if (!D) return;
+    const sigue = propio && hex(D.drawColor) === propio.color;      // nadie eligió otro color después
+    if (c) {
+      if (!sigue) propio = { antes: D.drawColor, doc: D.doc || null, estilo: D.palStyles ? D.palStyles.ink : null };
+      propio.color = c;
+      D.drawColor = c; poner("ink", c);
+    } else {
+      if (sigue) {
+        const mismo = propio.doc === (D.doc || null), pal = D.doc && D.doc.palette;
+        const st = mismo && propio.estilo != null && pal ? pal.byIndex(propio.estilo) : null;
+        D.drawColor = st ? st.color : propio.antes; pendiente.ink = null;
+        if (D.palStyles) D.palStyles.ink = st ? st.index : null;   // sin estilo se busca por el color, como al empezar
+        if (st) { D.palStyle = st.index; try { if (D.palView) { D.palView.current = st.index; D.palView.render(); } } catch (_) { /* sin vista */ } }
+      }
+      propio = null;
+    }
+    for (const id of SELECTORES.ink) { const s = document.getElementById(id); if (s && hex(D.drawColor)) s.value = hex(D.drawColor); }
+  }
+
   function arrancar() { envolverActual(); envolverAplicar(); }
   global.LOW = global.LOW || {};
-  LOW.colorElegido = { pendiente, resolver, asentar, estiloPara };
+  LOW.colorElegido = { pendiente, resolver, asentar, estiloPara, poner, dePincel };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar, { once: true });
   else arrancar();
 })(window);
