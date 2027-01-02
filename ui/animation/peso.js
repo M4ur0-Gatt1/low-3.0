@@ -136,7 +136,17 @@
         avanzar(dt);
         if (y < piso || vy <= 0) continue;
         // tocó: se vuelve al instante justo del golpe, rebota y sigue con el resto
-        const parte = y > yAntes ? Math.max(0, Math.min(1, (piso - yAntes) / (y - yAntes))) : 0;
+        // Buscar el cruce al BAJAR. Interpolar entre los extremos da
+        // instante cero si despega y vuelve dentro del mismo paso, y el
+        // roce se aplica al revés. Usar el mismo avance, también con viento.
+        let desde = 0, parte = 1;
+        if (yAntes === piso && vAntes >= 0) parte = 0;
+        else for (let i = 0; i < 24; i++) {
+          const mitad = (desde + parte) / 2;
+          x = xAntes; y = yAntes; vx = uAntes; vy = vAntes;
+          avanzar(dt * mitad);
+          if (y >= piso && vy > 0) parte = mitad; else desde = mitad;
+        }
         x = xAntes; y = yAntes; vx = uAntes; vy = vAntes;
         avanzar(dt * parte);
         y = piso;
