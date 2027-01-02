@@ -107,7 +107,8 @@ async function main() {
   if (pc.colorDeRelleno && pc.computado === pc.colorDeRelleno && pc.esperado !== pc.colorDeRelleno)
     throw Error("REGRESIÓN: el pincel volvió a pintarse con el estilo Relleno: " + JSON.stringify(pc));
   // desplegables del Estudio: Trazo y Fusión (v3.32, pinceles planos) + Textura y Forma
-  if (!value.studio?.visible || value.studio.workspace !== "drawing" || !value.studio.docked || !value.studio.cards || value.studio.controls !== 18 || value.studio.selects !== 4 || !value.studio.preview || !value.studio.customCreated) throw Error("Brush Studio incompleto: " + JSON.stringify(value));
+  // + «Lápiz acostado»: cuatro deslizadores y la lista de con qué gira la punta
+  if (!value.studio?.visible || value.studio.workspace !== "drawing" || !value.studio.docked || !value.studio.cards || value.studio.controls !== 22 || value.studio.selects !== 5 || !value.studio.preview || !value.studio.customCreated) throw Error("Brush Studio incompleto: " + JSON.stringify(value));
   if (value.penLow !== 0 || value.penHigh !== 1 || value.mouse !== 1) throw Error("Calibración de tableta incorrecta: " + JSON.stringify(value));
   if (errors.length) throw Error(errors.join(" | "));
   console.log("E2E imports OK", JSON.stringify(value));

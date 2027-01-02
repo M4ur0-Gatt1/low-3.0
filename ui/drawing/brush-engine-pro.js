@@ -29,6 +29,14 @@
       pressureOpacity: clamp(input.pressureOpacity ?? 0, 0, 1),
       pressureGamma: clamp(input.pressureGamma ?? .85, .1, 4),
       tiltSize: clamp(input.tiltSize ?? 0, 0, 1),
+      // LÁPIZ ACOSTADO (dic-2026, como Procreate y Clip Studio): a partir de
+      // `tiltStart` grados la marca se alarga hacia donde se inclina el lápiz,
+      // se aclara y deja ver más el grano del papel
+      tiltWide: clamp(input.tiltWide ?? 0, 0, 1),
+      tiltOpacity: clamp(input.tiltOpacity ?? 0, 0, 1),
+      tiltGrain: clamp(input.tiltGrain ?? 0, 0, 1),
+      tiltStart: clamp(input.tiltStart ?? 30, 0, 70),
+      penAngle: !!input.penAngle,                    // la punta gira con el lápiz, no con el trazo
       velocitySize: clamp(input.velocitySize ?? 0, 0, 1),
       angle: Number(input.angle) || 0,
       angleFollowsStroke: input.angleFollowsStroke !== false,
@@ -55,6 +63,37 @@
       blend: BLENDS.includes(input.blend) ? input.blend : null,
       seed: (Number(input.seed) || 1) >>> 0
     });
+  }
+
+  /** Cuántos grados está acostado (0 = parado) y hacia dónde, desde las dos
+   *  inclinaciones que da la tableta. No es su hipotenusa: con 60 y 60 el lápiz
+   *  está a 68°, no a 85°. */
+  function lapiz(tiltX, tiltY) {
+    const rad = Math.PI / 180, x = Math.tan(clamp(tiltX, -89, 89) * rad), y = Math.tan(clamp(tiltY, -89, 89) * rad);
+    return { grados: Math.atan(Math.hypot(x, y)) / rad, azimut: Math.atan2(y, x) / rad };
+  }
+  /** La marca de la punta: cuánto mide a lo largo de su eje, a lo ancho, y para
+   *  dónde apunta. null si el pincel no mira el lápiz: sigue como siempre. */
+  const LARGO = 8, FIN = 70;                         // de costado, hasta 9 veces más larga; a los 70° ya está acostado del todo
+  function marca(point, brush, width) {
+    if (!(brush.tiltWide > 0 || brush.tiltOpacity > 0 || brush.tiltGrain > 0 || brush.penAngle)) return null;
+    const l = lapiz(point.tiltX || 0, point.tiltY || 0);
+    const u = clamp((l.grados - brush.tiltStart) / Math.max(5, FIN - brush.tiltStart), 0, 1), acostado = u * u * (3 - 2 * u);
+    const orienta = l.grados > 3 && (brush.penAngle || brush.tiltWide > 0);
+    return { acostado, orienta, angulo: brush.angle + (orienta ? l.azimut : 0),
+      largo: width * (1 + LARGO * brush.tiltWide * acostado), ancho: width * brush.roundness * (1 + brush.tiltWide * acostado * .6),
+      opacidad: 1 - .8 * brush.tiltOpacity * acostado, grano: brush.tiltGrain * acostado };
+  }
+
+  /** TINTA PAREJA. Un sello alargado se encima con muchos más vecinos si se
+   *  avanza a lo largo que cruzado, y la tinta se acumulaba: el lápiz de costado
+   *  sombreaba negro. Cada sello pone menos cuanto más se encima, comparado con
+   *  la misma punta parada; el tono final depende de la mano, no de la dirección. */
+  function tinta(alfa, m, width, direccion) {
+    if (!m || !(m.acostado > 0)) return alfa;
+    const a = (direccion - m.angulo) * Math.PI / 180;
+    const cuerda = 1 / Math.hypot(Math.cos(a) / Math.max(.01, m.largo), Math.sin(a) / Math.max(.01, m.ancho));
+    return 1 - Math.pow(1 - clamp(alfa, 0, .999), Math.min(1, width / cuerda));
   }
 
   function dynamics(point, brush, previous) {
@@ -195,6 +234,15 @@
     }
     return d + " Z";
   }
+  /** Medio ancho de la cinta en un punto. Con plumilla, el que barre la elipse de
+   *  la punta en ESA dirección: fino a lo largo del eje, grueso cruzándolo. */
+  function medioAncho(p, brush, antes, despues) {
+    const w = dynamics(p, brush, antes).width * .5, m = marca(p, brush, w);
+    if (!m) return w;
+    if (!m.orienta && !brush.penAngle) return m.largo;
+    const a = Math.atan2(despues.y - antes.y, despues.x - antes.x) - m.angulo * Math.PI / 180;
+    return Math.max(.05, Math.hypot(m.largo * Math.sin(a), m.ancho * Math.cos(a)));
+  }
   function buildVectorOutline(points, inputBrush) {
     const brush = normalizeBrush({ ...inputBrush, engine: "vector" });
     if (points.length < 2) return null;
@@ -221,7 +269,7 @@
     const largos = [0];
     for (let i = 1; i < samples.length; i++) largos.push(largos[i - 1] + Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y));
     // 1. el ancho, suavizado a lo largo del trazo
-    const crudos = samples.map((p, i) => dynamics(p, brush, samples[Math.max(0, i - 1)]).width * .5);
+    const crudos = samples.map((p, i) => medioAncho(p, brush, samples[Math.max(0, i - 1)], samples[Math.min(samples.length - 1, i + 1)]));
     const anchos = suavizarSerie(crudos, largos, Math.max(.6, brush.size * .5)).map((w, i) => w * (remate ? remate[i] : 1));
     // 2. la dirección, de una ventana alrededor de cada muestra
     const alcance = Math.max(.5, brush.size * .35);
@@ -282,14 +330,17 @@
       const scatter = brush.scatter * value.width;
       const r1 = azar(), r2 = azar(), r3 = azar(), r4 = azar();
       const width = value.width * (remate ? remate[index] : 1) * (1 - brush.sizeJitter * r1);
+      const m = marca(point, brush, width), propia = !!m && (m.orienta || brush.penAngle);
       return {
         x: point.x + (random() - .5) * scatter,
         y: point.y + (random() - .5) * scatter,
-        width,
-        height: width * brush.roundness,
-        opacity: value.opacity * brush.flow * (1 - brush.opacityJitter * r3),
+        width: m ? m.largo : width,
+        height: m ? m.ancho : width * brush.roundness,
+        opacity: tinta(value.opacity * (m ? m.opacidad : 1) * brush.flow, m, width, direction) * (1 - brush.opacityJitter * r3),
         hardness: brush.hardness,
-        angle: brush.angle + (brush.angleFollowsStroke ? direction : 0) + (r2 - .5) * 360 * brush.angleJitter,
+        // `dirigido`: apunta hacia donde se acuesta el lápiz; no se gira al azar
+        dirigido: propia, grano: m ? m.grano : 0,
+        angle: (propia ? m.angulo : brush.angle + (brush.angleFollowsStroke ? direction : 0)) + (r2 - .5) * 360 * brush.angleJitter,
         hue: brush.hueJitter ? (r4 - .5) * 360 * brush.hueJitter : 0,
         shape: brush.shape,
         texture: brush.texture,
@@ -298,5 +349,5 @@
     });
   }
 
-  drawing.brushEngine = Object.freeze({ normalizeBrush, dynamics, resample, buildVectorOutline, buildRasterDabs, remates, SHAPES });
+  drawing.brushEngine = Object.freeze({ normalizeBrush, dynamics, lapiz, marca, resample, buildVectorOutline, buildRasterDabs, remates, SHAPES });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -89,7 +89,7 @@ async function main() {
         refinar: !dzRefineStroke.__formaRapida, vivo: !dzPincelVivo.__paralelas }; })()`);
     for (const k of ["fin", "punto", "inicio", "cancelar", "refinar", "vivo"]) assert.ok(est[k], "quedó una envoltura en el circuito del trazo (" + k + "): " + JSON.stringify(est));
     assert.deepStrictEqual(est.et.inicio, ["autocad", "paralelas"], "inicio en otro orden");
-    assert.deepStrictEqual(est.et.punto, ["perspectiva", "paralelas"], "punto en otro orden");
+    assert.deepStrictEqual(est.et.punto, ["inclinacion", "perspectiva", "paralelas"], "punto en otro orden");
     assert.deepStrictEqual(est.et.antes, ["forma-rapida", "autocad", "perspectiva"], "antes de soltar en otro orden (la forma se ajusta primero)");
     assert.deepStrictEqual(est.et.soltar, ["paralelas"], "soltar");
     assert.deepStrictEqual(est.et.vivo, ["paralelas"], "vivo");

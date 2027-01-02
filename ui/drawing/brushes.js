@@ -9,6 +9,9 @@
   const CATEGORIAS = [["lapiz", "Lápices"], ["tinta", "Tintas"], ["plano", "Planos"], ["pintura", "Pintura"], ["textura", "Texturas"], ["efecto", "Efectos"], ["borrador", "Borradores"]];
   const defaults = [
     // ── LÁPICES ──
+    // los que se ACUESTAN (dic-2026): parados dan línea; de costado, sombrean con el grano del papel
+    ["tilt-pencil-hb", "Lápiz HB (se acuesta)", { cat: "lapiz", engine: "raster", size: 4, opacity: .9, flow: .2, pressureSize: .35, pressureOpacity: .7, spacing: .07, hardness: .75, smoothing: .25, texture: "graphite", textureStrength: .6, tiltWide: .85, tiltOpacity: .75, tiltGrain: .85, tiltStart: 32 }],
+    ["tilt-pencil-6b", "Lápiz 6B (se acuesta)", { cat: "lapiz", engine: "raster", size: 8, opacity: 1, flow: .26, pressureSize: .5, pressureOpacity: .6, spacing: .07, hardness: .65, smoothing: .25, texture: "graphite", textureStrength: .7, textureScale: 1.3, tiltWide: .9, tiltOpacity: .6, tiltGrain: .95, tiltStart: 28 }],
     ["animation-pencil", "Lápiz de animación", { cat: "lapiz", engine: "vector", size: 3, opacity: .72, pressureSize: .55, smoothing: .28 }],
     ["graphite-pencil", "Lápiz grafito", { cat: "lapiz", engine: "vector", size: 4, opacity: .85, pressureSize: .6, smoothing: .3, texture: "graphite", textureStrength: .55, taperStart: .2, taperEnd: .35 }],
     ["color-pencil", "Lápiz de color", { cat: "lapiz", engine: "vector", size: 6, opacity: .9, pressureSize: .4, smoothing: .3, texture: "pastel", textureStrength: .5, textureScale: .7, taperEnd: .2 }],
@@ -23,6 +26,7 @@
     ["comic-ink", "Tinta de cómic", { cat: "tinta", size: 11, opacity: 1, pressureSize: .92, pressureGamma: .72, smoothing: .5, taperStart: .25, taperEnd: .45 }],
     ["dry-ink", "Tinta seca", { cat: "tinta", size: 12, opacity: .95, pressureSize: .7, smoothing: .35, texture: "dry", textureStrength: .65, taperEnd: .3 }],
     ["sumi", "Sumi-e", { cat: "tinta", size: 26, opacity: .78, pressureSize: .9, pressureOpacity: .35, tiltSize: .45, roundness: .36, angle: -18, taperEnd: .4 }],
+    ["tilt-nib", "Plumilla que gira con el lápiz", { cat: "tinta", engine: "vector", size: 16, opacity: 1, pressureSize: .3, roundness: .14, angle: 0, penAngle: true, smoothing: .35 }],
     ["calligraphy", "Caligrafía", { cat: "tinta", size: 18, opacity: 1, pressureSize: .45, tiltSize: .5, roundness: .22, angle: -35, smoothing: .38 }],
     // ── PLANOS (v3.32): ancho parejo, sin presión ni textura; color de cel ──
     ["flat-ink", "Tinta plana", { cat: "plano", engine: "vector", size: 5, opacity: 1, pressureSize: 0, velocitySize: 0, tiltSize: 0, smoothing: .5 }],
@@ -43,11 +47,13 @@
     ["airbrush", "Aerógrafo", { cat: "pintura", engine: "raster", size: 48, opacity: .18, pressureOpacity: .75, flow: .3, hardness: .05 }],
     ["soft-shader", "Sombreado suave", { cat: "pintura", engine: "raster", size: 70, opacity: .16, flow: .18, pressureOpacity: .6, tiltSize: .4, hardness: .03 }],
     ["marker", "Marcador", { cat: "pintura", engine: "raster", size: 18, opacity: .62, pressureSize: .12, roundness: .42, angle: -18, hardness: .7 }],
+    ["tilt-marker", "Marcador biselado (gira con el lápiz)", { cat: "pintura", engine: "raster", size: 26, opacity: .8, flow: .7, pressureSize: .05, spacing: .04, roundness: .22, penAngle: true, hardness: .9 }],
     ["tempera", "Témpera", { cat: "pintura", engine: "raster", size: 30, opacity: .95, flow: .85, pressureSize: .3, spacing: .06, hardness: .9, texture: "gouache", textureStrength: .6 }],
     ["impasto", "Óleo empastado", { cat: "pintura", engine: "raster", size: 32, opacity: .95, flow: .9, pressureSize: .4, spacing: .05, hardness: .85, texture: "canvas", textureStrength: .8 }],
     ["pixel", "Pixel duro", { cat: "pintura", engine: "raster", size: 4, opacity: 1, flow: 1, pressureSize: 0, spacing: .25, hardness: 1, smoothing: 0, texture: "pixel" }],
     // ── TEXTURAS ──
     ["charcoal", "Carboncillo", { cat: "textura", engine: "raster", size: 24, opacity: .5, pressureSize: .65, tiltSize: .4, spacing: .08, texture: "charcoal", textureStrength: .7 }],
+    ["tilt-charcoal", "Carbonilla de costado", { cat: "textura", engine: "raster", size: 13, opacity: .8, flow: .2, pressureSize: .4, pressureOpacity: .5, spacing: .07, hardness: .7, texture: "charcoal", textureStrength: .7, tiltWide: .8, tiltOpacity: .35, tiltGrain: .9, tiltStart: 25 }],
     ["chalk", "Tiza", { cat: "textura", engine: "raster", size: 22, opacity: .68, flow: .62, pressureSize: .48, scatter: .08, spacing: .1, hardness: .7, texture: "chalk", textureStrength: .75 }],
     ["pastel", "Pastel", { cat: "textura", engine: "raster", size: 30, opacity: .55, flow: .5, tiltSize: .55, roundness: .5, spacing: .08, texture: "pastel", textureStrength: .6 }],
     ["paper-grain", "Grano de papel", { cat: "textura", engine: "raster", size: 44, opacity: .5, flow: .45, spacing: .08, hardness: .25, texture: "paper", textureStrength: .85 }],

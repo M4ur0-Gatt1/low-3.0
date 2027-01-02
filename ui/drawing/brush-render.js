@@ -79,7 +79,7 @@ function dzBrushRenderElementBase(points, color, opciones) {
   const samples = curva.map(p => ({ x: p[0], y: p[1], pressure: p[2],
     tiltX: p[3] || 0, tiltY: p[4] || 0, twist: p[5] || 0, time: p[6] || 0 }));
   const fixed = opciones?.fixedWidth ?? (!opciones && !!DZ.anchoFijo);
-  const brush = { ...preset, size: grosor, ...(fixed ? {pressureSize:0, tiltSize:0, velocitySize:0} : {}) };
+  const brush = { ...preset, size: grosor, ...(fixed ? {pressureSize:0, tiltSize:0, tiltWide:0, velocitySize:0} : {}) };
   if (dzBrushMotor(brush) === "raster") {
     const dabs = engine.buildRasterDabs(samples, brush);
     if (!dabs.length) return null;
