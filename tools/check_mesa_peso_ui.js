@@ -130,6 +130,26 @@ async function main() {
     await tecla("Escape"); await capa("Quieta", 1, "() => 1"); await ev(`(()=>{ const l = DZ.doc.layer; for (let f = 1; f <= 20; f++) l.setCell(f, 1); l.mov = LOW.animation.movData({ claves: { 1: { x: 0, y: 0, rot: 0, esc: 1 }, 20: { x: 0, y: 500, rot: 0, esc: 1 } }, pivote: { x: 0, y: 0 }, padre: null }); DZ.doc.emit("layers"); })()`);
     await ev(`dzMenuAction("revisar-peso"), 1`); await wait(200); await ev(`(()=>{ const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = "bocha"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await wait(200);
     e = await estado(); assert.equal(e.piso, "20", "el toque del sostenido que baja: " + JSON.stringify(e)); assert.equal(await ev("LOW.animation.mesaPeso.resultado().ps.length"), 20);
+    // Shift en un sostenido usa la misma celda que el botón de la tira.
+    await ev("DZ.doc.goTo(6), 1"); await wait(150);
+    const enHoja = [[hoja.x - 100, hoja.y + 90]];
+    await trazo(enHoja, SHIFT);
+    assert.equal((await estado()).piso, "6,20", "Shift puso el apoyo en el inicio del sostenido");
+    assert.equal(await ev('document.querySelectorAll("#dzCanvas .dz-peso path").length'), 1, "falta la marca de apoyo en la hoja");
+    await tecla("z", 2); assert.equal((await estado()).piso, "20");
+    await tecla("y", 2); assert.equal((await estado()).piso, "6,20");
+
+    // La exposición inicial ahora dura dos cuadros. Los tres vacíos
+    // siguientes no la alargan ni permiten editar el punto desde afuera.
+    await ev('(()=>{ for (const f of [3, 4, 5]) DZ.doc.layer.setCell(f, null); DZ.doc.goTo(4); dzOnionRender(); })()');
+    await wait(150);
+    assert.deepEqual(await ev("LOW.animation.mesaPeso.pasos(DZ.doc).slice(0, 2).map(p => p.cuadro)"), [1, 6]);
+    const antesDelHueco = await pts();
+    await trazo([[hoja.x - 60, hoja.y + 95]], SHIFT);
+    assert.equal(await pts(), antesDelHueco, "clic en blanco cambió el punto anterior");
+    await supr();
+    assert.equal(await pts(), antesDelHueco, "Suprimir en blanco quitó el punto anterior");
+
     // la sombra estira la caja: lo dice
     await tecla("Escape"); await capa("Sombra", 13, "(u) => 1 - u * u"); await ev(`DZ.doc.level.drawings.forEach((d) => { d.content += '<ellipse cx="900" cy="' + DZ.doc.scene.height * .8 + '" rx="60" ry="10"/>'; }), 1`);
     await ev(`dzMenuAction("revisar-peso"), 1`); await wait(200); await ev(`(()=>{ const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = "bocha"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await wait(200);
