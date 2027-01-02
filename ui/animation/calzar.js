@@ -109,7 +109,7 @@
       let r;
       try { doc.onionCfg = configVecinos(doc); r = original.apply(this, arguments); }
       finally { doc.onionCfg = suya; }
-      const nodos = [...document.querySelectorAll("#dzCanvas > svg > g.dz-onion:not(.dz-onion-pose):not([class*='dz-capa'])")];   // las otras capas también son .dz-onion
+      const nodos = [...document.querySelectorAll("#dzCanvas > svg > g.dz-onion:not(.dz-onion-pose):not(.dz-papel):not(.dz-peso):not([class*='dz-capa'])")];   // las otras capas también son .dz-onion
       ahora = { clave, nodos: {}, centros: {} };
       // cada fantasma entra PRIMERO en la hoja: el orden queda al revés que la lista
       lista.slice().reverse().forEach((v, i) => {

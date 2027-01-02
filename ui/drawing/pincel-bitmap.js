@@ -201,6 +201,17 @@
     m.set(clave, c); return c;
   }
 
+  /** Un sello de la punta. Lo usan el trazo final y la vista en vivo: iguales. */
+  function sellar(x, tip, d, alfa, giro = 0) {
+    x.save(); x.globalAlpha = Math.max(0, Math.min(1, alfa));
+    x.translate(d.x, d.y); x.rotate(((d.angle || 0) + giro) * Math.PI / 180);
+    x.drawImage(tip, -d.width / 2, -d.height / 2, d.width, d.height);
+    x.restore();
+  }
+  /** El grano con el lápiz acostado: el mismo papel, a toda fuerza. La mina de
+   *  costado toca sólo las crestas. */
+  const granoAcostado = (brush) => grano(brush.texture, 1, (brush.seed || 1) >>> 0);
+
   let contador = 0;
   const idUnico = (base) => base + Date.now().toString(36) + (++contador).toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -220,6 +231,10 @@
     const k = Math.max(.35, Math.min(1.5, Math.sqrt(6e6 / (bw * bh))));
     const c = lienzo(bw * k, bh * k), x = c.getContext("2d");
     x.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    // lo que el lápiz ACOSTADO pinta va a otra hoja: ahí el papel muerde más
+    const conGrano = !brush.grainData && GRANOS.has(brush.texture) && brush.texture !== "dry" && dabs.some((d) => d.grano > 0);
+    const c2 = conGrano ? lienzo(c.width, c.height) : null, x2 = c2 && c2.getContext("2d");
+    if (x2) x2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
     const aColor = dabs.some((d) => d.hue);
     // VARIANTES (puntas animadas de GIMP .gih, follaje): una al azar en cada sello
     const variantes = (brush.tipVariants || []).map(puntaDeImagen).filter(Boolean);
@@ -230,11 +245,9 @@
     for (const d of dabs) {
       const propia = variantes.length > 1 ? variantes[Math.floor(azar() * variantes.length)] : base;
       const tip = aColor ? puntaTenida(propia, d.hue && drawing.efectos ? drawing.efectos.girarTono(color, d.hue) : color) : propia;
-      const giro = girar ? azar() * 360 : cerdas ? (azar() - .5) * 8 : 0, alfa = cerdas ? d.opacity * (.7 + azar() * .3) : d.opacity;
-      x.save(); x.globalAlpha = Math.max(0, Math.min(1, alfa));
-      x.translate(d.x, d.y); x.rotate(((d.angle || 0) + giro) * Math.PI / 180);
-      x.drawImage(tip, -d.width / 2, -d.height / 2, d.width, d.height);
-      x.restore();
+      const giro = d.dirigido ? (girar && azar() < .5 ? 180 : 0) : girar ? azar() * 360 : cerdas ? (azar() - .5) * 8 : 0, alfa = cerdas ? d.opacity * (.7 + azar() * .3) : d.opacity;
+      sellar(x, tip, d, alfa * (c2 ? 1 - d.grano : 1), giro);
+      if (x2 && d.grano > 0) sellar(x2, tip, d, alfa * d.grano, giro);
     }
     // el GRANO, fijo en la hoja: un mosaico alineado a las coordenadas del dibujo
     // el GRANO PROPIO de un pincel de Procreate (Grain.png): es el papel de ese pincel
@@ -251,6 +264,12 @@
       const patron = x.createPattern(g.lienzo, "repeat");
       if (patron && patron.setTransform) patron.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
       x.save(); x.globalCompositeOperation = "destination-in"; x.fillStyle = patron; x.fillRect(x0, y0, bw, bh); x.restore();
+      if (x2) {
+        const fuerte = x2.createPattern(granoAcostado(brush).lienzo, "repeat");
+        if (fuerte && fuerte.setTransform) fuerte.setTransform(new DOMMatrix([escala, 0, 0, escala, 0, 0]));
+        x2.globalCompositeOperation = "destination-in"; x2.fillStyle = fuerte; x2.fillRect(x0, y0, bw, bh);
+        x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c2, 0, 0); x.restore();
+      }
     }
     let datos;
     try { datos = c.toDataURL("image/webp", .9); } catch (_) { return null; }
@@ -287,7 +306,7 @@
     return g;
   }
 
-  drawing.bitmap = { render, punta, prepararPunta, grano, ruido, GRANOS };
+  drawing.bitmap = { render, sellar, granoAcostado, punta, prepararPunta, grano, ruido, GRANOS };
   // las puntas importadas se decodifican al cargar y al guardar un pincel: así
   // el PRIMER trazo ya va por el mapa de bits (antes de decodificar, la punta
   // no existe y el trazo cae a los sellos de siempre)

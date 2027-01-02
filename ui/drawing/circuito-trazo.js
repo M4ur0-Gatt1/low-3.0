@@ -9,7 +9,8 @@
    que le toca, con su prioridad (la más baja corre primero):
 
      inicio(track, e)      recién armado el trazo (ya está en el dibujo)
-     punto(track, p)       cada muestra, antes del estabilizador; p = {x, y} se puede mover
+     punto(track, p, meta) cada muestra, antes del estabilizador; p = {x, y, tiltX, tiltY}
+                           se puede cambiar; meta es el evento del lápiz, o null
      vivo(track)           la vista mientras se dibuja: el primero que devuelve true se la queda
      antes(track)          al soltar, con DRAW_TRACK todavía puesto: ajustar los puntos
      soltar(track)         el primero que devuelve true hace el trazo final (si nadie, app.js)

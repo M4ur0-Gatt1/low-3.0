@@ -101,20 +101,20 @@
     fila.insertAdjacentElement("afterend", caja);
     const pad = caja.querySelector("canvas"), info = caja.querySelector("#prefPresionInfo");
     caja.querySelector("button").onclick = () => { pad.hidden = false; info.textContent = "Dibujá en el recuadro con el lápiz, de liviano a fuerte."; };
-    const crudas = [];
+    const crudas = []; let inclinado = 0;
     let ultimo = null;
     const ctx = pad.getContext("2d");
     pad.style.touchAction = "none";
     pad.onpointerdown = (e) => {
       if (e.pointerType !== "pen") { info.textContent = "Esto mide el LÁPIZ: el mouse no tiene presión."; return; }
-      crudas.length = 0; ctx.clearRect(0, 0, pad.width, pad.height);
+      crudas.length = 0; inclinado = 0; ctx.clearRect(0, 0, pad.width, pad.height);
       pad.setPointerCapture(e.pointerId); ultimo = { x: e.offsetX, y: e.offsetY };
     };
     pad.onpointermove = (e) => {
       if (!ultimo || e.pointerType !== "pen") return;
       const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
       for (const c of evs) {
-        crudas.push(c.pressure);
+        crudas.push(c.pressure); inclinado = Math.max(inclinado, drawing.brushEngine?.lapiz?.(c.tiltX || 0, c.tiltY || 0).grados || 0);
         ctx.strokeStyle = "#F0450E"; ctx.lineCap = "round"; ctx.lineWidth = 1 + 14 * (c.pressure || 0);
         ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.lineTo(c.offsetX, c.offsetY); ctx.stroke();
         ultimo = { x: c.offsetX, y: c.offsetY };
@@ -127,7 +127,7 @@
       const min = raiz.querySelector("#prefPressureMin"), mx = raiz.querySelector("#prefPressureMax");
       min.value = r.min; mx.value = r.max;
       min.dispatchEvent(new Event("change")); mx.dispatchEvent(new Event("change"));
-      info.textContent = "Listo: inicio " + r.min + " · máximo " + r.max + " (tu presión fuerte es " + r.fuerte + ").";
+      info.textContent = "Listo: inicio " + r.min + " · máximo " + r.max + " (tu presión fuerte es " + r.fuerte + "). " + (inclinado > 1 ? "La inclinación funciona: llegaste a " + Math.round(inclinado) + "°." : "La tableta no informó inclinación en este trazo.");
     };
   }
   if (typeof MutationObserver === "function" && typeof document !== "undefined") {

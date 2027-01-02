@@ -1113,6 +1113,11 @@
   function matrizASvg(m) {
     return esIdentidad(m) ? "" : "matrix(" + m.map((x) => +x.toFixed(6)).join(" ") + ")";
   }
+  /** EL TIMELAPSE (ui/animation/timelapse.js): el .low lleva sólo el id de la
+   *  grabación y si está prendida; los cuadros viven aparte, en el disco. */
+  function timelapseData(d) {
+    return d && typeof d === "object" && /^tl_[a-z0-9]{8,40}$/.test(d.id) ? { id: d.id, grabando: d.grabando === true } : null;
+  }
   /** LA PLANILLA DE PRODUCCIÓN (ui/panels/produccion.js): las etapas de la
    *  obra —guion, diseño de personajes, storyboard, fondos, animación, color,
    *  sonido, exportación…— con sus pasos para ir tildando. Viaja en el .low:
@@ -1439,6 +1444,17 @@
   }
 
   /** La escena: niveles (material) + capas (tiempo) + ajustes. */
+  /** La textura de papel de la escena, o null. Una propia trae su imagen adentro. */
+  function papelData(p) {
+    if (!p || typeof p !== "object" || !/^[a-z]{1,20}$/.test(p.tipo || "")) return null;
+    const n = (v, def, min, max) => (Number.isFinite(Number(v)) && v != null ? Math.max(min, Math.min(max, Number(v))) : def);
+    const r = { tipo: p.tipo, fuerza: n(p.fuerza, .7, 0, 1), escala: n(p.escala, 1, .1, 8), sobre: !!p.sobre };
+    if (p.tipo !== "propia") return r;
+    if (!/^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(p.imagen || "")) return null;
+    return { ...r, imagen: p.imagen, alto: n(p.alto, 1, .02, 50) };
+  }
+  animation.papelData = papelData;
+
   class Scene {
     constructor(data = {}) {
       this.version = 2;
@@ -1472,6 +1488,8 @@
         const vivos = new Set(this.grupos.map((g) => g.id));
         for (const l of this.layers) if (l.grupo && !vivos.has(l.grupo)) l.grupo = null; }
       this.produccion = produccionData(data.produccion);
+      this.papel = papelData(data.papel);           // TEXTURA DE PAPEL del fondo (drawing/papel.js)
+      this.timelapse = timelapseData(data.timelapse);
       this.revision = Number(data.revision) || 0;
     }
 
@@ -2192,7 +2210,9 @@
                guias: (this.guias || []).map((g) => ({ axis: g.axis, u: g.u })),
                ...this.proyectos3dUsados(),
                ...(this.grupos && this.grupos.length ? { grupos: clone(this.grupos) } : {}),
-               ...(this.produccion ? { produccion: clone(this.produccion) } : {}) };
+               ...(this.papel ? { papel: { ...this.papel } } : {}),
+               ...(this.produccion ? { produccion: clone(this.produccion) } : {}),
+               ...(this.timelapse ? { timelapse: clone(this.timelapse) } : {}) };
     }
     /** { proyectos3d } con sólo los proyectos que algún nivel usa ({} si ninguno). */
     proyectos3dUsados() {

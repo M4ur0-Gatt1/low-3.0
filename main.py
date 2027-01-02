@@ -62,7 +62,7 @@ DOC_EDITOR_PLANILLAS = planilla_archivo.EXT_ABRIR
 LANG_BY_EXT = {".py": "python", ".js": "javascript", ".ts": "javascript",
                ".sh": "bash", ".ps1": "powershell"}
 
-LOW_VERSION = "3.73.1"
+LOW_VERSION = "3.74.0"
 # El puerto desde el que se sirve la interfaz. FIJO a propósito: `localStorage`
 # es por origen, y con un puerto al azar en cada arranque LOW estrenaba
 # almacenamiento vacío cada vez —se perdían el rescate ante caída, los pinceles
@@ -1564,6 +1564,7 @@ class Api:
     _EXPORT_ARCHIVO = {"mp4": ("Video MP4 (*.mp4)", ".mp4"),
                        "webm": ("Video WebM (*.webm)", ".webm"),
                        "whatsapp": ("Video MP4 para WhatsApp (*.mp4)", ".mp4"),
+                       "timelapse": ("Video MP4 (*.mp4)", ".mp4"),
                        "gif": ("GIF animado (*.gif)", ".gif"),
                        "sheet": ("Imagen PNG (*.png)", ".png")}
 
@@ -1590,7 +1591,7 @@ class Api:
                 r = s._window.create_file_dialog(webview.FOLDER_DIALOG, directory=inicio)
             else:
                 tipo, ext = s._EXPORT_ARCHIVO[kind]
-                sugerido = stem + {"sheet": "_sheet", "whatsapp": "_whatsapp"}.get(kind, "") + ext
+                sugerido = stem + {"sheet": "_sheet", "whatsapp": "_whatsapp", "timelapse": "_timelapse"}.get(kind, "") + ext
                 r = s._window.create_file_dialog(webview.SAVE_DIALOG, directory=inicio,
                                                  save_filename=sugerido, file_types=(tipo,))
         except Exception as e:  # noqa: BLE001 — el frontend cae al camino de siempre
@@ -1760,6 +1761,34 @@ class Api:
             return {"path": str(out), "n": len(pil)}
         except (OSError, ValueError) as e:
             return {"error": str(e)}
+
+    # el timelapse: el proceso del dibujo, en %APPDATA%/LOW/timelapse/ (timelapse.py)
+    def _timelapse(s, metodo, *args, **kw):
+        import timelapse
+        try:
+            return getattr(timelapse.Timelapse(data_dir() / "timelapse"), metodo)(*args, **kw)
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError) as e:
+            log(f"timelapse {metodo}: {e}")
+            return {"error": str(e)}
+
+    def timelapse_abrir(s, tid, ruta=None):
+        return s._timelapse("abrir", tid, ruta)
+
+    def timelapse_cuadro(s, tid, ruta, jpeg_b64):
+        try:
+            datos = base64.b64decode(jpeg_b64, validate=True)
+        except (ValueError, TypeError) as e:
+            return {"error": str(e)}
+        return s._timelapse("agregar", tid, ruta, datos)
+
+    def timelapse_borrar(s, tid):
+        return s._timelapse("borrar", tid)
+
+    def timelapse_exportar(s, tid, destino, segundos=None, lado=1280, proporcion="original"):
+        ff = _ffmpeg_exe()
+        if not ff:
+            return {"error": "armar el video necesita el programa ffmpeg en esta computadora"}
+        return s._timelapse("exportar", tid, destino, ff, segundos, lado, proporcion)
 
     def import_ref_image(s):
         """Abre el diálogo de archivos y devuelve la imagen elegida como data URI

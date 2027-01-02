@@ -1,0 +1,9 @@
+/* Textura de papel (drawing/papel.js): las muestras de la ventana */
+.dz-papeles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 10px 0; }
+.dz-papeles button { display: flex; flex-direction: column; gap: 5px; padding: 5px; border: 2px solid transparent; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.dz-papeles button i { display: block; height: 58px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .45); }
+.dz-papeles button[aria-checked="true"] { border-color: var(--accent, #F0450E); }
+.dz-papeles button:focus-visible { outline: 2px solid var(--accent, #F0450E); outline-offset: 2px; }
+/* se elige mirando la hoja: la ventana va a un costado y no la desenfoca */
+#overlay:has(.dz-papeles) { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, .12); justify-content: flex-end; }
+#overlay:has(.dz-papeles) #modal { width: min(400px, 92vw); margin-right: 16px; }

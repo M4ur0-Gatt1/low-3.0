@@ -47,6 +47,8 @@
         // medido al comparar por GEOMETRÍA (oct-2026): de 0,01 a 1 la cinta no
         // se movía media unidad. El espaciado separa SELLOS; una cinta no tiene.
         spacing: "El espaciado separa los sellos de un pincel raster: una cinta vectorial es un contorno continuo. Usá un pincel raster.",
+        tiltOpacity: "Una cinta vectorial no puede aclararse a lo largo del trazo. Usá un pincel raster.",
+        tiltGrain: "El grano por sello es de los pinceles raster. Usá un pincel raster.",
         shape: "Las formas son de SELLOS: una cinta vectorial es un solo camino. Usá un pincel raster.",
         sizeJitter: "La variación es por sello: una cinta vectorial no tiene sellos. Usá un pincel raster.",
         angleJitter: "La variación es por sello: una cinta vectorial no tiene sellos. Usá un pincel raster.",
@@ -93,6 +95,8 @@
       const trazos = [["", "Línea"], ["1", "Relleno a mano (se cierra y se llena)"]];
       const fusiones = [["", "Normal"], ["multiply", "Multiplicar (sombra)"], ["screen", "Trama (luz)"], ["overlay", "Superponer"], ["soft-light", "Luz suave"]];
       return `<div class="bst-controls bst-fx"><b class="bst-sub">Plano</b>${select("relleno", "Trazo", trazos, p.relleno ? "1" : "")}${select("blend", "Fusión", fusiones, p.blend || "")}` +
+        `<b class="bst-sub">Lápiz acostado</b>${slider("tiltWide", "Se ensancha de costado", 0, 1, .01, p.tiltWide ?? 0)}${slider("tiltOpacity", "Se aclara", 0, 1, .01, p.tiltOpacity ?? 0)}${slider("tiltGrain", "Más grano del papel", 0, 1, .01, p.tiltGrain ?? 0)}` +
+        `${slider("tiltStart", "Empieza a los (grados)", 0, 70, 1, p.tiltStart ?? 30)}${select("penAngle", "La punta gira con", [["", "El trazo, o fija"], ["1", "El lápiz"]], p.penAngle ? "1" : "")}` +
         `<b class="bst-sub">Textura y efecto</b>${select("texture", "Textura", texturas, p.texture || "")}` +
         `${slider("textureStrength", "Fuerza de textura", 0, 1, .01, p.textureStrength ?? .6)}${slider("textureScale", "Escala de textura", .2, 5, .05, p.textureScale ?? 1)}` +
         `${slider("glow", "Brillo", 0, 1, .01, p.glow ?? 0)}${slider("taperStart", "Remate al empezar", 0, 1, .01, p.taperStart ?? 0)}${slider("taperEnd", "Remate al terminar", 0, 1, .01, p.taperEnd ?? 0)}` +
@@ -189,7 +193,7 @@
     }
     preview(brush) {
       const svg = this.root.querySelector(".bst-preview svg"); if (!svg || !this.engine) return;
-      const points = Array.from({ length: 34 }, (_, i) => ({ x: 14 + i * 8.2, y: 53 - Math.sin(i / 5) * 17, pressure: .12 + i / 38, tiltX: i, tiltY: 0, time: i * 8 }));
+      const points = Array.from({ length: 34 }, (_, i) => ({ x: 14 + i * 8.2, y: 53 - Math.sin(i / 5) * 17, pressure: .12 + i / 38, tiltX: Math.min(66, i * 2.2), tiltY: 0, time: i * 8 }));
       svg.innerHTML = "";
       if (typeof global.dzBrushRenderElement === "function") {
         try {
