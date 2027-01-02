@@ -26,7 +26,7 @@ function dzMenuAction(act) {
     "cerrar-documento": closeDesign,   // el mismo camino que la X: saca la PESTAÑA. dzDocumentClose la dejaba colgada y reabrir el archivo «activaba» una pestaña muerta
     "borrar-documento": dzDocumentTrash,
     importar: dzImportImage,
-    exportar: dzExportModal, exportanim: dzExportModal, vistaprevia: () => dzVistaPreviaExport(), perspectiva: () => dzPerspectivaAbrir(),
+    exportar: dzExportModal, exportanim: dzExportModal, vistaprevia: () => dzVistaPreviaExport(), timelapse: () => LOW.timelapse.ventana(), perspectiva: () => dzPerspectivaAbrir(),
     premiere: dzExportPremiereDirecto,
     navegador: () => api.preview_html(DZ.path || null, $("#dzCanvas").innerHTML),   // idem: NUNCA la ruta del documento
     cerrar: () => closeDesign(),

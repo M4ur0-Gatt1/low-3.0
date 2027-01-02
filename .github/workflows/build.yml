@@ -119,6 +119,7 @@ jobs:
           python tools/check_recientes_backend.py
           python tools/check_brush_import_backend.py
           python tools/check_almacen3d_backend.py
+          python tools/check_timelapse_backend.py
           python tools/check_anim_tool_backend.py
           pip install pillow && python tools/check_msix_manifest.py
       - name: Contratos críticos de interacción 2D
@@ -351,6 +352,7 @@ jobs:
           node tools/check_export_anim_ui.js
           node tools/check_export_destino_ui.js
           node tools/check_vista_previa_export_ui.js
+          node tools/check_timelapse_ui.js
           node tools/check_escena_nueva_ui.js
           node tools/check_menu_contextual_ui.js
           node tools/check_export_premiere_ui.js
