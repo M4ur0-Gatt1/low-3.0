@@ -169,16 +169,27 @@ jobs:
           "$CHROME" --version || true
           arrancado=""
           for intento in 1 2 3; do
-            rm -rf /tmp/low-e2e
+            # El intento anterior puede seguir escribiendo en su perfil.
+            perfil="$(mktemp -d "$RUNNER_TEMP/low-e2e.XXXXXXXX")"
             "$CHROME" --headless=new --disable-gpu --enable-unsafe-swiftshader --no-sandbox --window-size=1366,768 \
-              --remote-debugging-port=9223 --user-data-dir=/tmp/low-e2e about:blank \
+              --remote-debugging-port=9223 --user-data-dir="$perfil" about:blank \
               >>/tmp/low-chrome.log 2>&1 &
+            pid_chrome=$!
             for attempt in $(seq 1 20); do
               curl --silent --fail http://127.0.0.1:9223/json >/dev/null && { arrancado="si"; break; }
               sleep 1
             done
             [ -n "$arrancado" ] && break
-            echo "Chromium no respondió en :9223 (intento $intento de 3); reintento con perfil limpio"
+            echo "Chromium no respondió en :9223 (intento $intento de 3)"
+            # Liberar el puerto antes de reintentar. Sólo el proceso de este intento.
+            if kill "$pid_chrome" 2>/dev/null; then
+              for pausa in 1 2 3; do
+                kill -0 "$pid_chrome" 2>/dev/null || break
+                sleep 1
+              done
+              kill -KILL "$pid_chrome" 2>/dev/null || true
+            fi
+            wait "$pid_chrome" 2>/dev/null || true
           done
           if [ -z "$arrancado" ]; then
             echo "::error::Chromium no arrancó en el runner: los recorridos E2E no llegaron a ejecutarse"
