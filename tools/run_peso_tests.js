@@ -78,6 +78,17 @@ cerca("y con su fuerza", golpes[0].golpe, Math.sqrt(2 * g), .01);
 check("los golpes están en el piso y en orden", golpes.every((q, i) => Math.abs(q.y - 200) < 1e-9 && (!i || q.cuadro > golpes[i - 1].cuadro)));
 check("a doses no se pierde ningún golpe", tiro("tenis", { cada: 2 }).flatMap((p) => p.toques).length === tiro("tenis").flatMap((p) => p.toques).length);
 
+// Salto más corto que un paso del integrador: al despegar no hay impulso
+// del piso. En el vacío el contacto ocurre a 2u/g y llega con velocidad u.
+for (const fps of [12, 24, 60, 120]) {
+  const u = .002, op = { escala: 100, piso: 10, aire: 0, fps, cuadros: 2, velocidad: { x: 1, y: -u } };
+  const fin = ult(trayectoria(gira({ roce: 0 }), op)), toque = fin.toques[0];
+  check("un solo contacto tras despegar a " + fps, fin.toques.length === 1);
+  cerca("cuadro del contacto al volver a " + fps, toque?.cuadro, 1 + fps * 2 * u / g, 1e-7);
+  cerca("velocidad hacia el piso a " + fps, toque?.golpe, u, 1e-8);
+  cerca("sin roce conserva el impulso lateral a " + fps, fin.vx, 1, 1e-10);
+}
+
 // ── el resultado no depende de los fps, y a doses es la misma caída
 const a24 = trayectoria("tenis", { cuadros: 25, piso: 300 }), a60 = trayectoria("tenis", { cuadros: 61, piso: 300, fps: 60 });
 cerca("24 y 60 fps dan la misma caída", ult(a24).y, ult(a60).y, .3);
