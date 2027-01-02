@@ -188,10 +188,11 @@ function dzDropperPick(e) {
   const stroke = dzHex(el.getAttribute("stroke") || cs.stroke);
   if (!fill && !stroke) return dzSetStatus("💧 Ese elemento no tiene relleno ni trazo visible");
   if (fill) DZ.fillColor = fill;
-  if (stroke) DZ.drawColor = stroke;
+  if (stroke) { DZ.drawColor = stroke; LOW.colorElegido.poner("ink", stroke); }
   // Una línea no tiene relleno: su trazo también pasa a ser el color de
   // relleno activo para que el color copiado sirva inmediatamente en formas.
   if (!fill && stroke) DZ.fillColor = stroke;
+  LOW.colorElegido.poner("paint", DZ.fillColor);
   const sw = parseFloat(el.getAttribute("stroke-width") || cs.strokeWidth);
   if (Number.isFinite(sw) && sw > 0) DZ.drawW = Math.max(1, Math.round(sw));
   const sync = (id, value) => { const i = $(id); if (i && value) i.value = value; };

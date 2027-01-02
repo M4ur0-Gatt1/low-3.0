@@ -13,6 +13,12 @@
          Alt   → queda la elipse que mejor ajusta (con su inclinación);
      · un trazo ABIERTO con Shift al soltar → queda una recta.
 
+   La vuelta no tiene que cerrar justo: alcanza con dar unas tres cuartas
+   partes, y pasarse del principio tampoco importa. Antes se miraba sólo si las
+   dos puntas quedaban cerca, y un círculo apenas abierto (o pasado de vuelta)
+   terminaba hecho una RECTA (reporte de Mauro, ene-2027). Y la tecla vale
+   aunque se suelte un instante antes que el lápiz.
+
    Sin tecla no se toca nada: lo dibujado es del que dibuja. La forma sale con
    la herramienta en uso (lápiz o pincel, con su grosor) y empieza donde
    empezó el trazo y en el mismo sentido, así el pincel afina donde uno
@@ -31,17 +37,27 @@
   /* Las teclas al soltar: del evento del puntero (la tableta las trae), y
      del teclado por las dudas (algunos controladores no las pasan). */
   const teclado = { shift: false, alt: false };
+  const soltada = { shift: -Infinity, alt: -Infinity };   // cuándo se soltó cada tecla
+  const GRACIA = 350;                                     // ms entre soltar la tecla y el lápiz
   let alSoltar = { shift: false, alt: false, t: 0 };
   const anotar = (e) => { alSoltar = { shift: !!e.shiftKey, alt: !!e.altKey, t: performance.now() }; };
   document.addEventListener("pointerup", anotar, true);
   document.addEventListener("pointercancel", anotar, true);
-  const tecla = (e) => { if (e.key === "Shift") teclado.shift = e.type === "keydown"; if (e.key === "Alt") teclado.alt = e.type === "keydown"; };
+  const tecla = (e) => {
+    const k = e.key === "Shift" ? "shift" : e.key === "Alt" ? "alt" : null;
+    if (!k) return;
+    if (teclado[k] && e.type === "keyup") soltada[k] = performance.now();
+    teclado[k] = e.type === "keydown";
+  };
   document.addEventListener("keydown", tecla, true);
   document.addEventListener("keyup", tecla, true);
   global.addEventListener("blur", () => { teclado.shift = teclado.alt = false; });
-  function teclas() {
-    const reciente = performance.now() - alSoltar.t < 400;
-    return { shift: (reciente && alSoltar.shift) || teclado.shift, alt: (reciente && alSoltar.alt) || teclado.alt };
+  /** `desde`: cuándo empezó el trazo. Una tecla soltada antes de eso no era para él. */
+  function teclas(desde = Infinity) {
+    const ya = performance.now(), reciente = ya - alSoltar.t < 400;
+    const hay = (k) => (reciente && alSoltar[k]) || teclado[k] || (soltada[k] >= desde && ya - soltada[k] < GRACIA);
+    const shift = hay("shift"), alt = hay("alt");
+    return { shift, alt };
   }
 
   /* ── geometría ─────────────────────────────────────────────────────────── */
@@ -63,12 +79,87 @@
   }
   const mediana = (v) => { const s = v.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : .5; };
 
-  /** ¿Es un lazo? Que vuelva cerca de donde empezó y que haya dado la vuelta. */
-  function esLazo(pts) {
+  const medidas = (pts) => {
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    const tam = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-    const hueco = Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]);
-    return tam > 4 && hueco < Math.max(tam * .3, 8) && largo(pts) > tam * 2.2;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    return { w: x1 - x0, h: y1 - y0, tam: Math.max(x1 - x0, y1 - y0), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
+      hueco: Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) };
+  };
+  /** Cuánto giró la mano alrededor del centro, punto por punto (con signo; una
+   *  vuelta = 2π). Se mide en proporción al ancho y al alto: así una elipse
+   *  chata gira igual que un círculo. */
+  function giro(pts, m = medidas(pts)) {
+    const kx = m.w || 1, ky = m.h || 1, out = [0];
+    let previo = Math.atan2((pts[0][1] - m.cy) / ky, (pts[0][0] - m.cx) / kx), total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = Math.atan2((pts[i][1] - m.cy) / ky, (pts[i][0] - m.cx) / kx);
+      let d = a - previo; if (d > Math.PI) d -= DOS_PI; else if (d < -Math.PI) d += DOS_PI;
+      total += d; previo = a; out.push(total);
+    }
+    return out;
+  }
+  const cierraJusto = (pts, m) => m.hueco < Math.max(m.tam * .3, 8) && largo(pts) > m.tam * 2.2;
+
+  /** ¿Es un lazo? Que cierre cerca de donde empezó, o que la mano haya girado
+   *  al menos unas tres cuartas partes de la vuelta siempre para el mismo lado
+   *  (un garabato va y viene: el giro se compensa). */
+  const VUELTA_MINIMA = DOS_PI * .72;
+  function esLazo(pts) {
+    const m = medidas(pts);
+    if (!(m.tam > 4)) return false;
+    if (cierraJusto(pts, m)) return true;
+    if (Math.min(m.w, m.h) < m.tam * .2) return false;
+    const g = giro(pts, m), total = Math.abs(g[g.length - 1]);
+    let ida = 0; for (let i = 1; i < g.length; i++) ida += Math.abs(g[i] - g[i - 1]);
+    return total >= VUELTA_MINIMA && total > ida * .85;
+  }
+
+  /** Resuelve A·x = b (chico, con pivoteo). null si no tiene solución. */
+  function resolver(A, b) {
+    const n = b.length, M = A.map((f, i) => [...f, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let i = c + 1; i < n; i++) if (Math.abs(M[i][c]) > Math.abs(M[p][c])) p = i;
+      if (Math.abs(M[p][c]) < 1e-10) return null;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let i = 0; i < n; i++) if (i !== c) { const f = M[i][c] / M[c][c]; for (let j = c; j <= n; j++) M[i][j] -= f * M[c][j]; }
+    }
+    return M.map((f, i) => f[n] / f[i]);
+  }
+  const minimos = (filas, n) => {   // cada fila: [coeficientes…, resultado]
+    const A = Array.from({ length: n }, () => Array(n).fill(0)), b = Array(n).fill(0);
+    for (const f of filas) for (let i = 0; i < n; i++) { b[i] += f[i] * f[n]; for (let j = 0; j < n; j++) A[i][j] += f[i] * f[j]; }
+    return resolver(A, b);
+  };
+
+  /** El ajuste de una vuelta ABIERTA o pasada. El promedio de los puntos no
+   *  sirve de centro (se corre hacia donde hay trazo): se busca la curva que
+   *  pasa por ellos. Si no da algo razonable, queda el ajuste de siempre. */
+  function ajusteAbierto(pts) {
+    const m = medidas(pts), g = giro(pts, m);
+    const fin = g.findIndex((a) => Math.abs(a) >= DOS_PI);          // lo que se pasó de la vuelta no cuenta dos veces
+    const muestras = parejo(fin > 5 ? pts.slice(0, fin + 1) : pts, 96);
+    const base = ajuste(muestras), k = m.tam / 2;
+    const q = muestras.map(([x, y]) => [(x - m.cx) / k, (y - m.cy) / k]);
+    const razonable = (x, y, a, b) => [x, y, a, b].every(Number.isFinite) &&
+      Math.hypot(x - m.cx, y - m.cy) < m.tam * .6 && Math.min(a, b) > m.tam * .08 && Math.max(a, b) < m.tam * .9;
+    const out = { ...base };
+    const c = minimos(q.map(([x, y]) => [x, y, 1, x * x + y * y]), 3);
+    if (c) {
+      const x = m.cx + c[0] / 2 * k, y = m.cy + c[1] / 2 * k, r = Math.sqrt(c[2] + (c[0] * c[0] + c[1] * c[1]) / 4) * k;
+      if (razonable(x, y, r, r)) out.circulo = { cx: x, cy: y, r };
+    }
+    const e = minimos(q.map(([x, y]) => [x * x, x * y, y * y, x, y, 1]), 5);
+    if (e) {
+      const [A, B, C, D, E] = e, det = 4 * A * C - B * B;
+      if (det > 0) {
+        const x = (B * E - 2 * C * D) / det, y = (B * D - 2 * A * E) / det;
+        const F = 1 + A * x * x + B * x * y + C * y * y;
+        const t = (A + C) / 2, d = Math.hypot((A - C) / 2, B / 2), a = Math.sqrt(F / (t - d)) * k, b = Math.sqrt(F / (t + d)) * k;
+        if (razonable(m.cx + x * k, m.cy + y * k, a, b))
+          Object.assign(out, { cx: m.cx + x * k, cy: m.cy + y * k, a, b, ang: .5 * Math.atan2(B, A - C) + Math.PI / 2 });
+      }
+    }
+    return out;
   }
 
   /** Centro y ejes del lazo: la elipse que mejor ajusta (componentes
@@ -139,8 +230,9 @@
     if (!mods.shift && !mods.alt) return null;
     const pts = track.pts;
     if (esLazo(pts)) {
-      const g = ajuste(parejo(pts, 96));
       const circulo = mods.shift && !mods.alt;
+      let g = cierraJusto(pts, medidas(pts)) ? ajuste(parejo(pts, 96)) : ajusteAbierto(pts);
+      if (circulo && g.circulo) g = { ...g, ...g.circulo };
       track.pts = puntosDeLazo(pts, g, circulo);
       track.formaRapida = circulo ? "círculo" : "elipse";
       return track.formaRapida;
@@ -161,7 +253,7 @@
     // nada: primero de todos al soltar, así el enganche y la perspectiva
     // trabajan sobre la forma ya ajustada (como antes)
     ct.registrar("antes", "forma-rapida", (t) => {
-      if (ajustarTrazo(t, teclas())) t._sinRefinar = true;   // circuitoTrazo.refinar la deja como está
+      if (ajustarTrazo(t, teclas(t && t.pts && t.pts[0] ? t.pts[0][6] : undefined))) t._sinRefinar = true;   // circuitoTrazo.refinar la deja como está
     }, { prioridad: 0 });
     ct.registrar("final", "forma-rapida", (t) => {
       const hecho = t && t._sinRefinar && t.formaRapida;

@@ -206,6 +206,9 @@ async function main() {
     await espera(1500);
     console.log("  escena:", await c.ev(ESCENA));
     await foto(c, "estudio-2d");
+    await c.ev(`dzMenuAction("calzar"); return 1`);
+    await foto(c, "calzar");
+    await c.ev(`LOW.animation.calzar.cerrar(); return 1`);
     // guion
     await c.ev(`LOW.editorGuion.cargarTexto(${JSON.stringify(GUION)}, "la-pelota-roja.fountain"); return 1`);
     await foto(c, "editor-guion");
