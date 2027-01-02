@@ -97,6 +97,36 @@ async function main() {
     const recta = await medir();
     assert.ok(recta && recta.recta < 1.5 && recta.largo > 700, "Shift al soltar un trazo abierto no dejó una recta: " + JSON.stringify(recta));
 
+    // ── 4b. la vuelta no tiene que cerrar justo (reporte de ene-2027: quedaba
+    //    hecha una RECTA), y la tecla vale si se suelta un instante antes ────
+    const parcial = (cx, cy, r, vueltas) => Array.from({ length: 58 }, (_, i) => {
+      const t = i / 57 * Math.PI * 2 * vueltas + .3, w = 1 + .04 * Math.sin(5 * t); return [cx + Math.cos(t) * r * w, cy + Math.sin(t) * r * w]; });
+    const vueltas = {};
+    for (const v of [.78, .85, .92, 1.15, 1.3]) {
+      await trazo(parcial(1100, 400, 180, v), 8);
+      const m = await medir(); vueltas[v] = m.redondez;
+      assert.ok(m.redondez < .005, "con " + v + " de vuelta, Shift no dejó un círculo: " + JSON.stringify(m));
+      const caja = await ev(`(()=>{ const b = [...document.querySelectorAll('#dzCanvas > svg [data-low-art="line"] path')].at(-1).getBBox(); return [b.x + b.width / 2, b.y + b.height / 2, b.width / 2]; })()`);
+      assert.ok(Math.hypot(caja[0] - 1100, caja[1] - 400) < 14 && Math.abs(caja[2] - 180) < 12, "con " + v + " de vuelta, el círculo quedó en otro lado o de otro tamaño: " + caja);
+    }
+    await trazo(parcial(1500, 700, 130, .85).map(([x, y]) => [1500 + (x - 1500) * 2, y]), 1);
+    const abierta = await medir();
+    assert.ok(abierta.elipse < .02 && Math.abs(abierta.proporcion - 2) < .25, "Alt con la vuelta abierta no dejó la elipse: " + JSON.stringify(abierta));
+    // media vuelta es un arco, y un garabato va y viene: siguen siendo trazos abiertos
+    await trazo(parcial(600, 700, 180, .5), 8);
+    assert.ok((await medir()).recta < 1.5, "media vuelta con Shift tenía que dar una recta");
+    const conTecla = async (esperar) => {
+      const pts = []; for (const q of torcido(1100, 400, 180, 180)) pts.push(await pantalla(...q));
+      await mouse("mouseMoved", ...pts[0]); await mouse("mousePressed", ...pts[0], { buttons: 1, clickCount: 1 });
+      await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16, modifiers: 8 });
+      for (const p of pts.slice(1)) await mouse("mouseMoved", ...p, { buttons: 1, modifiers: 8 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 });
+      await wait(esperar); await mouse("mouseReleased", ...pts.at(-1), { buttons: 0, clickCount: 1 }); await wait(500);
+      return (await medir()).redondez;
+    };
+    assert.ok(await conTecla(80) < .005, "soltar Shift un instante antes que el lápiz perdió el círculo");
+    assert.ok(await conTecla(900) > .04, "Shift soltado mucho antes no tenía que tocar el trazo");
+
     // ── 5. pincel ───────────────────────────────────────────────────────────
     await ev('(()=>{ dzSetTool("brush"); return 1; })()'); await wait(200);
     const antesPincel = await contar();
@@ -112,7 +142,7 @@ async function main() {
     assert.equal(await contar(), antesPincel, "Ctrl+Z no sacó el círculo del pincel");
 
     assert.deepEqual(errores, [], "errores de JavaScript: " + errores.join(" | "));
-    console.log("E2E forma rápida OK " + JSON.stringify({ sinTecla: sinTecla.redondez, circulo: circulo.redondez, elipse: elipse.elipse, proporcion: elipse.proporcion, recta: recta.recta }));
+    console.log("E2E forma rápida OK " + JSON.stringify({ sinTecla: sinTecla.redondez, circulo: circulo.redondez, elipse: elipse.elipse, proporcion: elipse.proporcion, recta: recta.recta, vueltas }));
   } finally { ws.close(); await fetch(endpoint + "/json/close/" + tab.id).catch(() => {}); }
 }
 main().catch((e) => { console.error(e.stack || String(e)); process.exit(1); });
