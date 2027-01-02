@@ -1,0 +1,18 @@
+/* Pantalla dividida: la referencia al lado del dibujo (drawing/referencia-al-lado.js). */
+.dz-referencia { flex: 1 1 0; min-width: 180px; display: flex; flex-direction: column; background: var(--panel, #17181b); color: var(--txt, #e9ebe8); font-size: 12px; }
+.dz-referencia ~ .dz-canvas, .dz-canvas:has(~ .dz-referencia) { flex-basis: 0; min-width: 180px; padding: 0; }   /* el relleno no mueve la hoja, pero le quitaba lugar a la otra mitad */
+.dz-referencia header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 5px 8px; border-bottom: 1px solid var(--line, #2c2e33); }
+.dz-referencia header strong { font-weight: 600; }
+.dz-referencia .ref-nombre { flex: 1 1 40px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut, #8b8f97); }
+.dz-referencia button { padding: 4px 9px; border: 1px solid var(--line, #2c2e33); border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.dz-referencia button:hover { border-color: #F0450E; }
+.dz-referencia button.on { background: rgba(240,69,14,.16); border-color: #F0450E; }
+.dz-referencia .ref-area { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #101012; cursor: grab; touch-action: none; user-select: none; }
+.dz-referencia .ref-area:active { cursor: grabbing; }
+.dz-referencia .ref-area img { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; transform-origin: center; pointer-events: none; }
+.dz-referencia .ref-area img[hidden], .dz-referencia .ref-vacia[hidden] { display: none; }
+.dz-referencia .ref-vacia { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #a4a8af; cursor: default; }
+.dz-referencia .ref-vacia p { margin: 0; }
+.dz-ref-divisor { flex: none; width: 6px; cursor: col-resize; background: var(--line, #2c2e33); touch-action: none; }
+.dz-ref-divisor:hover { background: #F0450E; }
+#designView.composition-3d .dz-referencia, #designView.composition-3d .dz-ref-divisor { display: none; }
