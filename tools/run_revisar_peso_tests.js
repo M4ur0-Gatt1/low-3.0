@@ -12,6 +12,33 @@ const azar = (a = 0, b = 1) => { semilla = (semilla * 48271) % 2147483647; retur
 const mano = (ps, px) => ps.map((p) => ({ cuadro: p.cuadro, x: Math.round(p.x + azar(-px, px)), y: Math.round(p.y + azar(-px, px)) }));
 const tipos = (r) => r.avisos.map((a) => a.tipo).join(",");
 
+// La pelota de 16 cuadros del tutorial (capturas_sitio.js). El segundo
+// arco por sí solo es corto, pero alcanza para comparar las aceleraciones.
+{
+  const puntos = Array.from({ length: 16 }, (_, i) => {
+    const t = i / 15, fase = (2 * t) % 1;
+    const y = [0, 8, 15].includes(i) ? 846 : 820 - 4 * fase * (1 - fase) * (i < 8 ? 560 : 340);
+    return { cuadro: i + 1, x: 260 + 1400 * t, y };
+  });
+  const op = { fps: 24, cosa: "basquet", contactos: [9, 16], arrancaEnAire: true };
+  const r = revisar(puntos, op);
+  const segundo = (t) => t.desde === 10 && t.hasta === 15;
+  check("tutorial: compara la caída de los dos botes", r.avisos.some(a => segundo(a) && a.tipo === "gravedad"));
+  check("tutorial: no dice Sin revisar donde ya preguntó", !r.callados.some(segundo));
+  check("tutorial: conserva la duda del primer arco", r.callados.some(t => t.desde === 1 && t.hasta === 8));
+  check("tutorial: el segundo arco solo sigue siendo insuficiente", revisar(puntos.slice(8), op).callados.some(segundo));
+}
+
+// La aceleración es la misma, pero el rebote supera la altura de partida.
+{
+  const puntos = Array.from({ length: 49 }, (_, i) => ({
+    cuadro: i + 1, x: 5 * i, y: 2 * (i <= 12 ? i * i - 144 : (i - 30) ** 2 - 324),
+  }));
+  const r = revisar(puntos, { contactos: [13, 49], arrancaEnAire: true, cosa: "basquet" });
+  check("rebote alto: pregunta sin aprobar el mismo tramo", tipos(r) === "rebote" &&
+    r.tramos[0].sinRarezas && !r.tramos[1].sinRarezas);
+}
+
 // ── CONTROL NEGATIVO: lo bien hecho no recibe ningún aviso
 const falsos = {}; let casos = 0, opinados = 0, bien = 0, mudos = 0;
 for (let i = 0; i < N; i++) {
