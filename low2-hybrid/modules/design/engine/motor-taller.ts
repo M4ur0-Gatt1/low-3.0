@@ -80,7 +80,7 @@ export const metodosTaller = {
       cuadro: t.cuadro, cuadros: d.actuacion?.cuadros ?? 24, claves: (d.actuacion?.claves ?? []).map((c) => c.f), reproduciendo: t.reproduciendo,
       definicion: d.definicion ?? 0, triangulos: inst ? inst.triangulos() : 0,
       diales: inst && t.control ? (() => { const v = inst.dialesValores(t.control); return dialesDe(t.control).map((x) => ({ ...x, valor: v[x.eje] ?? 0 })); })() : [],
-      tieneCara: !!inst?.tieneCara(), cara: { ...CARA_NEUTRA, ...d.cara }, forma: { peso: d.forma?.peso ?? 0, musculo: d.forma?.musculo ?? 0, grosor: { ...d.forma?.grosor } },
+      tieneCara: !!inst?.tieneCara(), cara: { ...CARA_NEUTRA, ...d.cara }, forma: { rostro: d.forma?.rostro, peso: d.forma?.peso ?? 0, musculo: d.forma?.musculo ?? 0, grosor: { ...d.forma?.grosor } },
       hombrosAuto: inst ? inst.hombrosAuto : true, aceptaContextura: inst ? inst.aceptaContextura() : true,
       manos: { l: inst ? inst.mano('l') : { cerrar: 0, indice: 0, pulgar: 0 }, r: inst ? inst.mano('r') : { cerrar: 0, indice: 0, pulgar: 0 } },
       mascara: inst?.hayMascara ? Math.max(0.001, inst.cuantaMascara()) : 0,
@@ -331,13 +331,13 @@ export const metodosTaller = {
   verDialTaller(this: WebGLDesign3D, eje: string, grados: number): void { const c = this.taller?.control; if (c) this.enVivo((x) => x.ponerDial(c, eje, grados)); },
   verCaraTaller(this: WebGLDesign3D, c: Partial<Cara>): void { this.enVivo((x) => x.ponerCara({ ...CARA_NEUTRA, ...x.datos.cara, ...c })); },
   verFormaTaller(this: WebGLDesign3D, f: Partial<Forma>): void {
-    this.enVivo((x) => { const a = x.datos.forma; x.ponerForma({ peso: a?.peso ?? 0, musculo: a?.musculo ?? 0, ...f, grosor: { ...a?.grosor, ...f.grosor } }); });
+    this.enVivo((x) => { const a = x.datos.forma; x.ponerForma({ peso: a?.peso ?? 0, musculo: a?.musculo ?? 0, ...f, rostro: {...a?.rostro,...f.rostro}, grosor: { ...a?.grosor, ...f.grosor } }); });
   },
   expresionTaller(this: WebGLDesign3D, id: string): boolean {
     const e = [...EXPRESIONES, ...VISEMAS].find((x) => x.id === id); if (!e) return false;
     // los visemas cambian sólo la boca (los ojos y las cejas quedan como estaban)
     const esVisema = VISEMAS.some((x) => x.id === id);
-    return this.cambiarPersonaje((x) => x.ponerCara(esVisema ? { ...CARA_NEUTRA, ...x.datos.cara, boca: 0, ancho: 0, ...e.cara } : { ...CARA_NEUTRA, ...e.cara }), true);
+    return this.cambiarPersonaje((x) => x.ponerCara(esVisema ? { ...CARA_NEUTRA, ...x.datos.cara, boca: 0, ancho: 0, lengua: 0, punta: 0, sello: id === "M" ? 0.8 : 0, ...e.cara } : { ...CARA_NEUTRA, ...e.cara }), true);
   },
   expresionesTaller(this: WebGLDesign3D): { expresiones: { id: string; nombre: string }[]; visemas: { id: string; nombre: string }[]; contexturas: { id: string; nombre: string }[] } {
     return { expresiones: EXPRESIONES.map((x) => ({ id: x.id, nombre: x.nombre })), visemas: VISEMAS.map((x) => ({ id: x.id, nombre: x.nombre })),
@@ -345,7 +345,7 @@ export const metodosTaller = {
   },
   contexturaTaller(this: WebGLDesign3D, id: string): boolean {
     const c = CONTEXTURAS.find((x) => x.id === id); if (!c) return false;
-    return this.cambiarPersonaje((x) => x.ponerForma({ ...c.forma }));
+    return this.cambiarPersonaje((x) => x.ponerForma({ ...c.forma, rostro: x.datos.forma?.rostro }));
   },
   verManoTaller(this: WebGLDesign3D, lado: 'l' | 'r', m: Partial<{ cerrar: number; indice: number; pulgar: number }>): void { this.enVivo((x) => x.ponerMano(lado, m)); },
   manoTaller(this: WebGLDesign3D, lado: 'l' | 'r', id: string): boolean {
@@ -805,15 +805,17 @@ export const metodosTaller = {
   },
   /** EL GIRADISCOS: la cámara gira alrededor del personaje (0 = frente, 90 =
    *  perfil, 180 = espalda), a la altura del medio del cuerpo, encuadrándolo. */
-  vistaPersonaje(this: WebGLDesign3D, grados: number): void {
+  vistaPersonaje(this: WebGLDesign3D, grados: number, cara = false): void {
     if (!this.taller) return;
     if (this.view !== 'persp') this.setView('persp');
     const inst = this.personajeDelTaller();
     const alto = inst ? inst.alto() : 1.8, mira = new THREE.Vector3(0, alto * 0.5, 0);
     const fov = ((this.perspCamera.fov || 45) * Math.PI) / 180;
-    const dist = (alto * 0.8) / Math.tan(fov / 2);   // entero, de la cabeza a los pies, con aire
+    const cabeza=cara ? inst?.articulacion('Head') : null;
+    if(cabeza){ mira.copy(cabeza); mira.y+=alto*.013; }
+    const dist = (alto * (cabeza ? 0.128 : 0.8)) / Math.tan(fov / 2);   // entero, de la cabeza a los pies, con aire
     const a = (grados * Math.PI) / 180;
-    this.camera.position.set(Math.sin(a) * dist, mira.y, Math.cos(a) * dist);
+    this.camera.position.set(mira.x+Math.sin(a)*dist,mira.y-(cabeza?alto*.044:0),mira.z+Math.cos(a)*dist);
     this.controls.target.copy(mira);
     this.camera.lookAt(mira); this.controls.update();
     this.taller.vista = ((grados % 360) + 360) % 360;

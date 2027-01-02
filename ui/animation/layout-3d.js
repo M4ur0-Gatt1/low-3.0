@@ -144,6 +144,38 @@
    *  vista— en una capa de referencia al fondo; o el GIRO EN CUADROS: cada
    *  vista en un cuadro de esa capa, para animar el giro. Volver a mandar el
    *  mismo personaje reemplaza la capa. Un paso de Ctrl+Z. */
+  // El nombre no identifica a un personaje. Sólo actualizar por pedido expreso
+  // y cuando la última referencia conserva sus dibujos y su exposición original.
+  function destinoActuacion(sc, nombre, actualizar) {
+    const base = "actuacion:" + nombre;
+    const niveles = new Map();
+    for (const lv of sc.levels || []) {
+      if (lv.type !== "reference") continue;
+      for (const d of lv.drawings) {
+        const m = /data-toma="([^"]+)"/.exec(d.content || "");
+        if (m) { niveles.set(m[1], lv); break; }
+      }
+    }
+    const clave = n => n === 1 ? base : "actuacion-v" + n + ":" + nombre;
+    let n = 1;
+    for (const id of niveles.keys()) {
+      const match = /^actuacion-v([0-9]+)%3A/.exec(id);
+      if (match && Number.isSafeInteger(+match[1]) && id === encodeURIComponent(clave(+match[1]))) n = Math.max(n, +match[1]);
+    }
+    const id = encodeURIComponent(clave(n)), lv = niveles.get(id);
+    if (!lv) return { clave: base, sufijo: "", protegida: false };
+    const capas = sc.layers.filter(l => l.levelId === lv.id);
+    const ly = capas[0];
+    const inicio = ly ? ly.cells.findIndex(x => x != null) : -1;
+    const segura = actualizar && capas.length === 1 && !ly.locked && inicio >= 0 &&
+      ly.cells.length === inicio + lv.drawings.length &&
+      lv.drawings.every((d,i) => d.number === i+1 && ly.cells[inicio+i] === i+1 &&
+        d.content.startsWith('<image data-toma="' + id + '" data-cuadro-low="' + (inicio+i+1) + '" data-low="toma-3d" ') &&
+        d.content.endsWith('/>') && d.content.indexOf('<',1) === -1);
+    if (!segura) n++;
+    return { clave: clave(n), sufijo: n > 1 ? " · " + n : "", protegida: actualizar && !segura };
+  }
+
   function recibirHoja(m, f) {
     const sc = escena();
     const responderH = (r) => responder(f, { type: "low:hoja-recibida", ...r });
@@ -153,6 +185,11 @@
       return responderH({ error });
     }
     const vistas = (Array.isArray(m.vistas) ? m.vistas : []).filter((v) => v && typeof v.png === "string" && /^data:image\/png;base64,/.test(v.png));
+    if (m.modo === "actuacion" && vistas.length && vistas.length !== m.vistas.length)
+      return responderH({ error: "Faltan imágenes de la actuación. Volvé a enviarla para conservar el tiempo." });
+    const inicio = m.modo === "actuacion" && m.inicio != null ? m.inicio : 1;
+    if (!Number.isSafeInteger(inicio) || inicio < 1 || inicio > 10000)
+      return responderH({ error: "Cuadro inicial inválido" });
     if (!vistas.length) return responderH({ error: "no llegaron las vistas" });
     const W = sc.width || 1920, H = sc.height || 1080;
     const nombre = String(m.nombre || "Personaje").slice(0, 60);
@@ -163,12 +200,15 @@
       // el GIRO (una vista por cuadro) o la ACTUACIÓN para rotoscopiar (un
       // cuadro de la actuación por cuadro de la escena, desde la cámara del estudio)
       const act = m.modo === "actuacion";
-      const items = vistas.map((v, i) => ({ cuadro: i + 1,
-        content: `<image data-low="toma-3d" href="${v.png}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` }));
-      ly = DZ.doc.setToma3D((act ? "actuacion:" : "giro:") + nombre, items, { hasta: vistas.length, titulo: (act ? "Actuación · " : "Giro · ") + nombre });
+      const destino = act ? destinoActuacion(sc, nombre, m.actualizar === true) : { clave: "giro:" + nombre, sufijo: "" };
+      const items = vistas.map((v, i) => ({ cuadro: i + inicio,
+        content: `<image ${act ? `data-cuadro-low="${inicio+i}" ` : ""}data-low="toma-3d" href="${v.png}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` }));
+      ly = DZ.doc.setToma3D(destino.clave, items, { hasta: inicio + vistas.length - 1, titulo: (act ? "Actuación · " : "Giro · ") + nombre + destino.sufijo });
+      if (ly && act && typeof DZ.doc.goTo === "function") DZ.doc.goTo(inicio);
       texto = act
         ? "La actuación de «" + nombre + "»: " + vistas.length + " cuadros en la capa «" + (ly && ly.name) + "» (al fondo, para rotoscopiar) · Ctrl+Z la saca"
         : "El giro de «" + nombre + "»: " + vistas.length + " vistas, una por cuadro, en la capa «" + (ly && ly.name) + "» (al fondo) · Ctrl+Z la saca";
+      if (destino.protegida) texto = "Se conservó la referencia anterior. " + texto;
     } else {
       // a la izquierda, un margen para los rótulos de las líneas (no tapan la primera vista)
       const n = vistas.length, margen = Math.round(W * 0.08), anchoVista = (W - margen) / n, altoImg = Math.round(H * 0.9);

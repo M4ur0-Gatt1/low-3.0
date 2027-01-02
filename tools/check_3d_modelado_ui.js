@@ -88,7 +88,9 @@ async function main() {
     await clicEn('.taller3d-entrar');
     await ev(`__low3d.personajesListos()`); await w(300);
     await clicEn('[data-modo="esculpir"]');
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     // de cerca (como se esculpe): el torso ocupa media pantalla
     await ev(`(()=>{ const c = __low3d.camera, o = __low3d.controls.target; o.set(0, 1.25, 0); c.position.set(0, 1.3, 1.6); c.lookAt(o); __low3d.controls.update(); return true; })()`); await w(200);
     const ctrlZ = () => tecla("z", "KeyZ", 90, 2);

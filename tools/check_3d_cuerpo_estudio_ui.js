@@ -81,6 +81,7 @@ async function main() {
       if (!(canon > c0 && canon < c1)) mal("el cuerpo de estudio no mide sus cabezas", { base, canon });
 
       // ── 3 y 4. poses clásicas, y la piel entera
+      await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
       await elegir('[data-academia="pose"]', "mano-cadera"); await w(500);
       const cadera = await ev(`(()=>{ const x = __low3d.personajeDelTaller(), h = x.articulacion("hand_l"), t = x.articulacion("thigh_l");
         return { planta: Math.hypot(h.x - t.x, h.z - t.z), alto: h.y - t.y }; })()`);

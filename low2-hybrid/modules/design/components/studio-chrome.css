@@ -283,3 +283,39 @@
 .taller3d-capa input[type=range] { flex:1 1 auto; min-width:40px; }
 .taller3d-capa output { font-size:11px; min-width:30px; font-variant-numeric:tabular-nums; }
 .taller3d-capa .persp3d-boton { padding:3px 6px; font-size:11px; }
+
+/* Taller por tareas */
+.low-studio .mh-tools{display:flex;gap:4px}
+.low-studio .mh-tools button{flex:1 0 auto;background:var(--studio-input);border:1px solid var(--studio-line);font-size:12px;padding:7px 5px;color:inherit;cursor:pointer;border-radius:6px}
+.low-studio .mh-tools button[aria-pressed=true]{background:var(--studio-active);color:var(--studio-accent)}
+.low-studio .mh-envio{display:grid;gap:10px}
+.low-studio .taller3d .taller3d-desl{display:grid;grid-template-columns:minmax(85px,1fr) minmax(65px,1fr) 36px;align-items:center}
+.low-studio .taller3d .taller3d-desl input{width:100%}
+.low-studio .studio-inspector-content:has(.taller3d){scroll-padding-top:48px}
+.low-studio .taller3d .mh-tabs{margin-top:-3px}
+
+.low-studio.studio-feather,.low-studio .studio-feather{--studio-bg:#fbfaf7;--studio-line:#212f401f;--studio-muted:#596473;--studio-shadow:0 5px 24px #16203014}
+.low-studio[data-theme=dark],.low-studio[data-theme=dark] .studio-feather{--studio-bg:#20262e;--studio-input:#151b23;--studio-fg:#f0f3f6;--studio-line:#ffffff24;--studio-muted:#b2becb;--studio-hover:#ffffff12;--studio-active:#543328;--studio-accent:#ffa27c}
+.low-studio .studio-inspector:has(.taller3d){width:clamp(304px,25vw,356px);border-radius:14px;box-shadow:0 6px 25px #15263818}
+.low-studio .taller3d{padding:12px;gap:10px;font-size:13px;line-height:1.4}
+.low-studio .taller3d .mh-tabs{position:sticky;top:0;display:flex;flex-wrap:wrap;z-index:5;background:var(--studio-bg);padding:5px 0;gap:3px;border-bottom:1px solid var(--studio-line)}
+.low-studio .mh-tabs button{flex:1;padding:7px 3px;min-width:max-content;border:0;border-radius:6px;background:none;color:var(--studio-muted);font:600 11px system-ui;cursor:pointer}
+.low-studio .mh-tabs button[aria-pressed=true]{background:var(--studio-fg);color:var(--studio-bg)}
+.low-studio .taller3d button:hover{box-shadow:inset 0 0 0 1px var(--studio-accent)}
+.low-studio .taller3d :focus-visible{outline:2px solid var(--studio-accent);outline-offset:1px}
+.low-studio .taller3d .taller3d-claves{max-height:none;gap:5px}
+.low-studio .taller3d .taller3d-claves button{padding:6px 8px;min-height:28px;font-size:12px}
+.low-studio .taller3d .taller3d-presets button{padding:10px 12px;gap:2px}
+.low-studio .taller3d .taller3d-presets button small{font-size:12px;opacity:1;color:var(--studio-muted)}
+.low-studio .taller3d h3{font-size:13px;letter-spacing:0;text-transform:none;color:var(--studio-fg);border-top:1px solid var(--studio-line);padding-top:12px}
+.low-studio .taller3d .taller3d-desl{font-size:12px;gap:6px}
+.low-studio .taller3d .taller3d-desl output{font-variant-numeric:tabular-nums}
+.low-studio .taller3d .taller3d-cierre{border-top:1px solid var(--studio-line);padding-top:10px}
+@media(max-height:720px){.low-studio .studio-inspector:has(.taller3d){bottom:52px;top:98px}.low-studio .taller3d{gap:7px}}
+
+.low-studio[data-theme=dark] .taller3d button.persp3d-repetir-ya{color:#281912;background:#ffab84;font-weight:650}
+.low-studio .studio-inspector:has(.taller3d) .studio-inspector-content{scrollbar-gutter:stable}
+.low-studio .taller3d .mh-tabs button{font-size:11.5px}
+.low-studio .taller3d .mh-tools button{min-height:31px}
+.low-studio .taller3d input[type=range]{cursor:pointer}
+.low-studio .studio-inspector:has(.taller3d) .studio-inspector-title{min-height:40px}

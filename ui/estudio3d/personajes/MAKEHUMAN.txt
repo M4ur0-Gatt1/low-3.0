@@ -1,0 +1,6 @@
+mh-hombre.glb y mh-mujer.glb · Adaptación para LOW.
+Cuerpo base HM08, pesos de default, articulaciones y objetivos de forma y expresión de MakeHuman Community. CC0 1.0. https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+Dientes teeth_base y lengua tongue01 del paquete makehuman_system_assets_cc0.zip.
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+https://creativecommons.org/publicdomain/zero/1.0/
+Rig corporal adaptado a las 65 articulaciones de Quaternius de LOW, más Jaw, TeethUpper, TeethLower y Tongue0 a Tongue4. Ojos esféricos y colores por vértice específicos de LOW. Las expresiones usan datos en extras interpretados por el motor de LOW. No se incluyen los complementos de Blender ni el código de MakeHuman.

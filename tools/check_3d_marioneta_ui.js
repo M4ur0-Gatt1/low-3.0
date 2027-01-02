@@ -80,6 +80,7 @@ async function main() {
     await clicEn('.taller3d-entrar');
     await ev(`__low3d.personajesListos()`); await w(300);
     await clicEn('[data-modo="posar"]');
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
 
     // ── 1. la marioneta: la mano y la cadera ──
@@ -105,6 +106,7 @@ async function main() {
 
     // ── 2. la actuación: claves y entre-cuadros (v3.41: en su propia pestaña, «Animar»;
     // en Posar quedaba enterrada debajo de las manos y la cara y Mauro no la encontraba) ──
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await clicEn('[data-modo="animar"]');
     await clicEn('.taller3d-clave');
     const c1 = await ev(`__low3d.enTaller().claves`);
@@ -148,7 +150,9 @@ async function main() {
     const tris = await ev(`__low3d.enTaller().triangulos`);
     if (!(tris > 45000)) mal("la definición «Alta» no cuadruplicó la malla", { tris });
     await ev(`__low3d.ponerPose(null); __low3d.setCuadroTaller(1); true`);
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await clicEn('[data-pincel="surco"]');
     await poner('input[aria-label="Tamaño del pincel"]', 1.5); await w(100);
     const radio0 = await ev(`__low3d.enTaller().pincel.radio`);

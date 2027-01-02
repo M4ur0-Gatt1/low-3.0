@@ -34,7 +34,7 @@ export const Animation3DNative: React.FC<Props> = ({ projectId = 'default', onRe
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<WebGLDesign3D | null>(null);
-  const [theme, setTheme] = useState<Theme>(() => { try { return localStorage.getItem('low3d:theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
+  const [theme, setTheme] = useState<Theme>(() => { try { return localStorage.getItem('low3d:theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
 
   useEffect(() => {
     if (!canvasRef.current || !containerRef.current) return;
