@@ -52,6 +52,8 @@ jobs:
           node tools/run_esculpir_tests.js
           node tools/run_rhythm_tests.js
           node tools/run_inclinacion_tests.js
+          node tools/run_peso_tests.js
+          node tools/run_revisar_peso_tests.js
           node tools/run_safe_mode_tests.js
       - name: Modelos de composición, colaboración y storyboard
         run: |
@@ -164,20 +166,25 @@ jobs:
           # veinte segundos de espera y un log con ruido de dbus, sin decir que
           # el que no arrancó fue Chromium. Se reintenta con perfil limpio y se
           # deja dicho qué pasó, para no confundir un runner flojo con una
-          # regresión del producto.
+          # regresión del producto. Cada intento cierra al anterior y usa SU
+          # carpeta: borrar la de uno que todavía escribía fallaba («Directory
+          # not empty») y cortaba la puerta sin reintentar (ene-2027).
           "$CHROME" --version || true
           arrancado=""
           for intento in 1 2 3; do
-            rm -rf /tmp/low-e2e
+            perfil="$(mktemp -d /tmp/low-e2e.XXXXXX)"
             "$CHROME" --headless=new --disable-gpu --enable-unsafe-swiftshader --no-sandbox --window-size=1366,768 \
-              --remote-debugging-port=9223 --user-data-dir=/tmp/low-e2e about:blank \
+              --remote-debugging-port=9223 --user-data-dir="$perfil" about:blank \
               >>/tmp/low-chrome.log 2>&1 &
+            navegador=$!
             for attempt in $(seq 1 20); do
               curl --silent --fail http://127.0.0.1:9223/json >/dev/null && { arrancado="si"; break; }
               sleep 1
             done
             [ -n "$arrancado" ] && break
             echo "Chromium no respondió en :9223 (intento $intento de 3); reintento con perfil limpio"
+            kill -9 "$navegador" 2>/dev/null || true
+            wait "$navegador" 2>/dev/null || true
           done
           if [ -z "$arrancado" ]; then
             echo "::error::Chromium no arrancó en el runner: los recorridos E2E no llegaron a ejecutarse"
@@ -269,6 +276,7 @@ jobs:
           node tools/check_inclinacion_ui.js
           node tools/check_papel_ui.js
           node tools/check_calzar_ui.js
+          node tools/check_mesa_peso_ui.js
           node tools/check_cebolla_al_reproducir_ui.js
           node tools/check_atajos_ui.js
           node tools/check_flechas_ui.js
