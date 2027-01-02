@@ -132,6 +132,25 @@ async function main() {
     const conEstilo = await trazo("pencil", 850);
     assert.equal(await ev(`document.getElementById(${JSON.stringify(conEstilo)}).getAttribute("data-stk")`), "1", "un color suelto anterior le ganó al estilo elegido en la paleta");
 
+    // 7. El cuentagotas toma lo que se ve después de cambiar el estilo.
+    // El atributo del SVG sigue guardando el color original.
+    await ev('dzSetTool("dropper"), 1');
+    await clicXY(await sobre(azul));
+    assert.equal(await ev("DZ.drawColor.toLowerCase()"), "#ff8800", "el gotero copió la tinta anterior al cambio de estilo");
+
+    // Antes de dibujar con la muestra, pasar por dos pinceles con color propio.
+    await ev('dzSetTool("brush"), 1');
+    await elegir("blue-pencil");
+    await elegir("red-pencil");
+    await elegir("clean-ink");
+    assert.equal(await seVe(await trazo("brush", 350)), "#ff8800", "se perdió la muestra al dejar los lápices de color");
+
+    // 8. La cinta recoloreada en el paso 4 no tiene stroke. Su fill es tinta.
+    await ev('dzSetTool("dropper"), 1');
+    await clicXY(await sobre(pincel));
+    assert.equal(await ev("DZ.drawColor.toLowerCase()"), "#c000c0", "el gotero no tomó la tinta de la cinta");
+    assert.equal(await seVe(await trazo("pencil", 750)), "#c000c0", "la cinta muestreada no pasó al lápiz");
+
     assert.deepEqual(errores, [], "errores de JS: " + errores.join(" | "));
     console.log("OK color elegido: lápiz y pincel terminan del color elegido, un estilo por elección, recolorear en vivo, la paleta sigue mandando");
   } finally {
