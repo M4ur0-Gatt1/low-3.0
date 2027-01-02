@@ -11,7 +11,9 @@ Ahora build.yml levanta varios jobs iguales y cada uno corre una parte:
   · el grupo K de N lleva las líneas K, K+N, K+2N…: todas caen en un grupo y
     ninguna en dos;
   · si uno falla, los demás del grupo corren igual y al final se dice cuáles
-    fallaron. NO se reintenta: una prueba que falla a veces tiene que verse.
+    fallaron. NO se reintenta: una prueba que falla a veces tiene que verse;
+  · cada uno arranca con el navegador sin nada guardado (limpiar_navegador.js):
+    el resultado no depende de cuál corrió antes.
 
 Uso:  python tools/correr_recorridos.py LISTA GRUPO DE_CUANTOS [--sin-navegador]
 """
@@ -98,7 +100,10 @@ def main():
             break
         print("\n>> [%d/%d] %s" % (i + 1, len(mios), orden), flush=True)
         desde = time.time()
-        motivo = correr(orden)
+        motivo = None
+        if con_navegador and (sucio := correr("node tools/limpiar_navegador.js")):
+            motivo = "no se pudo limpiar el navegador: " + sucio
+        motivo = motivo or correr(orden)
         tiempos.append((time.time() - desde, orden))
         print("<< %s en %.1f s" % ("FALLÓ (%s)" % motivo if motivo else "bien", tiempos[-1][0]), flush=True)
         if motivo:
