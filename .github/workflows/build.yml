@@ -282,6 +282,7 @@ jobs:
           node tools/check_atajos_ui.js
           node tools/check_flechas_ui.js
           node tools/check_forma_rapida_ui.js
+          node tools/check_referencia_al_lado_ui.js
           node tools/check_recorrido_ui.js
           node tools/check_recorrido_flujo_ui.js
           node tools/check_recorrido_perspectiva_ui.js
