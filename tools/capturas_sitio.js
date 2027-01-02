@@ -215,7 +215,12 @@ async function main() {
     // revisar el peso: la pelota, con su punto en cada dibujo
     await c.ev(`DZ.doc.selectLayer(DZ.doc.scene.layers.find((l) => l.name === "Pelota").id); dzMenuAction("revisar-peso"); return 1`);
     await c.ev(`const s = document.querySelector('#dzMesaPeso [data-c="cosa"]'); s.value = [...s.options].find((o) => /básquet/.test(o.textContent)).value;
-      s.dispatchEvent(new Event("change", { bubbles: true })); document.querySelector('#dzMesaPeso [data-a="proponer"]').click(); return 1`);
+      // Elegir la pelota ya propone los centros. Un clic más pediría reemplazarlos.
+      s.dispatchEvent(new Event("change", { bubbles: true }));
+      const r = LOW.animation.mesaPeso.resultado();
+      if (r.ps.length !== 16 || !r.avisos.some(a => a.tipo === "gravedad" && a.desde === 10 && a.hasta === 15))
+        throw Error("La pelota del tutorial no muestra la comparación entre los dos botes");
+      return 1`);
     await foto(c, "revisar-peso");
     await c.ev(`document.querySelector('#dzMesaPeso [data-a="cerrar"]').click(); return 1`);
     // la referencia al lado
