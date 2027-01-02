@@ -63,6 +63,7 @@ async function main() {
 
     // ── 1. yeso
     const mat0 = await material();
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-academia="yeso"]');
     const mat1 = await material();
     if (mat1.mapa || mat1.rugoso < 0.85 || mat1.color === mat0.color) mal("el yeso no deja el cuerpo blanco mate", { mat0, mat1 });

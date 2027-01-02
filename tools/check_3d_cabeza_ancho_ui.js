@@ -77,7 +77,7 @@ async function main() {
     await clicEn('[data-cuerpo="hombre"]');
     await clicEn('.taller3d-entrar');
     await ev(`__low3d.personajesListos()`); await w(300);
-    if (!(await ev(`!!document.querySelector('[data-grosor="cabeza"]')`))) await clicEn('[data-modo="cuerpo"]');
+    await clicEn('.mh-tabs button:nth-child(2)');  // Cuerpo
 
     await poner('[data-grosor="cabeza"]', 1.8); await w(900);
     const v = await medir();

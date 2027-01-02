@@ -67,6 +67,7 @@ async function main() {
     await w(500);
   }
   await evIframe(`__low3d.personajesListos()`);
+  await evIframe(`[...document.querySelectorAll(".mh-tabs button")].find(b=>b.textContent==="Al 2D").click(); true`); await w(200);
   if (!(await evIframe(`__low3d.enTaller() && !!__low3d.personajeDelTaller() && !!document.querySelector(".taller3d-hoja")`))) mal("no se abrió el taller de personaje dentro de LOW", {});
 
   const capas = async () => evHost(`(()=>{ const sc = DZ.doc.scene;
@@ -140,9 +141,11 @@ async function main() {
   // 5. la ACTUACIÓN para rotoscopiar (v3.39): «Caminar» en el taller y «Mandar la
   //    actuación al 2D» → una capa «Actuación · Personaje» con un cuadro por cuadro
   await alEstudio();
+  await evIframe(`[...document.querySelectorAll(".mh-tabs button")].find(b=>b.textContent==="Acción").click(); true`); await w(200);
   await evIframe(`document.querySelector('[data-modo="animar"]').click(); true`); await w(300);
   const nAct = await evIframe(`__low3d.setCuadroTaller(1), __low3d.ponerAnimacionTaller("Walk_Loop", 24, 1)`);
   await w(300);
+  await evIframe(`[...document.querySelectorAll(".mh-tabs button")].find(b=>b.textContent==="Al 2D").click(); true`); await w(200);
   await evIframe(`document.querySelector(".taller3d-actuacion").click(); true`);
   r = await esperar((cs) => cs.some((c) => /^Actuación/.test(c.nombre || "")));
   const act = r.find((c) => /^Actuación/.test(c.nombre || ""));

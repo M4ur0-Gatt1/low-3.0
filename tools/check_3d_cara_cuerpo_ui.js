@@ -81,6 +81,7 @@ async function main() {
     await clicEn('.taller3d-entrar');
     await ev(`__low3d.personajesListos()`); await w(300);
     await clicEn('[data-modo="posar"]');
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
     const ctrlZ = () => tecla("z", "KeyZ", 90, 2);
     // flechas sobre un deslizador enfocado (como con el teclado): cambia y confirma
@@ -102,6 +103,7 @@ async function main() {
 
     // ── 1. la cara ──
     const sinGesto = await estiron(), boca0 = await labioAbajo();
+    await clicEn('.mh-tabs button:nth-child(3)');  // Rostro
     await clicEn('[data-expresion="risa"]');
     const t1 = await ev(`__low3d.enTaller().cara`), boca1 = await labioAbajo(), est1 = await estiron();
     if (!(t1.boca > 0.4)) mal("«Risa» no abrió la boca", t1);
@@ -127,6 +129,7 @@ async function main() {
     await clicEn('[data-expresion="neutral"]');
 
     // ── 2. las manos ── (la pose «Parado» de fábrica ya las trae cerradas: primero se abren)
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await clicEn('[data-mano="r:abierta"]');
     await clicEn('[data-mano="l:abierta"]');
     const t2a = await ev(`__low3d.enTaller().manos`);
@@ -192,6 +195,7 @@ async function main() {
       for (let i = 0; i < SI.count; i++) for (let c = 0; c < 4; c++) if (SI.getComponent(i, c) === k && SW.getComponent(i, c) > 0.6) { zmax = Math.max(zmax, P[i*3+2]); zmin = Math.min(zmin, P[i*3+2]); xmax = Math.max(xmax, Math.abs(P[i*3])); }
       return { prof: zmax - zmin, ancho: xmax }; })()`);
     const p0 = await panza();
+    await clicEn('.mh-tabs button:nth-child(2)');  // Cuerpo
     await clicEn('[data-contextura="gordo"]');
     const pG = await panza();
     await ctrlZ();

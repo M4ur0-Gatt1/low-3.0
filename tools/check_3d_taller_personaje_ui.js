@@ -92,6 +92,7 @@ async function main() {
     if (t1.t.lineas) mal("las líneas de modelo arrancan prendidas (Mauro: «no entiendo para qué tiene tantas líneas»)", t1.t);
 
     // ── 2. dibujar con espejo sobre el antebrazo izquierdo ──
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
     await clicEn('.taller3d-ver label', 'Espejo');
     const codo = await hueso("lowerarm_l"), mano = await hueso("hand_l");
@@ -103,6 +104,7 @@ async function main() {
     if (izq.lejos > 0.07 || der.lejos > 0.07) mal("los trazos no quedaron sobre los antebrazos", t2);
 
     // ── 3. posar: el codo de frente; la rodilla de perfil ──
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await clicEn('[data-modo="posar"]');
     const antesCodo = await ev(`__low3d.personajeDelTaller().doblez("lowerarm_l")`);
     const derAntes = der.c;
@@ -118,6 +120,7 @@ async function main() {
     if (izq3.lejos > 0.07) mal("el trazo del antebrazo no siguió al codo doblado", t3b);
     if (Math.hypot(...der3.c.map((v, i) => v - derAntes[i])) > 0.01) mal("posar un brazo movió el trazo del otro", { derAntes, der3 });
     // la rodilla, de perfil (la pierna izquierda es la de adelante)
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="90"]');
     const rod = await hueso("calf_l"), pie = await hueso("foot_l");
     const enPierna = rod.map((v, i) => v + (pie[i] - v) * 0.6);
@@ -133,6 +136,7 @@ async function main() {
     // ── 4. la pose «Sentado» con los pies en el piso; un Ctrl+Z ──
     const piel = `(()=>{ const inst = __low3d.personajeDelTaller(), p = inst.posicionesMundo(); let mn = Infinity; for (let i = 1; i < p.length; i += 3) mn = Math.min(mn, p[i]); return { min: +mn.toFixed(3), pose: JSON.stringify(inst.datos.pose) }; })()`;
     const antes4 = await ev(piel);
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await ev(`(()=>{ const s = document.querySelector('select[aria-label="Pose de fábrica"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "sentado"); s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
     await w(300);
     const sentado = await ev(piel);
@@ -145,6 +149,7 @@ async function main() {
 
     // ── 5. proporciones: piernas más largas ──
     const alto0 = await ev(`__low3d.enTaller().alto`);
+    await clicEn('.mh-tabs button:nth-child(2)');  // Cuerpo
     await ev(`(()=>{ const i = document.querySelector('input[data-prop="piernas"]'); i.scrollIntoView({ block: "center" }); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "1.3");
       i.dispatchEvent(new Event("input", { bubbles: true })); i.dispatchEvent(new Event("change", { bubbles: true })); i.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); return true; })()`);
     await w(300);
@@ -155,7 +160,9 @@ async function main() {
 
     // ── 6. esculpir: inflar con simetría; Ctrl+Z; tirar ──
     await ev(`__low3d.ponerPose(null); true`); await w(200);
+    await clicEn('.mh-tabs button:nth-child(4)');  // Vistas
     await clicEn('[data-vista="0"]');
+    await clicEn('.mh-tabs button:nth-child(1)');  // Acción
     await clicEn('[data-modo="esculpir"]');
     await clicEn('[data-pincel="inflar"]');
     const panza = await hueso("spine_01");
