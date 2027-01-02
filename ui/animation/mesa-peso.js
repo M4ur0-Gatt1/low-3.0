@@ -48,13 +48,16 @@
   /** Lo que se ve en cada momento: un paso por dibujo, y uno por cuadro si un dibujo
    *  sostenido (4 cuadros o más) se mueve con la capa. `clave` nombra el paso para
    *  el piso: el dibujo y, en un sostenido que se mueve, cuánto lleva puesto. */
-  function pasos(doc) {
-    const lista = dibujos(doc), ly = doc.layer, fin = ly ? ly.lastFrame() : 0, out = [];
-    lista.forEach((d, i) => {
-      const hasta = lista[i + 1] ? lista[i + 1].cuadro : fin + 1; let antes = null;
-      for (let f = d.cuadro; f < hasta && ly.cellAt(f) === d.numero; f++) {
+  function pasos(doc, lista = dibujos(doc)) {
+    const ly = doc.layer, out = [];
+    lista.forEach((d) => {
+      // Un hueco hasta el dibujo siguiente no prolonga la exposición.
+      const duracion = ly.holdLength(d.cuadro);
+      const hasta = d.cuadro + (duracion < 4 ? 1 : duracion);
+      let antes = null;
+      for (let f = d.cuadro; f < hasta; f++) {
         const m = doc.scene.matrizCapa ? doc.scene.matrizCapa(ly.id, f) : null, s = m ? m.join() : "";
-        if (f > d.cuadro && (s === antes || hasta - d.cuadro < 4)) continue;
+        if (f > d.cuadro && s === antes) continue;
         antes = s; out.push({ cuadro: f, numero: d.numero, clave: f === d.cuadro ? String(d.numero) : d.numero + "+" + (f - d.cuadro), matriz: m });
       }
     });
@@ -77,8 +80,15 @@
     anotar(m); m.puntos.delete(d.numero); pintar(); avisar("Punto quitado · Ctrl+Z lo devuelve");
   }
   function actual(doc, lista) {
+    if (doc.layer?.cellAt(doc.frame) == null) return -1;
     let k = -1; for (let i = 0; i < lista.length; i++) if (lista[i].cuadro <= doc.frame) k = i;
     return k;
+  }
+
+  // La tira, el clic con Shift y la huella usan el mismo paso del sostenido.
+  function claveActual(doc, dibujo) {
+    const tramo = pasos(doc, [dibujo]);
+    return tramo[actual(doc, tramo)].clave;
   }
 
   /* ── proponer: el centro de cada dibujo y los toques ──────────────────────── */
@@ -252,7 +262,7 @@
     g.setAttribute("class", "dz-onion dz-peso"); g.setAttribute("pointer-events", "none");
     g.innerHTML = `<polyline points="${ps.map((d) => n(d.p.x) + "," + n(d.p.y)).join(" ")}" fill="none" stroke="#2B7FFF" stroke-width="${n(1.5 * e)}" opacity=".7"/>` + ps.map(({ p, i, numero }) =>
       `<circle cx="${n(p.x)}" cy="${n(p.y)}" r="${n((i === k ? 6 : 3.5) * e)}" fill="${i === k ? "#F0450E" : "#2B7FFF"}" stroke="#fff" stroke-width="${n(e)}"/>` +
-      (m.piso.has(String(numero)) ? `<path d="M${n(p.x - 8 * e)} ${n(p.y + 10 * e)}h${n(16 * e)}" stroke="${i === k ? "#F0450E" : "#2B7FFF"}" stroke-width="${n(3 * e)}"/>` : "")).join("");
+      (m.piso.has(i === k ? claveActual(doc, lista[k]) : String(numero)) ? `<path d="M${n(p.x - 8 * e)} ${n(p.y + 10 * e)}h${n(16 * e)}" stroke="${i === k ? "#F0450E" : "#2B7FFF"}" stroke-width="${n(3 * e)}"/>` : "")).join("");
     svg.appendChild(g);
   }
 
@@ -279,7 +289,7 @@
     const doc = documento(), t = document.querySelector("#dzCanvas > svg")?.getScreenCTM(), lista = dibujos(doc), k = actual(doc, lista);
     if (!t || k < 0) return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(t.inverse()), m = marcas(doc); anotar(m); seguro = m.sombra = false; const nuevo = !m.puntos.has(lista[k].numero);
-    m.puntos.set(lista[k].numero, { x: p.x, y: p.y }); if (e.shiftKey) m.piso.add(String(lista[k].numero));
+    m.puntos.set(lista[k].numero, { x: p.x, y: p.y }); if (e.shiftKey) m.piso.add(claveActual(doc, lista[k]));
     if (nuevo && lista[k + 1]) doc.goTo(lista[k + 1].cuadro);          // corregir uno ya marcado no avanza
     pintar();
   }, true);
