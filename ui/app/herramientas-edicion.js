@@ -184,8 +184,11 @@ function dzDropperPick(e) {
     !n.closest?.('.dz-onion,.dz-penui,[data-dz3d]') && !dzIsCanvasBackground(n));
   if (!el) return dzSetStatus("💧 No hay color muestreable en ese punto");
   const cs = getComputedStyle(el);
-  const fill = dzHex(el.getAttribute("fill") || cs.fill);
-  const stroke = dzHex(el.getAttribute("stroke") || cs.stroke);
+  // El estilo de la paleta puede haber cambiado desde que se escribió el SVG.
+  const fill = dzHex(cs.fill || el.getAttribute("fill"));
+  const cinta = el.getAttribute("data-low") === "brush" || el.hasAttribute("data-low-brush-color");
+  // La cinta se dibuja con fill, pero su color también es la tinta del pincel.
+  const stroke = dzHex(cs.stroke || el.getAttribute("stroke")) || (cinta ? fill : null);
   if (!fill && !stroke) return dzSetStatus("💧 Ese elemento no tiene relleno ni trazo visible");
   if (fill) DZ.fillColor = fill;
   if (stroke) { DZ.drawColor = stroke; LOW.colorElegido.poner("ink", stroke); }
