@@ -2,8 +2,11 @@ name: build
 
 # Al pushear un tag vX.Y.Z compila LOW para Windows, macOS y Linux
 # y sube los artefactos al release de GitHub.
-# En un pull request a main corren sólo las pruebas (quality): no se crea
-# release ni se compila nada.
+# En un pull request a main corren sólo las pruebas: no se crea release ni se
+# compila nada. Las pruebas son dos jobs: `modelos` (lo que no necesita
+# navegador) y `recorridos` (los de navegador, repartidos en grupos que corren a
+# la vez: tools/correr_recorridos.py). `quality` junta los dos resultados y es
+# la puerta que mira el release.
 on:
   push:
     tags: ["v*"]
@@ -23,7 +26,7 @@ permissions:
   contents: write
 
 jobs:
-  quality:
+  modelos:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -123,7 +126,35 @@ jobs:
           pip install pillow && python tools/check_msix_manifest.py
       - name: Contratos críticos de interacción 2D
         run: python tools/check_2d_interaction_contracts.py
+      - name: Validar sintaxis Python
+        run: python -m compileall -q main.py animation_engine providers social tools server
+
+  recorridos:
+    name: recorridos ${{ matrix.grupo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      # que un grupo falle no corta a los otros: se ven todas las fallas juntas
+      fail-fast: false
+      matrix:
+        # para cambiar la cantidad de grupos alcanza con esta línea
+        grupo: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name != 'pull_request' && env.RELEASE_TAG || '' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Dependencias Python para pruebas del puente
+        run: pip install -r requirements.txt
       - name: Recorridos reales — dibujo, rigging, composición y storyboard
+        env:
+          GRUPO: ${{ matrix.grupo }}
+          GRUPOS: ${{ strategy.job-total }}
         run: |
           python tools/servidor_mock.py 8791 127.0.0.1 >/tmp/low-http.log 2>&1 &
           CHROME="$(command -v google-chrome-stable || command -v google-chrome || command -v chromium)"
@@ -152,6 +183,8 @@ jobs:
             cat /tmp/low-chrome.log
             exit 1
           fi
+          # Un recorrido nuevo es una línea más acá: el reparto sale solo.
+          cat > /tmp/recorridos.txt <<'LISTA'
           node tools/check_provider_workbench_ui.js
           node tools/check_rig_skeleton_ui.js
           node tools/check_rig_ik_ui.js
@@ -372,8 +405,22 @@ jobs:
           node tools/check_titiritero_documento_ui.js
           node tools/check_perf_budgets.js
           node tools/check_escena_pesada_ui.js
-      - name: Validar sintaxis Python
-        run: python -m compileall -q main.py animation_engine providers social tools server
+          LISTA
+          python tools/correr_recorridos.py /tmp/recorridos.txt "$GRUPO" "$GRUPOS"
+
+  quality:
+    needs: [modelos, recorridos]
+    # always(): si algo de arriba falla, esto tiene que FALLAR y no saltearse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todas las pruebas pasaron
+        env:
+          MODELOS: ${{ needs.modelos.result }}
+          RECORRIDOS: ${{ needs.recorridos.result }}
+        run: |
+          echo "modelos: $MODELOS · recorridos: $RECORRIDOS"
+          test "$MODELOS" = success && test "$RECORRIDOS" = success
 
   release:
     needs: quality
