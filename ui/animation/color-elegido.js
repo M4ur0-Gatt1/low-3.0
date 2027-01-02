@@ -167,16 +167,22 @@
   function dePincel(brush) {
     const D = dz(), c = brush && hex(brush.color);
     if (!D) return;
-    const sigue = propio && hex(D.drawColor) === propio.color;      // nadie eligió otro color después
+    const sigue = propio && propio.doc === (D.doc || null) && hex(D.drawColor) === propio.color;      // nadie eligió otro color después
     if (c) {
-      if (!sigue) propio = { antes: D.drawColor, doc: D.doc || null, estilo: D.palStyles ? D.palStyles.ink : null };
+      if (!sigue) {
+        // Una muestra recién tomada todavía no tiene estilo. Guardarla sin
+        // crear uno hasta que se use, en vez de volver a la tinta anterior.
+        const muestra = pendiente.ink && pendiente.ink === hex(D.drawColor) ? pendiente.ink : null;
+        propio = { antes: D.drawColor, doc: D.doc || null, muestra,
+          estilo: !muestra && D.palStyles ? D.palStyles.ink : null };
+      }
       propio.color = c;
       D.drawColor = c; poner("ink", c);
     } else {
       if (sigue) {
-        const mismo = propio.doc === (D.doc || null), pal = D.doc && D.doc.palette;
-        const st = mismo && propio.estilo != null && pal ? pal.byIndex(propio.estilo) : null;
-        D.drawColor = st ? st.color : propio.antes; pendiente.ink = null;
+        const pal = D.doc && D.doc.palette;
+        const st = propio.estilo != null && pal ? pal.byIndex(propio.estilo) : null;
+        D.drawColor = st ? st.color : propio.antes; pendiente.ink = propio.muestra;
         if (D.palStyles) D.palStyles.ink = st ? st.index : null;   // sin estilo se busca por el color, como al empezar
         if (st) { D.palStyle = st.index; try { if (D.palView) { D.palView.current = st.index; D.palView.render(); } } catch (_) { /* sin vista */ } }
       }
