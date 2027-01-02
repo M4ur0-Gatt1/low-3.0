@@ -2003,7 +2003,7 @@ if (window.LOW?.ai?.commands) {
   commands.define("apply_brush_preset", { required: ["preset"] }, async ({ preset }) => {
     const brush = LOW.drawing.brushes.get(preset); if (!brush) throw Error("Pincel inexistente");
     DZ.brushPreset = brush.id; DZ.drawW = brush.size || DZ.drawW; DZ.smooth = Math.round((brush.smoothing || 0) * 100);
-    if (brush.color) DZ.drawColor = brush.color; dzToolOptsRender(); return brush;
+    LOW.colorElegido.dePincel(brush); dzToolOptsRender(); return brush;
   });
   commands.define("modify_camera", { required: ["frame", "properties"] }, async ({ frame, properties }) => {
     DZ.scene = DZ.scene || {}; DZ.scene.cam = DZ.scene.cam || {}; DZ.scene.cam[frame] = { ...properties };
@@ -3657,8 +3657,8 @@ function dzPaletteRender() {
     const s = document.createElement("span");
     s.className = "dz-sw"; s.style.background = c; s.title = c;
     s.onclick = (e) => {
-      if (e.shiftKey) { DZ.drawColor = c; $("#dzPStroke").value = c; dzStyleApply("stroke", c); }
-      else { DZ.fillColor = c; $("#dzPFill").value = c; dzStyleApply("fill", c); }
+      if (e.shiftKey) { DZ.drawColor = c; LOW.colorElegido.poner("ink", c); $("#dzPStroke").value = c; dzStyleApply("stroke", c); }
+      else { DZ.fillColor = c; LOW.colorElegido.poner("paint", c); $("#dzPFill").value = c; dzStyleApply("fill", c); }
     };
     s.oncontextmenu = (e) => { e.preventDefault(); pal.splice(i, 1); dzPaletteSave(pal); dzPaletteRender(); };
     box.appendChild(s);
@@ -3870,7 +3870,7 @@ function dzSetTool(t) {
 function dzSwapPaint() {
   const fill = DZ.fillColor || $("#dzPFill")?.value || "#E5322D";
   const stroke = DZ.drawColor || $("#dzPStroke")?.value || "#1a1a1a";
-  DZ.fillColor = stroke; DZ.drawColor = fill;
+  DZ.fillColor = stroke; DZ.drawColor = fill; LOW.colorElegido.poner("ink", fill); LOW.colorElegido.poner("paint", stroke);
   if ($("#dzPFill")) $("#dzPFill").value = stroke;
   if ($("#dzPStroke")) $("#dzPStroke").value = fill;
   if ($("#toFill")) $("#toFill").value = stroke;

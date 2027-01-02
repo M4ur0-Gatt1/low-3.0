@@ -76,6 +76,22 @@ async function main() {
     assert.equal(await seVe(pincel), "#e01010", "el pincel terminó de otro color");
     assert.equal(await estilos(), antes + 1, "elegir un color no creó exactamente un estilo");
 
+    // 1b. un pincel con color propio (reporte de ene-2027: el lápiz azul se veía
+    //     azul al trazar y quedaba negro), y el que había vuelve al dejarlo
+    await ev(`(()=>{ const s = DZ.doc.palette.byIndex(1); DZ.palStyles.ink = 1; DZ.drawColor = s.color; return 1; })()`);
+    const tinta = await ev(`DZ.doc.palette.byIndex(1).color.toLowerCase()`), elegir = (id) => ev(`dzBrushSelect(LOW.drawing.brushes.get(${JSON.stringify(id)}))`);
+    await ev(`dzSetTool("brush")`);
+    for (const [pincelId, color] of [["blue-pencil", "#4b8de8"], ["red-pencil", "#df5d57"], ["clean-ink", tinta]]) {
+      await elegir(pincelId);
+      assert.equal(await seVe(await trazo("brush", 600)), color, pincelId + " terminó de otro color");
+    }
+    // la barra de arriba hace lo mismo que el estudio de pinceles
+    await ev(`(()=>{ const s = document.getElementById("toBrushPreset"); s.value = "blue-pencil"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    assert.equal(await seVe(await trazo("brush", 600)), "#4b8de8", "el lápiz azul elegido en la barra terminó de otro color");
+    await ev(`dzSwapPaint()`); const cambiado = await ev(`DZ.drawColor.toLowerCase()`);
+    assert.equal(await seVe(await trazo("brush", 600)), cambiado, "después de intercambiar los colores, el trazo terminó de otro color");
+    await elegir("clean-ink");
+
     // 2. arrastrar el selector por diez colores y soltar: UN estilo nuevo
     const n0 = await estilos();
     await ev(`dzSetTool("pencil"), 1`); await wait(200);
