@@ -1,0 +1,30 @@
+/* Timelapse (ui/animation/timelapse.js): la luz de grabación y su ventana */
+.dz-tl-luz {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 22px; margin: 0 8px;
+  padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--mut);
+  font: 600 11px/1 Figtree, sans-serif; cursor: pointer;
+}
+.dz-tl-luz[hidden] { display: none; }
+.dz-tl-luz::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e5372a; }
+.dz-tl-luz.roto::before { background: #e0a020; }
+.dz-tl-luz:hover { color: var(--txt); background: var(--surface-hover); }
+.dz-tl-estado { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: var(--mut); font-size: 12.5px; }
+.dz-tl-estado b { color: var(--txt); }
+.dz-tl-estado.on b { color: #e5372a; }
+.dz-tl-estado button {
+  margin-left: auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px;
+  background: transparent; color: var(--txt); font: 600 12.5px Figtree, sans-serif;
+}
+.dz-tl-estado button.primary { border-color: transparent; background: var(--red); color: #fff; }
+.dz-tl-estado button.primary:hover { background: var(--redh); }
+.dz-tl-estado button, .dz-tl-ventana .m-actions button { white-space: nowrap; }
+.dz-tl-siempre { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 12.5px; cursor: pointer; }
+.dz-tl-siempre input { width: auto; margin: 0; }
+.dz-tl-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+.dz-tl-opciones label { display: grid; gap: 5px; font-size: 12px; color: var(--mut); }
+.dz-tl-opciones select {
+  width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--panel2); color: var(--txt); font: 500 12.5px Figtree, sans-serif;
+}
+.dz-tl-error { color: #e5372a; margin: 0 0 12px; }
+.dz-tl-ventana .m-actions button:disabled { opacity: .45; cursor: default; }
